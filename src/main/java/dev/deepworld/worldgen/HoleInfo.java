@@ -382,6 +382,17 @@ public final class HoleInfo {
 			AnchorSystem.Anchored anchor = AnchorSystem.find(HoleDungeon.ID);
 			rows.add(new Row(HoleDungeon.ID, anchor.depth(), anchor.depth(), "template dungeon", false, HoleDungeon.ID, out -> unplaced(out, anchor, hole)));
 		}
+		BlockPos lift = LiftShaft.near(state, hole);
+		rows.add(new Row(LiftShaft.ID, LiftShaft.stationFloors().getFirst(), LiftShaft.BOTTOM, "lift shaft", lift != null, LiftShaft.ID, out -> {
+			if (lift == null) {
+				unplaced(out, AnchorSystem.find(LiftShaft.ID), hole);
+				return;
+			}
+			for (int floor : LiftShaft.stationFloors()) {
+				out.at("station", lift.atY(floor + 1));
+			}
+			out.at("missing column", lift.atY(LiftShaft.missingY()));
+		}));
 		cave(rows, state, hole, UpdraftCave.ID, "updraft cave", UpdraftCave.near(state, hole));
 		cave(rows, state, hole, RootCave.ID, "root cave", RootCave.near(state, hole));
 		cave(rows, state, hole, SnowCave.ID, "snowfall cave", SnowCave.near(state, hole));

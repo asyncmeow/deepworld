@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 public final class DebugGoto {
 	public static final List<String> TARGETS = List.of(
-		"last_village", "hole_village", "hole_dungeon", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
+		"last_village", "hole_village", "hole_dungeon", "lift_shaft", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
 		"mineshaft", "hole_bottom", "sculk_city", "cave_village");
 
 	/** Deep biomes, for suggestions (any biome path works). */
@@ -186,6 +186,21 @@ public final class DebugGoto {
 				}
 				// Beside the spawner, not in it.
 				return new Resolution(dungeon.east(), null);
+			}
+			case "lift_shaft" -> {
+				BlockPos lift = LiftShaft.near(state, hole);
+				if (lift == null) {
+					AnchorSystem.forcePlace(level, LiftShaft.ID, hole);
+					lift = LiftShaft.near(state, hole);
+					if (lift == null) {
+						return Resolution.waitFor("the lift shaft's area to generate");
+					}
+				}
+				if (ShadowBuild.busy()) {
+					return Resolution.waitFor("the lift shaft to finish building");
+				}
+				// In the draft at the top, beside the chain.
+				return new Resolution(lift.east(), null);
 			}
 			case "updraft_cave" -> {
 				BlockPos mouth = UpdraftCave.near(state, hole);

@@ -22,6 +22,17 @@ public final class DeepStructureTypes {
 		DeepWorld.id("cave_village"),
 		(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType.ContextlessType) CaveVillagePiece::new
 	);
+	public static final StructureType<DeepMineshaftStructure> DEEP_MINESHAFT = Registry.register(
+		BuiltInRegistries.STRUCTURE_TYPE,
+		DeepWorld.id("deep_mineshaft"),
+		() -> DeepMineshaftStructure.CODEC
+	);
+	public static final net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType DEEP_MINESHAFT_PIECE = Registry.register(
+		BuiltInRegistries.STRUCTURE_PIECE,
+		DeepWorld.id("deep_mineshaft"),
+		(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType.ContextlessType) DeepMineshaftStructure.Piece::new
+	);
+
 	private DeepStructureTypes() {
 	}
 

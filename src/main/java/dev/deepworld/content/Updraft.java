@@ -460,7 +460,12 @@ public final class Updraft {
 			double top = pair.upper().getY() + 1.0;
 			vy = Math.min(speed, Math.max(0.0, top - feet));
 		} else if (input.shift() && !input.jump()) {
+			// On past the block to the next one down; at the last, out of the bottom of the column.
 			double bottom = pair.lower().getY();
+			if (feet - bottom < speed) {
+				BlockPos under = under((ServerLevel) player.level(), pair.lower());
+				bottom = under != null ? under.getY() : bottom - 0.2;
+			}
 			vy = -Math.min(speed, Math.max(0.0, feet - bottom));
 		}
 		Vec3 motion = motion(player);
@@ -469,6 +474,21 @@ public final class Updraft {
 			ServerLevel level = (ServerLevel) player.level();
 			level.sendParticles(ParticleTypes.CLOUD, pair.lower().getX() + 0.5, feet + 0.5, pair.lower().getZ() + 0.5, 2, 0.6, 1.0, 0.6, 0.01);
 		}
+	}
+
+	/** The next column block joined on below one, or null. */
+	private static BlockPos under(ServerLevel level, BlockPos block) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int dy = 1; dy <= COLUMN_SPAN; dy++) {
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					if (level.getBlockState(pos.set(block.getX() + dx, block.getY() - dy, block.getZ() + dz)).is(DeepContent.UPDRAFT_COLUMN)) {
+						return pos.immutable();
+					}
+				}
+			}
+		}
+		return null;
 	}
 
 	/**

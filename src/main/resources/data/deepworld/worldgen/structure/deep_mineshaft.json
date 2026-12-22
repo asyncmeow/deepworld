@@ -1,0 +1,7 @@
+{
+  "type": "deepworld:deep_mineshaft",
+  "biomes": "#deepworld:has_deep_mineshaft",
+  "spawn_overrides": {},
+  "step": "underground_structures",
+  "terrain_adaptation": "none"
+}

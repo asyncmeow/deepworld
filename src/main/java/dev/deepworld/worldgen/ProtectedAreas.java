@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 /**
  * Where Deep World's own structures are, for things that must leave them alone (the updraft charge): the hole's
  * villages, random cave villages, the special caverns (stopped time, low gravity, scale fields, shard fields, lattices and
- * mirrors), the hole's other caves, the first-hole mineshaft's room, and the showcase with its tunnel. A hole's own chunk
+ * mirrors), the hole's other caves, the first-hole mineshaft's room, the lift shaft, and the showcase with its tunnel. A hole's own chunk
  * is never protected: digging it is the point.
  */
 public final class ProtectedAreas {
@@ -44,6 +44,11 @@ public final class ProtectedAreas {
 		BoundingBox near = new BoundingBox(centre).inflatedBy(reach);
 		DeepWorldState state = DeepWorldState.get(level.getServer().overworld());
 		List<BoundingBox> boxes = new ArrayList<>();
+		for (long packed : state.anchorPlacements(LiftShaft.ID)) {
+			// Its saved place is the top station's floor.
+			BlockPos top = BlockPos.of(packed);
+			add(boxes, near, new BoundingBox(top.getX() - 11, LiftShaft.BOTTOM - 2, top.getZ() - 11, top.getX() + 11, top.getY() + 7, top.getZ() + 11));
+		}
 		REACH.forEach((id, size) -> {
 			for (long packed : state.anchorPlacements(id)) {
 				add(boxes, near, box(BlockPos.of(packed), size));

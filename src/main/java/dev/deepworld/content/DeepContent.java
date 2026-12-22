@@ -78,7 +78,7 @@ public final class DeepContent {
 		// The same hardness as its stand-in (chiseled deepslate), so the client's mining matches.
 		UPDRAFT_COLUMN = block("updraft_column", "Updraft Column", Items.CHISELED_DEEPSLATE,
 			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_BRICKS),
-			properties -> new DisplayedBlock(properties, Blocks.CHISELED_DEEPSLATE.defaultBlockState()));
+			properties -> new ColumnBlock(properties, Blocks.CHISELED_DEEPSLATE.defaultBlockState()));
 
 		UPDRAFT_SHARD = item("updraft_shard", "Updraft Shard", UpdraftItems.Shard::new, new Item.Properties());
 		UPDRAFT_GLIDER = item("updraft_glider", "Updraft Glider", UpdraftItems.Glider::new, new Item.Properties()

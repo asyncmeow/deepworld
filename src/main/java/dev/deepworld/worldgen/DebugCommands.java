@@ -1165,7 +1165,7 @@ public final class DebugCommands {
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> anchoredPlaceCommands() {
 		var anchored = Commands.literal("anchored");
 		for (String id : java.util.List.of(HoleDungeon.ID, UpdraftCave.ID, RootCave.ID, SnowCave.ID, CandleWarren.ID, OvergrowthCave.ID, MirrorPassage.ID, ShardPassage.ID, LatticePassage.ID,
-			CavernPassage.LOW_GRAVITY.id(), CavernPassage.SCALE_FIELDS.id(), CavernPassage.STOPPED_TIME.id())) {
+			LiftShaft.ID, CavernPassage.LOW_GRAVITY.id(), CavernPassage.SCALE_FIELDS.id(), CavernPassage.STOPPED_TIME.id())) {
 			anchored.then(Commands.literal(id).executes(context -> {
 				var source = context.getSource();
 				ServerLevel level = source.getLevel();
