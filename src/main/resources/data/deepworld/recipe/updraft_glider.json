@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "deepworld:updraft_shard",
+    "P": "minecraft:paper"
+  },
+  "pattern": [
+    "SPS",
+    "PSP",
+    "P P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "deepworld:updraft_glider"
+  }
+}

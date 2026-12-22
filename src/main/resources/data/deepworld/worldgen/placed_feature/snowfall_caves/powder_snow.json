@@ -1,0 +1,14 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "id": "minecraft:powder_snow"
+    },
+    "chance": 0.08,
+    "where": "in_floor",
+    "biome": "deepworld:snowfall_caves",
+    "min_y": -1300,
+    "max_y": -300
+  },
+  "placement": []
+}

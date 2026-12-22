@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "deepworld:updraft_ore",
+    "deepworld:updraft_column",
+    "deepworld:nether_coal_ore"
+  ]
+}

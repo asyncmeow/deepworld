@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_updraft_shard": {
+      "conditions": {
+        "items": [
+          {
+            "items": "deepworld:updraft_shard"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "deepworld:updraft_cushion"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_updraft_shard"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "deepworld:updraft_cushion"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block_column",
+  "allowed_placement": {
+    "type": "minecraft:matching_blocks",
+    "blocks": "minecraft:deepslate"
+  },
+  "direction": "up",
+  "layers": [
+    {
+      "height": 1,
+      "provider": {
+        "id": "minecraft:deepslate_bricks"
+      }
+    }
+  ],
+  "prioritize_tip": false
+}

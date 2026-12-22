@@ -1,0 +1,42 @@
+#sleep 10
+deepworld stats net watch 5
+spark tickmonitor --threshold-tick 50
+#waitfor Profiler joined the game 300
+#sleep 3
+gamemode spectator Profiler
+tag Profiler add dw_follow
+tp Profiler 8.5 110 8.5 0 30
+say >> starting surface: standing still while the area round spawn loads (45 s)
+#sleep 45
+say PHASE surface done, starting dig-to-reveal
+deepworld stats net
+deepworld stats net reset
+spark profiler start --thread *
+say >> digging the hole from the surface; you follow the digger down
+execute positioned 8 70 8 run deepworld sim dig 4
+#waitfor phase=DIG_DEEP 900
+say PHASE dig-to-reveal done, starting deep-descent
+deepworld stats net
+deepworld stats net reset
+spark profiler stop --save-to-file
+spark profiler start --thread *
+#waitfor Simulated dig reached the floor 1800
+#sleep 20
+say PHASE deep-descent done, starting explore (showcase, then Last Village)
+deepworld stats net
+deepworld stats net reset
+spark profiler stop --save-to-file
+spark profiler start --thread *
+say >> going to the showcase (60 s there)
+execute as Profiler run deepworld goto showcase
+#waitfor Deep World goto: (Teleported|Gave up|.*failed) 700
+#sleep 60
+say >> going to the Last Village (60 s there)
+execute as Profiler run deepworld goto last_village
+#waitfor Deep World goto: (Teleported|Gave up|.*failed) 700
+#sleep 60
+say PHASE explore done, stopping
+deepworld stats net
+spark profiler stop --save-to-file
+save-all
+#sleep 5

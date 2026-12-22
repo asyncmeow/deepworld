@@ -1,0 +1,280 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": {
+            "id": "minecraft:candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 6
+        },
+        {
+          "data": {
+            "id": "minecraft:candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 6
+        },
+        {
+          "data": {
+            "id": "minecraft:candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 6
+        },
+        {
+          "data": {
+            "id": "minecraft:candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 6
+        },
+        {
+          "data": {
+            "id": "minecraft:white_candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "id": "minecraft:white_candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "id": "minecraft:white_candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "id": "minecraft:white_candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "id": "minecraft:yellow_candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:yellow_candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:yellow_candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:yellow_candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:orange_candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:orange_candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:orange_candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:orange_candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:brown_candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:brown_candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:brown_candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:brown_candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "chance": 0.3,
+    "where": "floor",
+    "biome": "deepworld:candle_warrens",
+    "min_y": -1300,
+    "max_y": -400
+  },
+  "placement": []
+}

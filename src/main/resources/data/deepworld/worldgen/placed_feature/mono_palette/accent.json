@@ -1,0 +1,52 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": {
+            "id": "minecraft:chiseled_quartz_block"
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:quartz_pillar"
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:gray_glazed_terracotta"
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:chiseled_deepslate"
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:chiseled_polished_blackstone"
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:coal_block"
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "chance": 0.04,
+    "where": "in_floor",
+    "biome": "deepworld:mono_palette",
+    "min_y": -2032,
+    "max_y": -1100
+  },
+  "placement": []
+}

@@ -1,0 +1,7 @@
+{
+  "type": "deepworld:cave_village",
+  "biomes": "#deepworld:has_cave_village",
+  "spawn_overrides": {},
+  "step": "underground_decoration",
+  "terrain_adaptation": "none"
+}

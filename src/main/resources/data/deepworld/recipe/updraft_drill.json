@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "S": "deepworld:updraft_shard",
+    "P": "minecraft:diamond_pickaxe",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "CSC",
+    "SPS",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "deepworld:updraft_drill"
+  }
+}

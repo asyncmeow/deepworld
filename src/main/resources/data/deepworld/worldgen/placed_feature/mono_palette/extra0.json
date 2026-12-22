@@ -1,0 +1,17 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "id": "minecraft:end_rod",
+      "properties": {
+        "facing": "up"
+      }
+    },
+    "chance": 0.01,
+    "where": "floor",
+    "biome": "deepworld:mono_palette",
+    "min_y": -2032,
+    "max_y": -1100
+  },
+  "placement": []
+}

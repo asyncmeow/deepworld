@@ -1,0 +1,133 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "count": 8,
+              "weight": 10
+            }
+          ],
+          "axolotls": [],
+          "creature": [],
+          "misc": [],
+          "monster": [
+            {
+              "type": "minecraft:spider",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:zombie",
+              "count": 4,
+              "weight": 95
+            },
+            {
+              "type": "minecraft:zombie_villager",
+              "count": 1,
+              "weight": 5
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:creeper",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:enderman",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              },
+              "weight": 10
+            },
+            {
+              "type": "minecraft:witch",
+              "count": 1,
+              "weight": 5
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 4,
+              "weight": 200
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.deep_dark"
+      }
+    },
+    "minecraft:visual/fog_color": "#6e624c",
+    "minecraft:visual/sky_color": "#6e624c",
+    "minecraft:visual/water_fog_color": "#4c4a3a"
+  },
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [
+      "deepworld:deep/fossil_beds/amethyst_geode"
+    ],
+    [
+      "deepworld:deep/fossil_beds/monster_room_deep",
+      "deepworld:deep/fossil_beds/fossil_lower",
+      "deepworld:fossil_beds/giant_skeleton"
+    ],
+    [],
+    [],
+    [
+      "deepworld:deep/ore_gravel",
+      "deepworld:deep/ore_tuff",
+      "deepworld:deep/ore_iron_small",
+      "deepworld:deep/ore_gold",
+      "deepworld:deep/ore_gold_lower",
+      "deepworld:deep/ore_redstone",
+      "deepworld:deep/ore_redstone_lower",
+      "deepworld:deep/ore_diamond",
+      "deepworld:deep/ore_diamond_medium",
+      "deepworld:deep/ore_diamond_large",
+      "deepworld:deep/ore_diamond_buried",
+      "deepworld:deep/ore_lapis_buried",
+      "deepworld:deep/ore_coal_deep",
+      "deepworld:deep/ore_copper_small_deep",
+      "deepworld:deep/ore_iron_deep",
+      "deepworld:deep/ore_updraft_upper",
+      "deepworld:deep/ore_updraft_middle",
+      "deepworld:deep/ore_updraft_lower"
+    ],
+    [
+      "deepworld:deep/fossil_beds/pointed_dripstone"
+    ],
+    [],
+    [
+      "deepworld:deep/fossil_beds/glow_lichen"
+    ],
+    [
+      "deepworld:zone_cleanup",
+      "deepworld:showcase_tunnel"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

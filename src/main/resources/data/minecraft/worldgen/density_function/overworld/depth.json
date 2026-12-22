@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:range_choice",
+  "input": "minecraft:y",
+  "min_inclusive": -64.0,
+  "max_exclusive": 1000000.0,
+  "when_in_range": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -64,
+      "from_value": 1.5,
+      "to_coordinate": 320,
+      "to_value": -1.5
+    },
+    "right": "minecraft:overworld/offset"
+  },
+  "when_out_of_range": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -2032,
+      "from_value": 0.5,
+      "to_coordinate": -64,
+      "to_value": 1.5
+    },
+    "right": "minecraft:overworld/offset"
+  }
+}

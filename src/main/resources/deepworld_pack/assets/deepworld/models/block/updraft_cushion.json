@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "deepworld:block/updraft_cushion_top",
+    "bottom": "deepworld:block/updraft_cushion_top",
+    "side": "deepworld:block/updraft_cushion_side"
+  }
+}

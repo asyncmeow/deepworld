@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "deepworld:deep_overworld",
+      "vanilla": "minecraft:overworld",
+      "deep_biomes": [
+        {
+          "biome": "deepworld:sealed_deep",
+          "min_y": -2032,
+          "max_y": -65
+        }
+      ]
+    },
+    "settings": "minecraft:overworld"
+  }
+}

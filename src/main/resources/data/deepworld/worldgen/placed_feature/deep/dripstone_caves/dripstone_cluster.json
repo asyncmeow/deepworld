@@ -1,0 +1,31 @@
+{
+  "feature": "minecraft:dripstone_cluster",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 185,
+        "max_inclusive": 370
+      }
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -1300
+        },
+        "max_inclusive": {
+          "absolute": -65
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

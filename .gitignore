@@ -1,0 +1,17 @@
+.gradle/
+build/
+run/
+out/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+run-test/
+build-test/
+run-client/
+# Profiling runs and screenshots (over 1 GB)
+profiles/
+*.sparkprofile
+__pycache__/
+*.pyc
+.gradle-home/

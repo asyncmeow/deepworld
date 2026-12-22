@@ -1,0 +1,91 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [],
+          "axolotls": [],
+          "creature": [],
+          "misc": [],
+          "monster": [
+            {
+              "type": "minecraft:enderman",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              },
+              "weight": 40
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:audio/music_volume": 0.0,
+    "minecraft:visual/fog_color": "#cfc6f2",
+    "minecraft:visual/sky_color": "#cfc6f2",
+    "minecraft:visual/water_fog_color": "#8f86c2",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:end_rod"
+          },
+          "probability": 0.002
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "water_color": "#b9b0e8"
+  },
+  "features": [
+    [],
+    [],
+    [
+      "deepworld:deep/glass_strata/amethyst_geode"
+    ],
+    [
+      "deepworld:deep/glass_strata/monster_room_deep"
+    ],
+    [],
+    [],
+    [
+      "deepworld:deep/ore_gravel",
+      "deepworld:deep/ore_tuff",
+      "deepworld:deep/ore_iron_small",
+      "deepworld:deep/ore_gold",
+      "deepworld:deep/ore_gold_lower",
+      "deepworld:deep/ore_redstone",
+      "deepworld:deep/ore_redstone_lower",
+      "deepworld:deep/ore_diamond",
+      "deepworld:deep/ore_diamond_medium",
+      "deepworld:deep/ore_diamond_large",
+      "deepworld:deep/ore_diamond_buried",
+      "deepworld:deep/ore_lapis_buried",
+      "deepworld:deep/ore_coal_deep",
+      "deepworld:deep/ore_copper_small_deep",
+      "deepworld:deep/ore_iron_deep",
+      "deepworld:deep/ore_updraft_upper",
+      "deepworld:deep/ore_updraft_middle",
+      "deepworld:deep/ore_updraft_lower"
+    ],
+    [],
+    [],
+    [],
+    [
+      "deepworld:zone_cleanup",
+      "deepworld:showcase_tunnel"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

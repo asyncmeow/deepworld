@@ -1,0 +1,81 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+// Use -Pdeepworld.buildDir=build-test to compile without touching the classes a running dev
+// server loaded from build/ (it loads classes lazily, so rebuilding under it can break it).
+if (project.hasProperty("deepworld.buildDir")) {
+	layout.buildDirectory = file(project.property("deepworld.buildDir"))
+}
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Loom adds the Minecraft and library repositories automatically.
+	// Polymer (server-side custom blocks and items, resource pack building).
+	maven { url = "https://maven.nucleoid.xyz" }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Polymer modules (not polymer-bundled: its auto-host would push its own pack on join, and
+	// Deep World's pack must only arrive after the reveal; DeepPack serves Polymer's build).
+	// Not polymer-blocks: custom blocks use jigsaw states (JigsawCarrier), not note blocks.
+	for (module in ["polymer-core", "polymer-resource-pack", "polymer-virtual-entity"]) {
+		implementation "eu.pb4:${module}:${project.polymer_version}"
+		include "eu.pb4:${module}:${project.polymer_version}"
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName" }
+	}
+}
+
+loom {
+	runs {
+		server {
+			server()
+			property "fabric.log.level", "info"
+			// Use -Pdeepworld.runDir=run-test to test without touching the main dev world.
+			runDir project.findProperty("deepworld.runDir") ?: "run"
+			// Generational ZGC by default: G1's pauses (100-250 ms young collections, sometimes
+			// full collections) were the biggest source of lag spikes in profiling. Use
+			// -Pdeepworld.g1=true to run with the JVM's default G1 instead.
+			if (!project.hasProperty("deepworld.g1")) {
+				vmArg "-XX:+UseZGC"
+			}
+		}
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "D": "minecraft:polished_deepslate",
+    "S": "deepworld:updraft_shard"
+  },
+  "pattern": [
+    " D ",
+    "DSD",
+    " D "
+  ],
+  "result": {
+    "count": 2,
+    "id": "deepworld:updraft_column"
+  }
+}

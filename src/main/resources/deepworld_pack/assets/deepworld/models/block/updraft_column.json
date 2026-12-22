@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "deepworld:block/updraft_column_top",
+    "side": "deepworld:block/updraft_column_side"
+  }
+}

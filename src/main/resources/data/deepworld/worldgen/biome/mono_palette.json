@@ -1,0 +1,133 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "count": 8,
+              "weight": 10
+            }
+          ],
+          "axolotls": [],
+          "creature": [],
+          "misc": [],
+          "monster": [
+            {
+              "type": "minecraft:spider",
+              "count": 4,
+              "weight": 60
+            },
+            {
+              "type": "minecraft:zombie",
+              "count": 4,
+              "weight": 57
+            },
+            {
+              "type": "minecraft:zombie_villager",
+              "count": 1,
+              "weight": 3
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 4,
+              "weight": 60
+            },
+            {
+              "type": "minecraft:creeper",
+              "count": 4,
+              "weight": 60
+            },
+            {
+              "type": "minecraft:enderman",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              },
+              "weight": 6
+            },
+            {
+              "type": "minecraft:witch",
+              "count": 1,
+              "weight": 3
+            }
+          ],
+          "underground_water_creature": [],
+          "water_ambient": [],
+          "water_creature": []
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:audio/music_volume": 0.0,
+    "minecraft:visual/fog_color": "#8a8a8a",
+    "minecraft:visual/sky_color": "#8a8a8a",
+    "minecraft:visual/water_fog_color": "#8a8a8a",
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:white_ash"
+          },
+          "probability": 0.02
+        }
+      ],
+      "modifier": "append"
+    }
+  },
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "water_color": "#9a9a9a"
+  },
+  "features": [
+    [],
+    [],
+    [
+      "deepworld:deep/mono_palette/amethyst_geode"
+    ],
+    [
+      "deepworld:deep/mono_palette/monster_room_deep"
+    ],
+    [],
+    [],
+    [
+      "deepworld:deep/ore_gravel",
+      "deepworld:deep/ore_tuff",
+      "deepworld:deep/ore_iron_small",
+      "deepworld:deep/ore_gold",
+      "deepworld:deep/ore_gold_lower",
+      "deepworld:deep/ore_redstone",
+      "deepworld:deep/ore_redstone_lower",
+      "deepworld:deep/ore_diamond",
+      "deepworld:deep/ore_diamond_medium",
+      "deepworld:deep/ore_diamond_large",
+      "deepworld:deep/ore_diamond_buried",
+      "deepworld:deep/ore_lapis_buried",
+      "deepworld:deep/ore_coal_deep",
+      "deepworld:deep/ore_copper_small_deep",
+      "deepworld:deep/ore_iron_deep",
+      "deepworld:deep/ore_updraft_upper",
+      "deepworld:deep/ore_updraft_middle",
+      "deepworld:deep/ore_updraft_lower"
+    ],
+    [],
+    [],
+    [
+      "deepworld:mono_palette/glass",
+      "deepworld:mono_palette/candles",
+      "deepworld:mono_palette/accent",
+      "deepworld:mono_palette/lamps",
+      "deepworld:mono_palette/extra0"
+    ],
+    [
+      "deepworld:zone_cleanup",
+      "deepworld:showcase_tunnel"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

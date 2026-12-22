@@ -1,0 +1,144 @@
+{
+  "attributes": {
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.dripstone_caves"
+      }
+    },
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "count": 8,
+              "weight": 10
+            }
+          ],
+          "monster": [
+            {
+              "type": "minecraft:spider",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:zombie",
+              "count": 4,
+              "weight": 95
+            },
+            {
+              "type": "minecraft:zombie_villager",
+              "count": 1,
+              "weight": 5
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:creeper",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:slime",
+              "count": 4,
+              "weight": 100
+            },
+            {
+              "type": "minecraft:enderman",
+              "count": {
+                "type": "minecraft:uniform",
+                "max_inclusive": 4,
+                "min_inclusive": 1
+              },
+              "weight": 10
+            },
+            {
+              "type": "minecraft:witch",
+              "count": 1,
+              "weight": 5
+            },
+            {
+              "type": "minecraft:drowned",
+              "count": 4,
+              "weight": 95
+            }
+          ],
+          "underground_water_creature": [
+            {
+              "type": "minecraft:glow_squid",
+              "count": {
+                "type": "minecraft:uniform",
+                "max_inclusive": 6,
+                "min_inclusive": 4
+              },
+              "weight": 10
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/sky_color": "#78a7ff"
+  },
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [
+      "deepworld:deep/dripstone_caves/amethyst_geode",
+      "deepworld:deep/dripstone_caves/large_dripstone"
+    ],
+    [
+      "deepworld:deep/dripstone_caves/monster_room_deep"
+    ],
+    [],
+    [],
+    [
+      "deepworld:deep/ore_gravel",
+      "deepworld:deep/ore_tuff",
+      "deepworld:deep/ore_iron_small",
+      "deepworld:deep/ore_gold",
+      "deepworld:deep/ore_gold_lower",
+      "deepworld:deep/ore_redstone",
+      "deepworld:deep/ore_redstone_lower",
+      "deepworld:deep/ore_diamond",
+      "deepworld:deep/ore_diamond_medium",
+      "deepworld:deep/ore_diamond_large",
+      "deepworld:deep/ore_diamond_buried",
+      "deepworld:deep/ore_lapis_buried",
+      "deepworld:deep/ore_coal_deep",
+      "deepworld:deep/ore_copper_small_deep",
+      "deepworld:deep/ore_iron_deep",
+      "deepworld:deep/ore_updraft_upper",
+      "deepworld:deep/ore_updraft_middle",
+      "deepworld:deep/ore_updraft_lower"
+    ],
+    [
+      "deepworld:deep/dripstone_caves/dripstone_cluster",
+      "deepworld:deep/dripstone_caves/pointed_dripstone"
+    ],
+    [
+      "deepworld:deep/dripstone_caves/spring_water",
+      "deepworld:deep/dripstone_caves/spring_lava"
+    ],
+    [
+      "deepworld:deep/dripstone_caves/glow_lichen"
+    ],
+    [
+      "deepworld:zone_cleanup",
+      "deepworld:showcase_tunnel"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

@@ -1,0 +1,67 @@
+{
+  "feature": {
+    "type": "minecraft:sequence",
+    "features": [
+      {
+        "feature": {
+          "type": "minecraft:sculk_patch",
+          "amount_per_charge": 14,
+          "charge_count": 4,
+          "growth_rounds": 0,
+          "spread_attempts": 40,
+          "spread_rounds": 1
+        },
+        "placement": []
+      },
+      {
+        "feature": {
+          "type": "minecraft:simple_block",
+          "to_place": {
+            "id": "minecraft:sculk_catalyst",
+            "properties": {
+              "bloom": "false"
+            }
+          }
+        },
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:has_sturdy_face",
+              "direction": "up",
+              "offset": [
+                0,
+                -1,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 40
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -1060
+        },
+        "max_inclusive": {
+          "absolute": -680
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

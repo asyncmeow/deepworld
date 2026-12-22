@@ -1,0 +1,32 @@
+{
+  "textures": {
+    "water": "deepworld:block/frozen_waterfall",
+    "particle": "deepworld:block/frozen_waterfall"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        0
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#water"
+        }
+      }
+    }
+  ]
+}

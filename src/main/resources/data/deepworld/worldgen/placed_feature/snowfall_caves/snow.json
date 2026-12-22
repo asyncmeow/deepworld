@@ -1,0 +1,52 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": {
+            "id": "minecraft:snow",
+            "properties": {
+              "layers": "1"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "id": "minecraft:snow",
+            "properties": {
+              "layers": "2"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "id": "minecraft:snow",
+            "properties": {
+              "layers": "3"
+            }
+          },
+          "weight": 2
+        },
+        {
+          "data": {
+            "id": "minecraft:snow",
+            "properties": {
+              "layers": "4"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "chance": 0.55,
+    "where": "floor",
+    "biome": "deepworld:snowfall_caves",
+    "min_y": -1300,
+    "max_y": -300
+  },
+  "placement": []
+}

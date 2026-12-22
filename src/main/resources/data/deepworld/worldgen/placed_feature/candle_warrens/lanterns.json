@@ -1,0 +1,18 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "id": "minecraft:waxed_copper_lantern",
+      "properties": {
+        "hanging": "true",
+        "waterlogged": "false"
+      }
+    },
+    "chance": 0.006,
+    "where": "ceiling",
+    "biome": "deepworld:candle_warrens",
+    "min_y": -1300,
+    "max_y": -400
+  },
+  "placement": []
+}

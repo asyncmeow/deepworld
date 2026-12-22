@@ -1,0 +1,14 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "id": "minecraft:crimson_nylium"
+    },
+    "chance": 0.7,
+    "where": "in_floor",
+    "biome": "deepworld:overgrowth",
+    "min_y": -1060,
+    "max_y": -680
+  },
+  "placement": []
+}

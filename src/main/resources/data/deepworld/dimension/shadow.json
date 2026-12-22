@@ -1,0 +1,494 @@
+{
+  "type": "deepworld:shadow",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "deepworld:deep_overworld",
+      "vanilla": "minecraft:overworld",
+      "deep_top": 10000,
+      "deep_biomes": [
+        {
+          "biome": "deepworld:deep_caves",
+          "min_y": -2032,
+          "max_y": -65,
+          "weights": [
+            {
+              "y": -64,
+              "weight": 10.0
+            },
+            {
+              "y": -500,
+              "weight": 6.0
+            },
+            {
+              "y": -1200,
+              "weight": 3.0
+            },
+            {
+              "y": -2032,
+              "weight": 2.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:lush_caves",
+          "min_y": -900,
+          "max_y": -65,
+          "weights": [
+            {
+              "y": -64,
+              "weight": 2.5
+            },
+            {
+              "y": -500,
+              "weight": 1.5
+            },
+            {
+              "y": -900,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:dripstone_caves",
+          "min_y": -1300,
+          "max_y": -65,
+          "weights": [
+            {
+              "y": -64,
+              "weight": 2.5
+            },
+            {
+              "y": -700,
+              "weight": 2.0
+            },
+            {
+              "y": -1300,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:deep_dark",
+          "min_y": -1800,
+          "max_y": -200,
+          "weights": [
+            {
+              "y": -200,
+              "weight": 0.0
+            },
+            {
+              "y": -600,
+              "weight": 1.5
+            },
+            {
+              "y": -1400,
+              "weight": 1.5
+            },
+            {
+              "y": -1800,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:quiet_strata",
+          "min_y": -1000,
+          "max_y": -65,
+          "weights": [
+            {
+              "y": -64,
+              "weight": 1.5
+            },
+            {
+              "y": -500,
+              "weight": 2.0
+            },
+            {
+              "y": -900,
+              "weight": 0.5
+            },
+            {
+              "y": -1000,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:root_seam",
+          "min_y": -800,
+          "max_y": -65,
+          "weights": [
+            {
+              "y": -64,
+              "weight": 0.0
+            },
+            {
+              "y": -150,
+              "weight": 1.0
+            },
+            {
+              "y": -450,
+              "weight": 1.5
+            },
+            {
+              "y": -800,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:fossil_beds",
+          "min_y": -1100,
+          "max_y": -100,
+          "weights": [
+            {
+              "y": -100,
+              "weight": 0.0
+            },
+            {
+              "y": -300,
+              "weight": 1.5
+            },
+            {
+              "y": -800,
+              "weight": 1.5
+            },
+            {
+              "y": -1100,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:rust_caves",
+          "min_y": -1600,
+          "max_y": -400,
+          "weights": [
+            {
+              "y": -400,
+              "weight": 0.0
+            },
+            {
+              "y": -700,
+              "weight": 2.5
+            },
+            {
+              "y": -1300,
+              "weight": 2.5
+            },
+            {
+              "y": -1600,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:nether_seep",
+          "min_y": -2032,
+          "max_y": -700,
+          "weights": [
+            {
+              "y": -700,
+              "weight": 0.0
+            },
+            {
+              "y": -1200,
+              "weight": 2.0
+            },
+            {
+              "y": -2032,
+              "weight": 3.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:candle_warrens",
+          "min_y": -1300,
+          "max_y": -400,
+          "weights": [
+            {
+              "y": -400,
+              "weight": 0.0
+            },
+            {
+              "y": -550,
+              "weight": 1.2
+            },
+            {
+              "y": -1000,
+              "weight": 1.2
+            },
+            {
+              "y": -1300,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:snowfall_caves",
+          "min_y": -1300,
+          "max_y": -300,
+          "weights": [
+            {
+              "y": -300,
+              "weight": 0.0
+            },
+            {
+              "y": -500,
+              "weight": 1.2
+            },
+            {
+              "y": -1000,
+              "weight": 1.2
+            },
+            {
+              "y": -1300,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:overgrowth",
+          "min_y": -1060,
+          "max_y": -680,
+          "weights": [
+            {
+              "y": -680,
+              "weight": 0.0
+            },
+            {
+              "y": -790,
+              "weight": 1.6
+            },
+            {
+              "y": -920,
+              "weight": 1.6
+            },
+            {
+              "y": -1060,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:glass_strata",
+          "min_y": -2032,
+          "max_y": -1100,
+          "weights": [
+            {
+              "y": -1100,
+              "weight": 0.0
+            },
+            {
+              "y": -1500,
+              "weight": 3.0
+            },
+            {
+              "y": -2032,
+              "weight": 4.0
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:red_palette",
+          "min_y": -2032,
+          "max_y": -1100,
+          "weights": [
+            {
+              "y": -1100,
+              "weight": 0.0
+            },
+            {
+              "y": -1350,
+              "weight": 0.6
+            },
+            {
+              "y": -2032,
+              "weight": 0.6
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:blue_palette",
+          "min_y": -2032,
+          "max_y": -1100,
+          "weights": [
+            {
+              "y": -1100,
+              "weight": 0.0
+            },
+            {
+              "y": -1350,
+              "weight": 0.6
+            },
+            {
+              "y": -2032,
+              "weight": 0.6
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:green_palette",
+          "min_y": -2032,
+          "max_y": -1100,
+          "weights": [
+            {
+              "y": -1100,
+              "weight": 0.0
+            },
+            {
+              "y": -1350,
+              "weight": 0.6
+            },
+            {
+              "y": -2032,
+              "weight": 0.6
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:purple_palette",
+          "min_y": -2032,
+          "max_y": -1100,
+          "weights": [
+            {
+              "y": -1100,
+              "weight": 0.0
+            },
+            {
+              "y": -1350,
+              "weight": 0.6
+            },
+            {
+              "y": -2032,
+              "weight": 0.6
+            }
+          ]
+        },
+        {
+          "biome": "deepworld:mono_palette",
+          "min_y": -2032,
+          "max_y": -1100,
+          "weights": [
+            {
+              "y": -1100,
+              "weight": 0.0
+            },
+            {
+              "y": -1350,
+              "weight": 0.6
+            },
+            {
+              "y": -2032,
+              "weight": 0.6
+            }
+          ]
+        }
+      ],
+      "top_band": {
+        "biome": "deepworld:scorched_band",
+        "bottom": -130,
+        "warp": 10
+      },
+      "hole_pockets": [
+        {
+          "biome": "deepworld:root_seam",
+          "min_y": -445,
+          "max_y": -220,
+          "radius": 48,
+          "height": 22
+        },
+        {
+          "biome": "deepworld:candle_warrens",
+          "min_y": -445,
+          "max_y": -220,
+          "radius": 110,
+          "height": 20
+        },
+        {
+          "biome": "deepworld:snowfall_caves",
+          "min_y": -445,
+          "max_y": -220,
+          "radius": 110,
+          "height": 26
+        },
+        {
+          "biome": "deepworld:overgrowth",
+          "min_y": -840,
+          "max_y": -800,
+          "radius": 110,
+          "height": 26
+        },
+        {
+          "biome": "deepworld:red_palette",
+          "min_y": -1905,
+          "max_y": -1135,
+          "radius": 34,
+          "height": 11
+        },
+        {
+          "biome": "deepworld:blue_palette",
+          "min_y": -1905,
+          "max_y": -1135,
+          "radius": 34,
+          "height": 11
+        },
+        {
+          "biome": "deepworld:green_palette",
+          "min_y": -1905,
+          "max_y": -1135,
+          "radius": 34,
+          "height": 11
+        },
+        {
+          "biome": "deepworld:purple_palette",
+          "min_y": -1905,
+          "max_y": -1135,
+          "radius": 34,
+          "height": 11
+        },
+        {
+          "biome": "deepworld:mono_palette",
+          "min_y": -1905,
+          "max_y": -1135,
+          "radius": 34,
+          "height": 11
+        }
+      ],
+      "mirror_biome": "deepworld:mirror_caves",
+      "shard_field_biome": "deepworld:shard_fields",
+      "shard_biomes": [
+        "deepworld:shard_desert",
+        "deepworld:shard_snowy_taiga",
+        "deepworld:shard_ocean",
+        "deepworld:shard_badlands",
+        "deepworld:shard_mushroom_fields",
+        "deepworld:shard_cherry_grove"
+      ],
+      "lattice_biome": "deepworld:lattice",
+      "cavern_biomes": [
+        {
+          "zones": "low_gravity",
+          "biome": "deepworld:low_gravity_caverns"
+        },
+        {
+          "zones": "stopped_time",
+          "biome": "deepworld:stopped_time"
+        },
+        {
+          "zones": "scale_fields",
+          "biome": "deepworld:scale_fields"
+        }
+      ],
+      "showcase_biomes": [
+        "deepworld:red_palette",
+        "deepworld:blue_palette",
+        "deepworld:green_palette",
+        "deepworld:purple_palette",
+        "deepworld:mono_palette"
+      ]
+    },
+    "settings": "deepworld:shadow"
+  }
+}

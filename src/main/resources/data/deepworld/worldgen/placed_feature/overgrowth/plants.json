@@ -1,0 +1,28 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": {
+            "id": "minecraft:crimson_roots"
+          },
+          "weight": 6
+        },
+        {
+          "data": {
+            "id": "minecraft:crimson_fungus"
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "chance": 0.25,
+    "where": "floor",
+    "biome": "deepworld:overgrowth",
+    "min_y": -1060,
+    "max_y": -680
+  },
+  "placement": []
+}

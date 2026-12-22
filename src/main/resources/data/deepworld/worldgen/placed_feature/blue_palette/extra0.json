@@ -1,0 +1,18 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "id": "minecraft:soul_lantern",
+      "properties": {
+        "hanging": "true",
+        "waterlogged": "false"
+      }
+    },
+    "chance": 0.006,
+    "where": "ceiling",
+    "biome": "deepworld:blue_palette",
+    "min_y": -2032,
+    "max_y": -1100
+  },
+  "placement": []
+}

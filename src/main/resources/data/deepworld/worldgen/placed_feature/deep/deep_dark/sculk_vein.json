@@ -1,0 +1,31 @@
+{
+  "feature": "minecraft:sculk_vein",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 1017,
+        "max_inclusive": 1247
+      }
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -1800
+        },
+        "max_inclusive": {
+          "absolute": -200
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

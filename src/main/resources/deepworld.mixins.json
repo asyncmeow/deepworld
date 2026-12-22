@@ -1,0 +1,42 @@
+{
+	"required": true,
+	"package": "dev.deepworld.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"AquiferMixin",
+		"BlockDisplayAccessor",
+		"ClientboundLevelChunkPacketDataMixin",
+		"CustomClickMixin",
+		"CompressionEncoderMixin",
+		"DisplayAccessor",
+		"EntityMixin",
+		"FrozenMobMixin",
+		"FrozenMobMixin$Living",
+		"FrozenMobMixin$Tracked",
+		"ItemDisplayAccessor",
+		"LivingEntityMixin",
+		"MinecraftServerMixin",
+		"ItemEntityMixin",
+		"JigsawPlacementMixin",
+		"LevelChunkMixin",
+		"LevelMixin",
+		"NaturalSpawnerMixin",
+		"NoiseBasedChunkGeneratorMixin",
+		"PacketEncoderMixin",
+		"PersistentEntitySectionManagerAccessor",
+		"PortalForcerMixin",
+		"ResourcePackResponseMixin",
+		"ServerGamePacketListenerImplMixin",
+		"ServerLevelRandomTickMixin",
+		"RuinedPortalStructureMixin",
+		"StructureHeightMixin",
+		"TeleportRandomlyConsumeEffectMixin",
+		"WorldGenRegionMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

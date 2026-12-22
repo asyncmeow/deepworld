@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "S": "deepworld:updraft_shard",
+    "D": [
+      "minecraft:pointed_dripstone",
+      "minecraft:arrow"
+    ]
+  },
+  "pattern": [
+    " C ",
+    "CSC",
+    " D "
+  ],
+  "result": {
+    "count": 2,
+    "id": "deepworld:updraft_charge"
+  }
+}

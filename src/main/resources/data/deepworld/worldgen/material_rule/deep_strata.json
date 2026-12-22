@@ -1,0 +1,443 @@
+{
+  "type": "minecraft:condition",
+  "if_true": {
+    "type": "minecraft:not",
+    "invert": {
+      "type": "minecraft:y_above",
+      "anchor": {
+        "absolute": -64
+      },
+      "surface_depth_multiplier": 0,
+      "add_stone_depth": false
+    }
+  },
+  "then_run": {
+    "type": "minecraft:sequence",
+    "sequence": [
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:scorched_band"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:netherrack",
+            "minecraft:netherrack",
+            "minecraft:netherrack",
+            "minecraft:netherrack",
+            "minecraft:blackstone",
+            "minecraft:basalt",
+            "minecraft:netherrack",
+            "minecraft:soul_soil",
+            "minecraft:netherrack",
+            "minecraft:smooth_basalt"
+          ],
+          "thickness": 3,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/scorched_band",
+          "top_fade": {
+            "y": -65,
+            "depth": 16
+          }
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:quiet_strata"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:tuff",
+            "minecraft:tuff",
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:calcite",
+            "minecraft:smooth_basalt",
+            "minecraft:dripstone_block"
+          ],
+          "thickness": 3,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 10.0,
+          "random_name": "deepworld:strata/quiet_strata"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:root_seam"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:tuff",
+            "minecraft:rooted_dirt",
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:packed_mud",
+            "minecraft:rooted_dirt",
+            "minecraft:deepslate",
+            "minecraft:mud"
+          ],
+          "thickness": 3,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 14.0,
+          "random_name": "deepworld:strata/root_seam"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:fossil_beds"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:tuff",
+            "minecraft:packed_mud",
+            "minecraft:dripstone_block",
+            "minecraft:calcite"
+          ],
+          "thickness": 5,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 14.0,
+          "random_name": "deepworld:strata/fossil_beds"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:rust_caves"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:tuff",
+            "minecraft:orange_terracotta",
+            "minecraft:brown_terracotta",
+            "minecraft:granite",
+            "minecraft:oxidized_copper",
+            "minecraft:raw_copper_block"
+          ],
+          "thickness": 4,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 18.0,
+          "random_name": "deepworld:strata/rust_caves"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:nether_seep"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:blackstone",
+            "minecraft:blackstone",
+            "minecraft:basalt",
+            "minecraft:deepslate",
+            "minecraft:netherrack",
+            "minecraft:smooth_basalt",
+            "minecraft:magma_block"
+          ],
+          "thickness": 6,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 24.0,
+          "random_name": "deepworld:strata/nether_seep"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:candle_warrens"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:waxed_copper_block",
+            "minecraft:deepslate",
+            "minecraft:waxed_exposed_copper",
+            "minecraft:tuff",
+            "minecraft:deepslate",
+            "minecraft:waxed_weathered_copper",
+            "minecraft:deepslate",
+            "minecraft:waxed_cut_copper"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 10.0,
+          "random_name": "deepworld:strata/candle_warrens"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:snowfall_caves"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:deepslate",
+            "minecraft:snow_block",
+            "minecraft:packed_ice",
+            "minecraft:deepslate",
+            "minecraft:calcite",
+            "minecraft:snow_block",
+            "minecraft:deepslate",
+            "minecraft:ice"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/snowfall_caves"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:mirror_caves"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:deepslate",
+            "minecraft:deepslate",
+            "minecraft:calcite",
+            "minecraft:deepslate",
+            "minecraft:smooth_basalt",
+            "minecraft:deepslate",
+            "minecraft:tuff",
+            "minecraft:calcite"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 0.0,
+          "random_name": "deepworld:strata/mirror_caves"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:overgrowth"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:nether_wart_block",
+            "minecraft:deepslate",
+            "minecraft:crimson_hyphae",
+            "minecraft:netherrack",
+            "minecraft:nether_wart_block",
+            "minecraft:crimson_hyphae",
+            "minecraft:deepslate",
+            "minecraft:netherrack"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 14.0,
+          "random_name": "deepworld:strata/overgrowth"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:glass_strata"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:calcite",
+            "minecraft:calcite",
+            "minecraft:smooth_quartz",
+            "minecraft:amethyst_block",
+            "minecraft:tinted_glass",
+            "minecraft:glass",
+            "minecraft:deepslate",
+            "minecraft:glowstone",
+            "minecraft:sea_lantern"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 30.0,
+          "random_name": "deepworld:strata/glass_strata"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:red_palette"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:red_terracotta",
+            "minecraft:red_concrete",
+            "minecraft:red_terracotta",
+            "minecraft:red_nether_bricks",
+            "minecraft:nether_wart_block",
+            "minecraft:red_terracotta",
+            "minecraft:red_mushroom_block",
+            "minecraft:red_concrete"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/red_palette"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:blue_palette"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:blue_terracotta",
+            "minecraft:blue_concrete",
+            "minecraft:light_blue_terracotta",
+            "minecraft:blue_ice",
+            "minecraft:blue_terracotta",
+            "minecraft:cyan_terracotta",
+            "minecraft:blue_concrete",
+            "minecraft:blue_ice"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/blue_palette"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:green_palette"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:green_terracotta",
+            "minecraft:green_concrete",
+            "minecraft:moss_block",
+            "minecraft:lime_terracotta",
+            "minecraft:green_concrete",
+            "minecraft:waxed_oxidized_copper",
+            "minecraft:green_terracotta",
+            "minecraft:moss_block"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/green_palette"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:purple_palette"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:purple_terracotta",
+            "minecraft:purple_concrete",
+            "minecraft:purpur_block",
+            "minecraft:amethyst_block",
+            "minecraft:purple_concrete",
+            "minecraft:magenta_terracotta",
+            "minecraft:purpur_block",
+            "minecraft:purple_terracotta"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/purple_palette"
+        }
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
+            "deepworld:mono_palette"
+          ]
+        },
+        "then_run": {
+          "type": "deepworld:strata",
+          "layers": [
+            "minecraft:white_concrete",
+            "minecraft:calcite",
+            "minecraft:light_gray_concrete",
+            "minecraft:gray_concrete",
+            "minecraft:black_concrete",
+            "minecraft:blackstone",
+            "minecraft:smooth_basalt",
+            "minecraft:quartz_block"
+          ],
+          "thickness": 2,
+          "warp_noise": "deepworld:strata_warp",
+          "warp": 12.0,
+          "random_name": "deepworld:strata/mono_palette"
+        }
+      }
+    ]
+  }
+}

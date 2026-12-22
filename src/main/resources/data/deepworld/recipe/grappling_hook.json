@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": "minecraft:tripwire_hook",
+    "C": "minecraft:iron_chain",
+    "S": "deepworld:updraft_shard"
+  },
+  "pattern": [
+    "  T",
+    " C ",
+    "S  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "deepworld:grappling_hook"
+  }
+}

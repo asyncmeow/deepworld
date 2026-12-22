@@ -1,0 +1,454 @@
+package dev.deepworld.content;
+
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.core.Direction;
+import dev.deepworld.DeepWorld;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Updraft: the fuel (shards, each worth {@link #UNITS_PER_SHARD} units, burnt from the
+ * inventory as needed) and the per-tick movement of the glider and the columns.
+ *
+ * <p>Glider: while gliding with it and not sneaking, gravity is lowered (the client predicts
+ * that, the gravity attribute is synced) and every few ticks the player is nudged toward
+ * where they look; one unit burns every {@link #GLIDE_TICKS_PER_UNIT} ticks.
+ *
+ * <p>Columns: column blocks in the same block column (give or take one block sideways), at
+ * most {@link #COLUMN_SPAN} apart, are joined. Anyone in the 3x3 around a joined pair, between
+ * the two, rides it: holding jump goes up to the next block, holding sneak down to the one
+ * below, neither hovers. Gravity is off while riding. The speed is set by the spacing of the
+ * first pair entered (closer is faster) and kept until leaving. Columns are free.
+ */
+public final class Updraft {
+	public static final int UNITS_PER_SHARD = 40;
+	public static final int HOOK_COST = 10;
+	public static final int GLIDE_TICKS_PER_UNIT = 10;
+	public static final int COLUMN_SPAN = 16;
+	private static final Identifier GLIDE_GRAVITY = DeepWorld.id("glider_lift");
+	private static final Identifier COLUMN_GRAVITY = DeepWorld.id("column_ride");
+
+	private static final Map<UUID, Integer> RESERVE = new HashMap<>();
+	/** Riders' speed (blocks a tick), set on entering a column. */
+	private static final Map<UUID, Double> RIDING = new HashMap<>();
+
+	private Updraft() {
+	}
+
+	// Fuel ------------------------------------------------------------------------------------
+
+	/** Spends updraft units, burning shards from the inventory as needed. False (nothing spent) if there isn't enough. */
+	public static boolean spend(ServerPlayer player, int units) {
+		if (player.getAbilities().instabuild) {
+			return true;
+		}
+		int have = RESERVE.getOrDefault(player.getUUID(), 0);
+		int shardsNeeded = Math.max(0, (units - have + UNITS_PER_SHARD - 1) / UNITS_PER_SHARD);
+		if (shardsNeeded > shardCount(player)) {
+			return false;
+		}
+		for (int i = 0; i < shardsNeeded; i++) {
+			takeShard(player);
+			have += UNITS_PER_SHARD;
+		}
+		RESERVE.put(player.getUUID(), have - units);
+		return true;
+	}
+
+	public static boolean hasFuel(ServerPlayer player, int units) {
+		return player.getAbilities().instabuild || RESERVE.getOrDefault(player.getUUID(), 0) >= units || shardCount(player) > 0;
+	}
+
+	private static int shardCount(ServerPlayer player) {
+		int count = 0;
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (stack.is(DeepContent.UPDRAFT_SHARD)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
+
+	/** Takes one shard from the inventory; false if there isn't one. */
+	private static boolean takeShard(ServerPlayer player) {
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (stack.is(DeepContent.UPDRAFT_SHARD)) {
+				stack.shrink(1);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Motion helpers ----------------------------------------------------------------------------
+
+	/** An entity's current motion: for players, what their client last reported. */
+	public static Vec3 motion(Entity entity) {
+		return entity instanceof ServerPlayer player ? player.getKnownMovement() : entity.getDeltaMovement();
+	}
+
+	/** Sets an entity's motion, and tells a player's client (players move themselves). */
+	public static void push(Entity entity, Vec3 motion) {
+		entity.setDeltaMovement(motion);
+		if (entity instanceof ServerPlayer player) {
+			player.connection.send(new ClientboundSetEntityMotionPacket(player.getId(), motion));
+		} else {
+			entity.needsSync = true;
+		}
+	}
+
+	/** A line of small gusts between two points. */
+	public static void trail(ServerLevel level, Vec3 from, Vec3 to) {
+		Vec3 step = to.subtract(from);
+		int count = (int) Math.min(24, step.length() * 1.5);
+		for (int i = 1; i <= count; i++) {
+			Vec3 at = from.add(step.scale((double) i / count));
+			level.sendParticles(ParticleTypes.SMALL_GUST, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+		}
+	}
+
+	private static void gravity(ServerPlayer player, Identifier id, double change) {
+		AttributeInstance gravity = player.getAttribute(Attributes.GRAVITY);
+		if (gravity == null) {
+			return;
+		}
+		boolean has = gravity.hasModifier(id);
+		if (change == 0.0 && has) {
+			gravity.removeModifier(id);
+		} else if (change != 0.0 && !has) {
+			gravity.addTransientModifier(new AttributeModifier(id, change, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+		}
+	}
+
+	// Ticking -----------------------------------------------------------------------------------
+
+	public static void tick(MinecraftServer server) {
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (player.isSpectator()) {
+				PULLS.remove(player.getUUID());
+				gravity(player, GLIDE_GRAVITY, 0.0);
+				gravity(player, COLUMN_GRAVITY, 0.0);
+				RIDING.remove(player.getUUID());
+				continue;
+			}
+			pull(player);
+			glide(player);
+			ride(player);
+		}
+	}
+
+	public static void onLeave(ServerPlayer player) {
+		RIDING.remove(player.getUUID());
+		PULLS.remove(player.getUUID());
+		FAST_UNTIL.remove(player.getUUID());
+	}
+
+	// Grappling hook ----------------------------------------------------------------------------
+
+	/** A pull under way: where to, ticks so far, the closest they've come and when, and whether they've let go of sneak since it began. */
+	private static final class Pull {
+		private final Vec3 to;
+		private int ticks;
+		private double closest = Double.MAX_VALUE;
+		private int closestAt;
+		private boolean stood;
+		/** For a ledge: where to stand on it, and when they got up level with it ({@link #SETTLE} ticks to get there). */
+		private final Vec3 stand;
+		private int upAt = -1;
+		/** When it was last carried on, in real time (ns). */
+		private long steppedAt;
+
+		private Pull(Vec3 to, Vec3 stand) {
+			this.to = to;
+			this.stand = stand;
+		}
+	}
+
+	private static final Map<UUID, Pull> PULLS = new HashMap<>();
+	/** Server tick until which a player is let off the game's speed check (they're moving as fast as we send them). */
+	private static final Map<UUID, Integer> FAST_UNTIL = new HashMap<>();
+	private static final double PULL_SPEED = 2.2;
+	/** Close enough to let go, and the longest a pull lasts (64 blocks take about 35 ticks). */
+	private static final double PULL_NEAR = 2.5;
+	private static final int PULL_TICKS = 80;
+	/** Let go after this many ticks without getting closer (something's in the way); allows for a slow connection. */
+	private static final int PULL_STUCK = 12;
+	/** Ticks closer together than this are the server catching up after a stall; a gap longer than this was a stall (ns). */
+	private static final long CATCHING_UP = 20_000_000L;
+	private static final long STALLED = 250_000_000L;
+	/** After a pull, how long the glider doesn't nudge, and how long the speed check stays off, in ticks. */
+	private static final int NO_NUDGE = 15;
+	private static final int FAST_TICKS = 40;
+	/** The glider adds no more speed than this (blocks a tick). */
+	private static final double GLIDE_FASTEST = 1.7;
+
+	/** How far over the block hooked a ledge's top can be. */
+	private static final int LEDGE_UP = 2;
+	private static final int SETTLE = 16;
+
+	/** Starts pulling a player to what they hooked, all the way (and up onto it, if it's a ledge): replaces a pull under way. */
+	public static void reel(ServerPlayer player, BlockHitResult hit) {
+		Pull ledge = ledge(player, hit);
+		PULLS.put(player.getUUID(), ledge != null ? ledge : new Pull(hit.getLocation(), null));
+		pull(player);
+	}
+
+	/**
+	 * If there's room to stand on top of what was hooked, a pull to just off its edge with the player's feet above the top,
+	 * to step onto it from there. Null if there's no such edge.
+	 */
+	private static Pull ledge(ServerPlayer player, BlockHitResult hit) {
+		Direction out = hit.getDirection();
+		BlockPos block = hit.getBlockPos();
+		if (out == Direction.UP) {
+			return null;
+		}
+		if (out == Direction.DOWN) {
+			// Its underside: the edge on the player's side, if they aren't under it themselves.
+			Vec3 from = player.position().subtract(Vec3.atCenterOf(block));
+			out = Direction.getApproximateNearest(from.x, 0.0, from.z);
+			if (from.x * out.getStepX() + from.z * out.getStepZ() < 1.0) {
+				return null;
+			}
+		}
+		for (int up = 0; up <= LEDGE_UP; up++) {
+			BlockPos on = block.above(up);
+			VoxelShape shape = player.level().getBlockState(on).getCollisionShape(player.level(), on);
+			if (shape.isEmpty()) {
+				return null;
+			}
+			double top = on.getY() + shape.max(Direction.Axis.Y);
+			Vec3 feet = new Vec3(on.getX() + 0.5 + out.getStepX() * 0.95, top + 0.3, on.getZ() + 0.5 + out.getStepZ() * 0.95);
+			Vec3 stand = new Vec3(on.getX() + 0.5, top + 0.01, on.getZ() + 0.5);
+			if (fits(player, stand) && fits(player, feet)) {
+				return new Pull(feet.add(0.0, player.getEyeHeight(), 0.0), stand);
+			}
+		}
+		return null;
+	}
+
+	private static boolean fits(ServerPlayer player, Vec3 feet) {
+		return player.level().noCollision(player, player.getDimensions(Pose.STANDING).makeBoundingBox(feet));
+	}
+
+	/**
+	 * Carries on a player's pull. Their speed is set outright each tick rather than added to what their client last said,
+	 * which is out of date by their connection's delay. Sneaking lets go early.
+	 */
+	private static void pull(ServerPlayer player) {
+		Pull pull = PULLS.get(player.getUUID());
+		if (pull == null) {
+			return;
+		}
+		FAST_UNTIL.put(player.getUUID(), player.level().getServer().getTickCount() + FAST_TICKS);
+		long now = System.nanoTime();
+		long since = pull.steppedAt == 0L ? 0L : now - pull.steppedAt;
+		if (pull.steppedAt != 0L && since < CATCHING_UP) {
+			// Their client hasn't had time to answer the last step, so it can't be judged stuck by this one.
+			return;
+		}
+		pull.steppedAt = now;
+		boolean sneaking = player.getLastClientInput().shift();
+		pull.stood |= !sneaking;
+		Vec3 to = pull.to.subtract(player.getEyePosition());
+		double distance = to.length();
+		// Their client flew on through a stall, maybe well past: measure from where they are now.
+		if (distance < pull.closest - 0.1 || since > STALLED) {
+			pull.closest = distance;
+			pull.closestAt = pull.ticks;
+		}
+		if (player.isDeadOrDying() || player.isPassenger() || sneaking && pull.stood
+			|| pull.upAt < 0 && (pull.ticks > PULL_TICKS || pull.ticks - pull.closestAt > PULL_STUCK)) {
+			PULLS.remove(player.getUUID());
+			return;
+		}
+		player.resetFallDistance();
+		Vec3 along = distance < 0.01 ? Vec3.ZERO : to.scale(1.0 / distance);
+		if (pull.stand != null) {
+			if (pull.upAt < 0 && distance < 1.4 && player.getY() >= pull.stand.y) {
+				pull.upAt = pull.ticks;
+			}
+			if (pull.upAt >= 0) {
+				settle(player, pull);
+				return;
+			}
+		} else if (distance < PULL_NEAR) {
+			// A last small hop, so they don't drop at once.
+			PULLS.remove(player.getUUID());
+			push(player, along.scale(0.4).add(0.0, 0.4, 0.0));
+			return;
+		}
+		// Quick to start and easing off at the end, with a little lift against gravity.
+		double speed = Math.min(PULL_SPEED, Math.min(0.9 + pull.ticks * 0.25, 0.5 + distance * 0.25));
+		push(player, along.scale(speed).add(0.0, 0.06, 0.0));
+		pull.ticks++;
+	}
+
+	/** Up beside a ledge: eases them over it and down onto the middle of the block, so they don't sail over a narrow one. */
+	private static void settle(ServerPlayer player, Pull pull) {
+		Vec3 left = pull.stand.subtract(player.position());
+		double across = left.horizontalDistance();
+		if (across < 0.45 && player.onGround() || pull.ticks - pull.upAt > SETTLE) {
+			PULLS.remove(player.getUUID());
+			return;
+		}
+		double speed = Math.min(0.3, across * 0.3);
+		double scale = across < 0.01 ? 0.0 : speed / across;
+		// Not down until they're over it.
+		push(player, new Vec3(left.x * scale, across < 0.7 ? -0.2 : 0.06, left.z * scale));
+		pull.ticks++;
+	}
+
+	/** Whether the game's "moved too quickly" check should let this player be: just hooked, or gliding on updraft. */
+	public static boolean movesFast(ServerPlayer player) {
+		Integer until = FAST_UNTIL.get(player.getUUID());
+		return until != null && player.level().getServer().getTickCount() < until
+			|| player.isFallFlying() && player.getItemBySlot(EquipmentSlot.CHEST).is(DeepContent.UPDRAFT_GLIDER);
+	}
+
+	private static void glide(ServerPlayer player) {
+		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+		Input input = player.getLastClientInput();
+		boolean lifting = player.isFallFlying() && chest.is(DeepContent.UPDRAFT_GLIDER) && !input.shift() && hasFuel(player, 1);
+		gravity(player, GLIDE_GRAVITY, lifting ? -0.6 : 0.0);
+		if (!lifting) {
+			return;
+		}
+		// Not during a pull or just after: their client's last word on their speed may be from before it, and sending that
+		// back would undo it.
+		Integer until = FAST_UNTIL.get(player.getUUID());
+		boolean pulled = until != null && player.level().getServer().getTickCount() < until - FAST_TICKS + NO_NUDGE;
+		if (player.tickCount % 5 == 0 && !pulled && motion(player).lengthSqr() < GLIDE_FASTEST * GLIDE_FASTEST) {
+			Vec3 look = player.getLookAngle();
+			push(player, motion(player).add(look.scale(0.06)).add(0.0, 0.015, 0.0));
+		}
+		if (player.tickCount % GLIDE_TICKS_PER_UNIT == 0) {
+			spend(player, 1);
+		}
+		if (player.tickCount % 4 == 0) {
+			((ServerLevel) player.level()).sendParticles(ParticleTypes.WHITE_ASH, player.getX(), player.getY() + 0.6, player.getZ(), 4, 0.4, 0.2, 0.4, 0.01);
+		}
+	}
+
+	/** A joined pair of column blocks: the lower and upper block positions. */
+	private record Pair(BlockPos lower, BlockPos upper) {
+		int span() {
+			return this.upper.getY() - this.lower.getY();
+		}
+	}
+
+	private static void ride(ServerPlayer player) {
+		Pair pair = pairAt(player);
+		UUID id = player.getUUID();
+		if (pair == null) {
+			if (RIDING.remove(id) != null) {
+				gravity(player, COLUMN_GRAVITY, 0.0);
+			}
+			return;
+		}
+		double speed = RIDING.computeIfAbsent(id, key -> Math.min(1.6, 0.5 * COLUMN_SPAN / Math.max(2, pair.span())));
+		gravity(player, COLUMN_GRAVITY, -1.0);
+		player.resetFallDistance();
+		Input input = player.getLastClientInput();
+		double feet = player.getY();
+		double vy = 0.0;
+		if (input.jump() && !input.shift()) {
+			double top = pair.upper().getY() + 1.0;
+			vy = Math.min(speed, Math.max(0.0, top - feet));
+		} else if (input.shift() && !input.jump()) {
+			double bottom = pair.lower().getY();
+			vy = -Math.min(speed, Math.max(0.0, feet - bottom));
+		}
+		Vec3 motion = motion(player);
+		push(player, new Vec3(motion.x, vy, motion.z));
+		if (player.tickCount % 3 == 0) {
+			ServerLevel level = (ServerLevel) player.level();
+			level.sendParticles(ParticleTypes.CLOUD, pair.lower().getX() + 0.5, feet + 0.5, pair.lower().getZ() + 0.5, 2, 0.6, 1.0, 0.6, 0.01);
+		}
+	}
+
+	/**
+	 * The joined pair of column blocks the player is riding: among column blocks within one
+	 * block sideways of the player's column, the highest at or below their feet and the lowest
+	 * above, if those are at most {@link #COLUMN_SPAN} apart and within one block sideways of
+	 * each other. Standing at the top of a chain still counts (up to a block above its top).
+	 */
+	private static Pair pairAt(ServerPlayer player) {
+		ServerLevel level = (ServerLevel) player.level();
+		BlockPos feet = player.blockPosition();
+		List<BlockPos> blocks = new ArrayList<>();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int dy = -COLUMN_SPAN - 1; dy <= COLUMN_SPAN; dy++) {
+			int y = feet.getY() + dy;
+			if (y < level.getMinY() || y > level.getMaxY()) {
+				continue;
+			}
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					pos.set(feet.getX() + dx, y, feet.getZ() + dz);
+					if (level.getBlockState(pos).is(DeepContent.UPDRAFT_COLUMN)) {
+						blocks.add(pos.immutable());
+					}
+				}
+			}
+		}
+		if (blocks.size() < 2) {
+			return null;
+		}
+		double y = player.getY();
+		BlockPos below = null;
+		BlockPos above = null;
+		for (BlockPos block : blocks) {
+			if (block.getY() <= y && (below == null || block.getY() > below.getY())) {
+				below = block;
+			}
+			if (block.getY() > y && (above == null || block.getY() < above.getY())) {
+				above = block;
+			}
+		}
+		if (below != null && above != null && joined(below, above)) {
+			return new Pair(below, above);
+		}
+		// At the top of a chain: the top block and the one under it.
+		if (below != null && y <= below.getY() + 1.0) {
+			BlockPos under = null;
+			for (BlockPos block : blocks) {
+				if (block.getY() < below.getY() && (under == null || block.getY() > under.getY())) {
+					under = block;
+				}
+			}
+			if (under != null && joined(under, below)) {
+				return new Pair(under, below);
+			}
+		}
+		return null;
+	}
+
+	private static boolean joined(BlockPos lower, BlockPos upper) {
+		int span = upper.getY() - lower.getY();
+		return span > 0 && span <= COLUMN_SPAN && Math.abs(upper.getX() - lower.getX()) <= 1 && Math.abs(upper.getZ() - lower.getZ()) <= 1;
+	}
+}

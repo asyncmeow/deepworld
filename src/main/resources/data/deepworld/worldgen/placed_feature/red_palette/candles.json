@@ -1,0 +1,60 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "1",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "2",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "3",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "id": "minecraft:red_candle",
+            "properties": {
+              "candles": "4",
+              "lit": "true",
+              "waterlogged": "false"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "chance": 0.05,
+    "where": "floor",
+    "biome": "deepworld:red_palette",
+    "min_y": -2032,
+    "max_y": -1100
+  },
+  "placement": []
+}

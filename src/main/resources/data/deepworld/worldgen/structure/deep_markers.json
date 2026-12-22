@@ -1,0 +1,13 @@
+{
+  "type": "deepworld:multi_start",
+  "biomes": "#deepworld:deep_markers",
+  "spawn_overrides": {},
+  "step": "underground_decoration",
+  "terrain_adaptation": "none",
+  "start_pool": "deepworld:deep_markers",
+  "starts": 4,
+  "spacing": 32,
+  "start_height": {
+    "absolute": -500
+  }
+}

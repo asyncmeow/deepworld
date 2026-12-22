@@ -1,0 +1,14 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "id": "minecraft:pearlescent_froglight"
+    },
+    "chance": 0.012,
+    "where": "ceiling",
+    "biome": "deepworld:purple_palette",
+    "min_y": -2032,
+    "max_y": -1100
+  },
+  "placement": []
+}

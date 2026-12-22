@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:min",
+  "left": "deepworld:hole_tunnels",
+  "right": {
+    "type": "minecraft:min",
+    "left": {
+      "type": "minecraft:add",
+      "right": -0.08,
+      "left": {
+        "type": "minecraft:max",
+        "left": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "deepworld:tunnel_c",
+            "xz_scale": 1.0,
+            "y_scale": 0.9
+          }
+        },
+        "right": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "deepworld:tunnel_d",
+            "xz_scale": 1.0,
+            "y_scale": 0.9
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:add",
+      "left": 0.68,
+      "right": {
+        "type": "minecraft:mul",
+        "left": -1.0,
+        "right": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "deepworld:guard_rooms",
+            "xz_scale": 1.0,
+            "y_scale": 1.4
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "feature": {
+    "type": "deepworld:surface_scatter",
+    "to_place": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": {
+            "id": "minecraft:red_glazed_terracotta"
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "chance": 0.04,
+    "where": "in_floor",
+    "biome": "deepworld:red_palette",
+    "min_y": -2032,
+    "max_y": -1100
+  },
+  "placement": []
+}
