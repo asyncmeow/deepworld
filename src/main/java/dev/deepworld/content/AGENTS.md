@@ -48,6 +48,7 @@ Polymer changes a player's pack status on the network thread. A chunk packet is 
 
 - The hook is held to stay on: it has a long-use `CONSUMABLE` (Polymer passes it on), since clients only report right-click
   as held while the item is being used, and `USE_EFFECTS` without the slowdown. Tests must hold the key (`down use`).
+- Whatever takes a player's gravity away must call `connection.resetFlyingTicks()` when it gives it back, or they're kicked for flying.
 - Columns: `Updraft.ride`. A `ColumnBlock` in a ring of copper bulbs lights them (the lift shaft's missing block).
 
 ## Drill and charge

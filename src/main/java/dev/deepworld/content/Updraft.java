@@ -138,6 +138,9 @@ public final class Updraft {
 		boolean has = gravity.hasModifier(id);
 		if (change == 0.0 && has) {
 			gravity.removeModifier(id);
+			// The game counts how long they float, with no limit while they have no gravity; back under the usual
+			// limit, what they'd counted up on a lift or a hook would get them kicked for flying.
+			player.connection.resetFlyingTicks();
 		} else if (change != 0.0 && !has) {
 			gravity.addTransientModifier(new AttributeModifier(id, change, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 		}

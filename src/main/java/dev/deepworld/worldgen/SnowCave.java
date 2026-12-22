@@ -26,7 +26,7 @@ public final class SnowCave extends PocketCave {
 	private static final int DEPTH = -360;
 	private static final BlockState[] SHELL = {Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(),
 		Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(),
-		Blocks.PACKED_ICE.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState()};
+		Blocks.PACKED_ICE.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.BLUE_ICE.defaultBlockState()};
 	/** Floor patches: the noise's cell size, and its bands (powder snow above, an ice path along the edge). */
 	private static final int PATCH_CELL = 7;
 	private static final double POWDER = 0.46;

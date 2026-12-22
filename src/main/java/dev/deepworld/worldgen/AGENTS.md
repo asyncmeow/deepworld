@@ -100,7 +100,7 @@ it's once per hole or per server. Placement positions are saved under the struct
 - Deep mines: `DeepMine.plan` makes a list of parts, `DeepMine.build` builds a chunk's share from position alone, so the
   same code serves `DeepMineshaftStructure` (worldgen, parts saved in the piece) and `LiftShaft` (built later through
   `ShadowBuild`). `DeepMine.clear` is what mines keep out of: add new special places there.
-- No plain ice in worldgen: it melts by any light and leaves water sources. Use packed ice.
+- No plain ice in worldgen: it melts by any light and leaves water sources. Use packed or blue ice.
 - `LiftShaft` stands at a hole's corner because everything else by a hole is on its middle lines. Keep new hole caves
   above Y -560 within about 40 blocks of those lines.
 - Huge open spaces need the overworld copy to reach further than usual (you see much more than 6 chunks): the

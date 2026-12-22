@@ -420,7 +420,7 @@ BIOMES = {
         "spawns": _spawns(_monsters(add=[{"type": "minecraft:stray", "count": 4, "weight": 100}], remove=("minecraft:skeleton",)), BATS),
         # No plain ice in the rock: it melts beside any light and floods what's below.
         "strata": (["minecraft:deepslate", "minecraft:snow_block", "minecraft:packed_ice", "minecraft:deepslate",
-                    "minecraft:calcite", "minecraft:snow_block", "minecraft:deepslate", "minecraft:packed_ice"], 2, 12.0),
+                    "minecraft:calcite", "minecraft:snow_block", "minecraft:deepslate", "minecraft:blue_ice"], 2, 12.0),
         "hole_pocket": {"min_y": -445, "max_y": -220, "radius": 110, "height": 26},
         "custom_features": {
             UNDERGROUND_ORES: ["deepworld:snowfall_caves/packed_ice"],
