@@ -83,6 +83,7 @@ files with `anvil-parser2` (in `/tmp/sparkvenv` on the owner's machine; install 
 `slice.py` draws a map or cut of any saved area as a PNG (quickest way to see a new cave without a client);
 `entity_copy_check.py` lists display entities that are in the shadow but not the overworld.
 In a wait loop don't `pgrep -f runDir=run-test`: it matches the loop itself, and the runner then kills your shell. Wait for the `.done` file.
+Start the next run only once the last one's `.done` exists: the old runner's clean-up ends any test server it finds.
 26.4 chunks store palette entries as `{id, properties}` or bare strings; the readers handle both.
 The owner's world on disk is only current after `/save-all` (or a shutdown).
 

@@ -693,7 +693,7 @@ CUSTOM_PLACED = {
         "feature": {"type": "minecraft:block_column", "direction": "down", "prioritize_tip": False,
                     "allowed_placement": {"type": "minecraft:matching_block_tag", "tag": "minecraft:air"},
                     "layers": [{"height": {"type": "minecraft:uniform", "min_inclusive": 1, "max_inclusive": 3},
-                                "provider": {"id": "minecraft:ice"}}]},
+                                "provider": {"id": "minecraft:packed_ice"}}]},  # plain ice melts by a light
         "placement": _on_ceiling(500, -1300, -300),
     },
     "snowfall_caves/packed_ice": {"feature": _ore("minecraft:packed_ice", 24), "placement": _in_rock(10, -1300, -300)},

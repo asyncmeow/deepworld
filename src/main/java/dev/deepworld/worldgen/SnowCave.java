@@ -26,7 +26,7 @@ public final class SnowCave extends PocketCave {
 	private static final int DEPTH = -360;
 	private static final BlockState[] SHELL = {Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(),
 		Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(),
-		Blocks.PACKED_ICE.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.ICE.defaultBlockState()};
+		Blocks.PACKED_ICE.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState()};
 	/** Floor patches: the noise's cell size, and its bands (powder snow above, an ice path along the edge). */
 	private static final int PATCH_CELL = 7;
 	private static final double POWDER = 0.46;
@@ -122,11 +122,11 @@ public final class SnowCave extends PocketCave {
 					}
 				}
 			} else if (ceiling(shadow, at) && random.nextFloat() < 0.06F) {
-				// An icicle, 1-4 long.
+				// An icicle, 1-4 long (packed ice: plain ice melts by a torch).
 				int length = 1 + random.nextInt(4);
 				BlockPos.MutableBlockPos cursor = at.mutable();
 				for (int i = 0; i < length && shadow.getBlockState(cursor).isAir(); i++) {
-					shadow.setBlock(cursor, Blocks.ICE.defaultBlockState(), flags);
+					shadow.setBlock(cursor, Blocks.PACKED_ICE.defaultBlockState(), flags);
 					cursor.move(Direction.DOWN);
 				}
 			}

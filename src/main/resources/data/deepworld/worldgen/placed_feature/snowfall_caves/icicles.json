@@ -15,7 +15,7 @@
           "max_inclusive": 3
         },
         "provider": {
-          "id": "minecraft:ice"
+          "id": "minecraft:packed_ice"
         }
       }
     ]
