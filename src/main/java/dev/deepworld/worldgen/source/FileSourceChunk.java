@@ -79,11 +79,17 @@ public final class FileSourceChunk implements SourceChunk {
 			.thenCompose(parsed -> parsed == null
 				? CompletableFuture.<FileSourceChunk>completedFuture(null)
 				: entityStorage.loadEntities(pos)
-					.thenApplyAsync(chunkEntities -> new FileSourceChunk(level, parsed, entities(chunkEntities)), level.getServer()));
+					.thenApplyAsync(chunkEntities -> new FileSourceChunk(level, parsed, entities(level, pos, chunkEntities)), level.getServer()));
 	}
 
-	private static List<Entity> entities(ChunkEntities<Entity> chunkEntities) {
-		return chunkEntities == null ? List.of() : chunkEntities.getEntities().toList();
+	/** The saved entities, and any still in memory: a chunk's blocks can be saved before its entities are. */
+	private static List<Entity> entities(ServerLevel level, ChunkPos pos, ChunkEntities<Entity> chunkEntities) {
+		Map<java.util.UUID, Entity> result = new java.util.LinkedHashMap<>();
+		LoadedSourceChunk.inMemory(level, pos).forEach(entity -> result.put(entity.getUUID(), entity));
+		if (chunkEntities != null) {
+			chunkEntities.getEntities().forEach(entity -> result.putIfAbsent(entity.getUUID(), entity));
+		}
+		return List.copyOf(result.values());
 	}
 
 	/** Only Deep World's structure records are ever copied, so only those are read. */

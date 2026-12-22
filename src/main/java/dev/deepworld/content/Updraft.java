@@ -148,7 +148,7 @@ public final class Updraft {
 	public static void tick(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (player.isSpectator()) {
-				PULLS.remove(player.getUUID());
+				stopPull(player);
 				gravity(player, GLIDE_GRAVITY, 0.0);
 				gravity(player, COLUMN_GRAVITY, 0.0);
 				RIDING.remove(player.getUUID());
@@ -168,21 +168,25 @@ public final class Updraft {
 
 	// Grappling hook ----------------------------------------------------------------------------
 
-	/** A pull under way: where to, ticks so far, the closest they've come and when, and whether they've let go of sneak since it began. */
+	/** A pull under way, for as long as the hook is held: where to, ticks so far, and the closest they've come and when. */
 	private static final class Pull {
 		private final Vec3 to;
-		private int ticks;
-		private double closest = Double.MAX_VALUE;
-		private int closestAt;
-		private boolean stood;
+		/** Out from the face they hooked. */
+		private final Direction out;
 		/** For a ledge: where to stand on it, and when they got up level with it ({@link #SETTLE} ticks to get there). */
 		private final Vec3 stand;
 		private int upAt = -1;
+		private int ticks;
+		private double closest = Double.MAX_VALUE;
+		private int closestAt;
+		/** Where they hang once there's no further to go, or null. */
+		private Vec3 hang;
 		/** When it was last carried on, in real time (ns). */
 		private long steppedAt;
 
-		private Pull(Vec3 to, Vec3 stand) {
+		private Pull(Vec3 to, Direction out, Vec3 stand) {
 			this.to = to;
+			this.out = out;
 			this.stand = stand;
 		}
 	}
@@ -190,12 +194,15 @@ public final class Updraft {
 	private static final Map<UUID, Pull> PULLS = new HashMap<>();
 	/** Server tick until which a player is let off the game's speed check (they're moving as fast as we send them). */
 	private static final Map<UUID, Integer> FAST_UNTIL = new HashMap<>();
+	private static final Identifier HANG_GRAVITY = DeepWorld.id("hook_hang");
 	private static final double PULL_SPEED = 2.2;
-	/** Close enough to let go, and the longest a pull lasts (64 blocks take about 35 ticks). */
-	private static final double PULL_NEAR = 2.5;
+	/** Close enough to hang, and the longest a pull goes on trying (64 blocks take about 35 ticks). */
+	private static final double PULL_NEAR = 0.5;
 	private static final int PULL_TICKS = 80;
-	/** Let go after this many ticks without getting closer (something's in the way); allows for a slow connection. */
+	/** Hang after this many ticks without getting closer (something's in the way); allows for a slow connection. */
 	private static final int PULL_STUCK = 12;
+	/** Gliding, the line lets go this far out, at full speed, and turns them to fly on. */
+	private static final double GLIDE_PAST = 7.0;
 	/** Ticks closer together than this are the server catching up after a stall; a gap longer than this was a stall (ns). */
 	private static final long CATCHING_UP = 20_000_000L;
 	private static final long STALLED = 250_000_000L;
@@ -211,9 +218,19 @@ public final class Updraft {
 
 	/** Starts pulling a player to what they hooked, all the way (and up onto it, if it's a ledge): replaces a pull under way. */
 	public static void reel(ServerPlayer player, BlockHitResult hit) {
-		Pull ledge = ledge(player, hit);
-		PULLS.put(player.getUUID(), ledge != null ? ledge : new Pull(hit.getLocation(), null));
-		pull(player);
+		stopPull(player);
+		Pull pull = ledge(player, hit);
+		if (pull == null) {
+			Direction out = hit.getDirection();
+			// Their eyes end up just off the face, so there's room for the rest of them.
+			pull = new Pull(hit.getLocation().add(out.getStepX() * 0.35, out.getStepY() * 0.35, out.getStepZ() * 0.35), out, null);
+		}
+		PULLS.put(player.getUUID(), pull);
+	}
+
+	private static void stopPull(ServerPlayer player) {
+		PULLS.remove(player.getUUID());
+		gravity(player, HANG_GRAVITY, 0.0);
 	}
 
 	/**
@@ -244,7 +261,7 @@ public final class Updraft {
 			Vec3 feet = new Vec3(on.getX() + 0.5 + out.getStepX() * 0.95, top + 0.3, on.getZ() + 0.5 + out.getStepZ() * 0.95);
 			Vec3 stand = new Vec3(on.getX() + 0.5, top + 0.01, on.getZ() + 0.5);
 			if (fits(player, stand) && fits(player, feet)) {
-				return new Pull(feet.add(0.0, player.getEyeHeight(), 0.0), stand);
+				return new Pull(feet.add(0.0, player.getEyeHeight(), 0.0), out, stand);
 			}
 		}
 		return null;
@@ -255,8 +272,8 @@ public final class Updraft {
 	}
 
 	/**
-	 * Carries on a player's pull. Their speed is set outright each tick rather than added to what their client last said,
-	 * which is out of date by their connection's delay. Sneaking lets go early.
+	 * Carries on a player's pull while they hold the hook; letting go leaves them their speed. Their speed is set outright
+	 * each tick rather than added to what their client last said, which is out of date by their connection's delay.
 	 */
 	private static void pull(ServerPlayer player) {
 		Pull pull = PULLS.get(player.getUUID());
@@ -264,6 +281,11 @@ public final class Updraft {
 			return;
 		}
 		FAST_UNTIL.put(player.getUUID(), player.level().getServer().getTickCount() + FAST_TICKS);
+		if (player.isDeadOrDying() || player.isPassenger() || !player.isUsingItem() || !player.getUseItem().is(DeepContent.GRAPPLING_HOOK)) {
+			stopPull(player);
+			return;
+		}
+		player.resetFallDistance();
 		long now = System.nanoTime();
 		long since = pull.steppedAt == 0L ? 0L : now - pull.steppedAt;
 		if (pull.steppedAt != 0L && since < CATCHING_UP) {
@@ -271,8 +293,10 @@ public final class Updraft {
 			return;
 		}
 		pull.steppedAt = now;
-		boolean sneaking = player.getLastClientInput().shift();
-		pull.stood |= !sneaking;
+		if (pull.hang != null) {
+			hang(player, pull);
+			return;
+		}
 		Vec3 to = pull.to.subtract(player.getEyePosition());
 		double distance = to.length();
 		// Their client flew on through a stall, maybe well past: measure from where they are now.
@@ -280,13 +304,20 @@ public final class Updraft {
 			pull.closest = distance;
 			pull.closestAt = pull.ticks;
 		}
-		if (player.isDeadOrDying() || player.isPassenger() || sneaking && pull.stood
-			|| pull.upAt < 0 && (pull.ticks > PULL_TICKS || pull.ticks - pull.closestAt > PULL_STUCK)) {
-			PULLS.remove(player.getUUID());
+		boolean gliding = player.isFallFlying();
+		if (gliding && distance < GLIDE_PAST) {
+			flyOn(player, pull);
 			return;
 		}
-		player.resetFallDistance();
-		Vec3 along = distance < 0.01 ? Vec3.ZERO : to.scale(1.0 / distance);
+		if (pull.upAt < 0 && (pull.ticks > PULL_TICKS || pull.ticks - pull.closestAt > PULL_STUCK)) {
+			if (gliding) {
+				stopPull(player);
+			} else {
+				pull.hang = player.position();
+				hang(player, pull);
+			}
+			return;
+		}
 		if (pull.stand != null) {
 			if (pull.upAt < 0 && distance < 1.4 && player.getY() >= pull.stand.y) {
 				pull.upAt = pull.ticks;
@@ -296,15 +327,65 @@ public final class Updraft {
 				return;
 			}
 		} else if (distance < PULL_NEAR) {
-			// A last small hop, so they don't drop at once.
-			PULLS.remove(player.getUUID());
-			push(player, along.scale(0.4).add(0.0, 0.4, 0.0));
+			if (pull.out == Direction.UP) {
+				stopPull(player);
+				return;
+			}
+			pull.hang = player.position().add(to);
+			hang(player, pull);
 			return;
 		}
-		// Quick to start and easing off at the end, with a little lift against gravity.
-		double speed = Math.min(PULL_SPEED, Math.min(0.9 + pull.ticks * 0.25, 0.5 + distance * 0.25));
+		Vec3 along = distance < 0.01 ? Vec3.ZERO : to.scale(1.0 / distance);
+		// Quick to start and, on foot, easing off at the end; with a little lift against gravity.
+		double speed = Math.min(PULL_SPEED, 0.9 + pull.ticks * 0.25);
+		if (!gliding) {
+			speed = Math.min(speed, 0.3 + distance * 0.25);
+		}
 		push(player, along.scale(speed).add(0.0, 0.06, 0.0));
 		pull.ticks++;
+	}
+
+	/** Holds them where the line brought them, against gravity, until they let go. */
+	private static void hang(ServerPlayer player, Pull pull) {
+		gravity(player, HANG_GRAVITY, -1.0);
+		Vec3 back = pull.hang.subtract(player.position());
+		double off = back.length();
+		if (off > 0.08) {
+			push(player, back.scale(Math.min(0.4, off * 0.4) / off));
+		} else if (pull.ticks % 5 == 0) {
+			push(player, Vec3.ZERO);
+		}
+		pull.ticks++;
+	}
+
+	/**
+	 * The end of a pull while gliding: they keep their speed, turned the way they're looking, so the hook slings them on
+	 * instead of stopping them. Over a ledge, on past its top; if they're looking at the face they hooked, along it (up, for
+	 * a wall), never into it.
+	 */
+	private static void flyOn(ServerPlayer player, Pull pull) {
+		stopPull(player);
+		Vec3 look = player.getLookAngle();
+		Vec3 out = new Vec3(pull.out.getStepX(), pull.out.getStepY(), pull.out.getStepZ());
+		Vec3 way;
+		if (pull.stand != null) {
+			Vec3 level = new Vec3(look.x, 0.0, look.z);
+			level = level.dot(out) < -0.2 ? level.normalize() : out.scale(-1.0);
+			// Clear of the edge however far below it they still are.
+			double rise = Math.max(0.0, pull.stand.y + 1.0 - player.getY());
+			way = level.add(0.0, 0.35 + rise / (GLIDE_PAST * 0.6), 0.0);
+		} else {
+			double into = look.dot(out);
+			way = into > 0.15 ? look : look.subtract(out.scale(into - 0.15));
+			if (pull.out.getAxis().isHorizontal() && into <= 0.15) {
+				way = way.add(0.0, 0.8, 0.0);
+			} else if (way.lengthSqr() < 0.1) {
+				// Looking straight at a ceiling or floor: on the way they were going.
+				Vec3 going = player.getKnownMovement();
+				way = new Vec3(going.x, 0.0, going.z).add(out.scale(0.15));
+			}
+		}
+		push(player, way.lengthSqr() < 1.0E-4 ? out : way.normalize().scale(PULL_SPEED));
 	}
 
 	/** Up beside a ledge: eases them over it and down onto the middle of the block, so they don't sail over a narrow one. */
@@ -312,7 +393,7 @@ public final class Updraft {
 		Vec3 left = pull.stand.subtract(player.position());
 		double across = left.horizontalDistance();
 		if (across < 0.45 && player.onGround() || pull.ticks - pull.upAt > SETTLE) {
-			PULLS.remove(player.getUUID());
+			stopPull(player);
 			return;
 		}
 		double speed = Math.min(0.3, across * 0.3);

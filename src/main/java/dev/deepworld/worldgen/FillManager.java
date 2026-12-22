@@ -272,6 +272,9 @@ public final class FillManager {
 		if (level.getGameTime() % 10L == 0L) {
 			enqueueNearPlayers(level);
 		}
+		if (level.getGameTime() % 20L == 0L) {
+			releasePendingEntities(level);
+		}
 		startWaitingLoads(level);
 		processCopyQueue(level);
 		flushStale(level);
@@ -568,9 +571,9 @@ public final class FillManager {
 							statHiddenSections++;
 						}
 					}
-					boolean entitiesPending = !state.isRevealed();
-					state.markFilled(sectionKey, entitiesPending);
-					if (!entitiesPending) {
+					// Entities wait for the reveal; and if the shadow chunk's haven't all loaded yet, for a second look.
+					state.markFilled(sectionKey, !state.isRevealed() || !task.shadow.entitiesReady());
+					if (state.isRevealed()) {
 						copyEntities(level, task.shadow, task.chunkPos, (int) sectionY);
 					}
 					copiedSections++;
@@ -1004,20 +1007,36 @@ public final class FillManager {
 		return mismatches;
 	}
 
+	/**
+	 * Copies the entities of sections that were copied without them (before the reveal, or because they hadn't loaded in the
+	 * shadow yet), where the overworld chunk is loaded. Run every second, so what isn't ready now is tried again.
+	 */
 	public static void releasePendingEntities(ServerLevel level) {
 		DeepWorldState state = DeepWorldState.get(level);
-		for (long sectionKey : state.pendingEntitySections().toLongArray()) {
-			if (!PENDING_ENTITY_REQUESTS.add(sectionKey)) {
-				continue;
-			}
-			int sectionY = SectionPos.y(sectionKey);
-			ChunkPos chunkPos = new ChunkPos(SectionPos.x(sectionKey), SectionPos.z(sectionKey));
-			fetchShadowSource(level, chunkPos, shadow -> {
-				copyEntities(level, shadow, chunkPos, sectionY);
-				state.markEntitiesReleased(sectionKey);
-				PENDING_ENTITY_REQUESTS.remove(sectionKey);
-			});
+		if (!state.isRevealed() || state.pendingEntitySections().isEmpty()) {
+			return;
 		}
+		Map<ChunkPos, List<Long>> byChunk = new HashMap<>();
+		for (long sectionKey : state.pendingEntitySections().toLongArray()) {
+			int x = SectionPos.x(sectionKey);
+			int z = SectionPos.z(sectionKey);
+			if (level.getChunkSource().getChunkNow(x, z) != null && PENDING_ENTITY_REQUESTS.add(sectionKey)) {
+				byChunk.computeIfAbsent(new ChunkPos(x, z), key -> new ArrayList<>()).add(sectionKey);
+			}
+		}
+		byChunk.forEach((chunkPos, sections) -> fetchShadowSource(level, chunkPos, shadow -> {
+			boolean ready = shadow.entitiesReady();
+			boolean loaded = level.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) != null;
+			for (long sectionKey : sections) {
+				if (loaded) {
+					copyEntities(level, shadow, chunkPos, SectionPos.y(sectionKey));
+					if (ready) {
+						state.markEntitiesReleased(sectionKey);
+					}
+				}
+				PENDING_ENTITY_REQUESTS.remove(sectionKey);
+			}
+		}));
 	}
 
 	/**

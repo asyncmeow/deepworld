@@ -1,5 +1,8 @@
 package dev.deepworld.content;
 
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.component.UseEffects;
+import net.minecraft.world.item.component.Consumable;
 import dev.deepworld.DeepWorld;
 import eu.pb4.polymer.core.api.item.PolymerBlockItem;
 import net.minecraft.core.Registry;
@@ -32,7 +35,7 @@ import java.util.function.Function;
  * <li>Updraft ore: only below the band, more of it deeper; drops updraft shards.</li>
  * <li>Updraft shard: the fuel for the glider and the hook; used while gliding, a boost.</li>
  * <li>Updraft glider: an elytra that climbs toward where you look while it has updraft.</li>
- * <li>Grappling hook: pulls you all the way to the block you look at, up to 64 blocks away.</li>
+ * <li>Grappling hook: held, pulls you to the block you look at, up to 64 blocks away, and holds you there.</li>
  * <li>Updraft cushion: no fall damage; long falls onto it bounce you up a little.</li>
  * <li>Updraft column: placed up a shaft, at most 16 apart; jump to ride up, sneak to go down.</li>
  * <li>Updraft drill: a pickaxe that mines 3x3 while it has charge ({@link UpdraftDrill}).</li>
@@ -95,7 +98,11 @@ public final class DeepContent {
 		FROZEN_DROP = item("frozen_drop", "Frozen Drop", UpdraftItems.Scenery::new, new Item.Properties());
 		GRAPPLING_HOOK = item("grappling_hook", "Grappling Hook", UpdraftItems.Hook::new, new Item.Properties()
 			.stacksTo(1)
-			.useCooldown(0.75F));
+			.useCooldown(0.75F)
+			// Held to stay on the line: "eaten" for up to an hour, without the eating (no animation, crumbs, sound or
+			// slow walk). That's how a vanilla client says it's still held.
+			.component(DataComponents.CONSUMABLE, new Consumable(3600.0F, ItemUseAnimation.NONE, java.util.Optional.empty(), false, java.util.List.of()))
+			.component(DataComponents.USE_EFFECTS, new UseEffects(true, false, 1.0F)));
 		UPDRAFT_DRILL = item("updraft_drill", "Updraft Drill", UpdraftDrill::new, new Item.Properties()
 			.pickaxe(ToolMaterial.DIAMOND, 1.0F, -2.8F)
 			.rarity(Rarity.UNCOMMON));

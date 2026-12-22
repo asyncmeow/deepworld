@@ -27,7 +27,9 @@ public final class DeepSpawner {
 	private static final int CHUNK_RADIUS = 6;
 	private static final int VERTICAL_RANGE = 48;
 	private static final int MONSTER_CAP = 30;
-	private static final int AMBIENT_CAP = 8;
+	private static final int AMBIENT_CAP = 3;
+	/** Bats are tried for once in this many attempts. */
+	private static final int AMBIENT_EVERY = 32;
 	private static final double CAP_RADIUS = 96.0;
 
 	private DeepSpawner() {
@@ -61,9 +63,10 @@ public final class DeepSpawner {
 				if (monsterRoom) {
 					NaturalSpawner.spawnCategoryForPosition(MobCategory.MONSTER, level, pos);
 				}
-				// Bats are rarer per attempt, as in vanilla (they spawn far less often).
-				if (ambientRoom && random.nextInt(8) == 0) {
+				// Bats are rarer per attempt, as in vanilla (they spawn far less often). They come in groups, so count again.
+				if (ambientRoom && random.nextInt(AMBIENT_EVERY) == 0) {
 					NaturalSpawner.spawnCategoryForPosition(MobCategory.AMBIENT, level, pos);
+					ambientRoom = count(level, box, MobCategory.AMBIENT) < AMBIENT_CAP;
 				}
 			}
 		}

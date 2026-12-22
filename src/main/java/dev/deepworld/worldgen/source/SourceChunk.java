@@ -37,4 +37,9 @@ public interface SourceChunk {
 
 	/** Entities (belonging to the source level, not added to any world) in the section. */
 	List<Entity> entities(int sectionY);
+
+	/** Whether {@link #entities} has them all: a chunk's entities load a little after its blocks. */
+	default boolean entitiesReady() {
+		return true;
+	}
 }

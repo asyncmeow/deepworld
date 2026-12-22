@@ -87,7 +87,7 @@ public final class UpdraftItems {
 		}
 	}
 
-	/** The grappling hook: pulls you all the way to the block you look at ({@link Updraft#reel}), up to {@link #RANGE} away. */
+	/** The grappling hook: while it's held, pulls you to the block you look at ({@link Updraft#reel}), up to {@link #RANGE} away. */
 	public static final class Hook extends SimplePolymerItem {
 		@Override
 		public net.minecraft.resources.Identifier getPolymerItemModel(ItemStack stack, net.fabricmc.fabric.api.networking.v1.context.PacketContext context,
@@ -96,6 +96,7 @@ public final class UpdraftItems {
 		}
 
 		public static final double RANGE = 64.0;
+		private static final int COOLDOWN_TICKS = 15;
 
 		public Hook(Properties properties) {
 			super(properties, Items.TRIPWIRE_HOOK);
@@ -116,10 +117,13 @@ public final class UpdraftItems {
 			}
 			Vec3 eye = player.getEyePosition();
 			Updraft.reel(serverPlayer, block);
+			// Until they let go ({@link Updraft} stops the pull when they're no longer using it).
+			player.startUsingItem(hand);
+			player.getCooldowns().addCooldown(player.getItemInHand(hand), COOLDOWN_TICKS);
 			player.resetFallDistance();
 			Updraft.trail(server, eye, hit.getLocation());
 			server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 0.7F, 1.6F);
-			return InteractionResult.SUCCESS;
+			return InteractionResult.CONSUME;
 		}
 	}
 

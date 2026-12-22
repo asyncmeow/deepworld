@@ -1,5 +1,6 @@
 package dev.deepworld.worldgen.source;
 
+import dev.deepworld.mixin.PersistentEntitySectionManagerAccessor;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -12,15 +13,17 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.entity.EntitySection;
+import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.ticks.LevelChunkTicks;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** A source chunk that is loaded in its level. */
 public record LoadedSourceChunk(LevelChunk chunk) implements SourceChunk {
@@ -76,10 +79,26 @@ public record LoadedSourceChunk(LevelChunk chunk) implements SourceChunk {
 
 	@Override
 	public List<Entity> entities(int sectionY) {
-		ServerLevel level = (ServerLevel) this.chunk.getLevel();
-		ChunkPos pos = this.chunk.getPos();
-		int minY = SectionPos.sectionToBlockCoord(sectionY);
-		AABB box = new AABB(pos.getMinBlockX(), minY, pos.getMinBlockZ(), pos.getMaxBlockX() + 1, minY + 16, pos.getMaxBlockZ() + 1);
-		return level.getEntitiesOfClass(Entity.class, box, entity -> !(entity instanceof ServerPlayer) && entity.chunkPosition().equals(pos));
+		return inMemory((ServerLevel) this.chunk.getLevel(), this.chunk.getPos())
+			.filter(entity -> SectionPos.blockToSectionCoord(entity.getBlockY()) == sectionY)
+			.toList();
+	}
+
+	@Override
+	public boolean entitiesReady() {
+		return ((ServerLevel) this.chunk.getLevel()).areEntitiesLoaded(this.chunk.getPos().pack());
+	}
+
+	/**
+	 * A chunk's entities that are in memory. Asked of the storage itself, not the level: the level leaves out chunks that
+	 * have only just loaded or are about to unload.
+	 */
+	static Stream<Entity> inMemory(ServerLevel level, ChunkPos pos) {
+		@SuppressWarnings("unchecked")
+		EntitySectionStorage<Entity> storage = (EntitySectionStorage<Entity>)
+			((PersistentEntitySectionManagerAccessor) level.getEntityManager()).deepworld$sectionStorage();
+		return storage.getExistingSectionsInChunk(pos.pack())
+			.flatMap(EntitySection::getEntities)
+			.filter(entity -> !(entity instanceof ServerPlayer) && !entity.isRemoved());
 	}
 }

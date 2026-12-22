@@ -190,4 +190,9 @@ public final class MirroredSourceChunk implements SourceChunk {
 	public List<Entity> entities(int sectionY) {
 		return this.base.entities(sectionY);
 	}
+
+	@Override
+	public boolean entitiesReady() {
+		return this.base.entitiesReady();
+	}
 }
