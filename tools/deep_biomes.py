@@ -551,6 +551,20 @@ BIOMES = {
         "custom_features": {RAW_GENERATION: ["deepworld:scale_fields"]},
         "features": {},
     },
+    # The open cavern of fossils beside each scale field (CavernZones.SKELETONS). deepworld:skeleton_cavern hollows it, lays
+    # the floor and builds the skeletons.
+    "skeleton_cavern": {
+        "cavern": "skeleton_cavern",
+        "min_y": -1700,
+        "max_y": -1000,
+        "weights": [],
+        "fog": "#6e624c",
+        "water_fog": "#4c4a3a",
+        "music": "minecraft:music.overworld.deep_dark",
+        "spawns": _spawns(_monsters(scale=0.4, add=[{"type": "minecraft:skeleton", "count": 4, "weight": 100}]), BATS),
+        "custom_features": {RAW_GENERATION: ["deepworld:skeleton_cavern"]},
+        "features": {},
+    },
     "glass_strata": {
         "min_y": DEEP_MIN_Y,
         "max_y": -1100,
@@ -690,6 +704,7 @@ CUSTOM_PLACED = {
     "low_gravity": {"feature": "deepworld:low_gravity", "placement": []},
     "stopped_time": {"feature": "deepworld:stopped_time", "placement": []},
     "scale_fields": {"feature": "deepworld:scale_fields", "placement": []},
+    "skeleton_cavern": {"feature": "deepworld:skeleton_cavern", "placement": []},
     "overgrowth/nylium": _scatter({"id": "minecraft:crimson_nylium"}, 0.7, "in_floor", "overgrowth", -1060, -680),
     "overgrowth/plants": _scatter({"type": "minecraft:weighted", "entries": [
         {"data": {"id": "minecraft:crimson_roots"}, "weight": 6}, {"data": {"id": "minecraft:crimson_fungus"}, "weight": 1}]},

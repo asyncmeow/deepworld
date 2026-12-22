@@ -48,7 +48,7 @@ public final class HoleLayout {
 		"mirror", new int[]{40, 40},
 		"low_gravity", new int[]{72, 28},
 		"scale_fields", new int[]{52, 22},
-		"shard", new int[]{46, 18},
+		"shard", new int[]{68, 28},
 		"stopped_time", new int[]{30, 16},
 		"lattice", new int[]{62, 92});
 

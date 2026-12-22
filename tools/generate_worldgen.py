@@ -375,6 +375,7 @@ def main():
     dump(mod_out / "worldgen/feature/low_gravity.json", {"type": "deepworld:low_gravity"})
     dump(mod_out / "worldgen/feature/stopped_time.json", {"type": "deepworld:stopped_time"})
     dump(mod_out / "worldgen/feature/scale_fields.json", {"type": "deepworld:scale_fields"})
+    dump(mod_out / "worldgen/feature/skeleton_cavern.json", {"type": "deepworld:skeleton_cavern"})
     dump(mod_out / "worldgen/noise/strata_warp.json", deep_biomes.STRATA_WARP_NOISE)
     shadow_biome_source["deep_biomes"] = entries
     shadow_biome_source["top_band"] = top_band

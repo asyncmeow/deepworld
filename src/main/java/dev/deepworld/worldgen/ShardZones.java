@@ -22,17 +22,17 @@ public final class ShardZones {
 		public static final Kind[] ALL = values();
 	}
 
-	private static final int CELL = 600;
+	private static final int CELL = 700;
 	private static final int TOP = -1250;
 	private static final int BAND = 220;
 	private static final int BANDS = 3;
 	private static final double CHANCE = 0.22;
 	/** A hole's zone: this far out from the hole's middle, at about this depth. */
-	public static final int HOLE_DISTANCE = 125;
+	public static final int HOLE_DISTANCE = 165;
 	public static final int HOLE_DEPTH = -1340;
-	private static final int REACH = 90;
+	private static final int REACH = 130;
 	/** Shards: one grid cell this size, a shard in this share of the cells inside a zone. */
-	private static final int SHARD_CELL = 26;
+	private static final int SHARD_CELL = 32;
 	private static final double SHARD_CHANCE = 0.55;
 	/** The air above a shard that's still its biome (for its fog). */
 	public static final int SHARD_AIR = 8;
@@ -187,7 +187,7 @@ public final class ShardZones {
 	/** Shards (of the given zones) whose boxes, with room above for trees, touch the block box. */
 	public static List<Shard> shardsIn(List<Zone> zones, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 		List<Shard> result = new ArrayList<>(0);
-		// A shard is at most 18 across and 10 high and lies within its cell's neighbours, so look one cell further.
+		// A shard is at most 23 across and 12 high and lies within its cell's neighbours, so look one cell further.
 		for (int cx = Math.floorDiv(minX, SHARD_CELL) - 1; cx <= Math.floorDiv(maxX, SHARD_CELL) + 1; cx++) {
 			for (int cy = Math.floorDiv(minY - 16, SHARD_CELL) - 1; cy <= Math.floorDiv(maxY, SHARD_CELL) + 1; cy++) {
 				for (int cz = Math.floorDiv(minZ, SHARD_CELL) - 1; cz <= Math.floorDiv(maxZ, SHARD_CELL) + 1; cz++) {
@@ -207,9 +207,9 @@ public final class ShardZones {
 		if (unit(hash, 0) >= SHARD_CHANCE) {
 			return null;
 		}
-		int sx = 7 + (int) (unit(hash, 1) * 12);
-		int sz = 7 + (int) (unit(hash, 2) * 12);
-		int sy = 4 + (int) (unit(hash, 3) * 7);
+		int sx = 9 + (int) (unit(hash, 1) * 15);
+		int sz = 9 + (int) (unit(hash, 2) * 15);
+		int sy = 5 + (int) (unit(hash, 3) * 8);
 		int x0 = cellX * SHARD_CELL + (int) (unit(hash, 4) * (SHARD_CELL - sx));
 		int y0 = cellY * SHARD_CELL + (int) (unit(hash, 5) * (SHARD_CELL - sy - 10));
 		int z0 = cellZ * SHARD_CELL + (int) (unit(hash, 6) * (SHARD_CELL - sz));
@@ -228,10 +228,10 @@ public final class ShardZones {
 		if (unit(hash, 0) >= CHANCE) {
 			return null;
 		}
-		int rx = 45 + (int) (unit(hash, 1) * 36);
-		int rz = 45 + (int) (unit(hash, 2) * 36);
-		int up = 26 + (int) (unit(hash, 3) * 15);
-		int down = 12 + (int) (unit(hash, 4) * 7);
+		int rx = 68 + (int) (unit(hash, 1) * 52);
+		int rz = 68 + (int) (unit(hash, 2) * 52);
+		int up = 38 + (int) (unit(hash, 3) * 22);
+		int down = 18 + (int) (unit(hash, 4) * 10);
 		int cx = cellX * CELL + REACH + (int) (unit(hash, 5) * (CELL - 2 * REACH));
 		int cz = cellZ * CELL + REACH + (int) (unit(hash, 6) * (CELL - 2 * REACH));
 		int cy = TOP - band * BAND - up - (int) (unit(hash, 7) * (BAND - up - down));
@@ -252,9 +252,9 @@ public final class ShardZones {
 	public static Zone forHole(ChunkPos hole) {
 		long hash = Hashing.hash(seed, hole.x(), 0x5A71, hole.z());
 		Direction side = holeSide(hole);
-		int r = 55 + (int) (unit(hash, 1) * 20);
+		int r = 85 + (int) (unit(hash, 1) * 25);
 		return new Zone(hole.getMiddleBlockX() + side.getStepX() * HOLE_DISTANCE, depth(hole),
-			hole.getMiddleBlockZ() + side.getStepZ() * HOLE_DISTANCE, r, 36 + (int) (unit(hash, 2) * 8), 16, r);
+			hole.getMiddleBlockZ() + side.getStepZ() * HOLE_DISTANCE, r, 52 + (int) (unit(hash, 2) * 12), 24, r);
 	}
 
 	/** Smooth 3D value noise in -1..1 (cells of 12 blocks), for the zones' walls. */

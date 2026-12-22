@@ -27,6 +27,12 @@ public final class CavernZones {
 	public static final CavernZones SCALE_FIELDS = register(new CavernZones("scale_fields", 0x5CA1,
 		720, -1100, 260, 2, 0.18, 105, 135, 38, 50, 14, 20, 205, -1160, 1));
 
+	/**
+	 * Skeleton caverns ({@link SkeletonCavernFeature}): one beside every scale field, scattered or a hole's, opening wide
+	 * into it with their floors level ({@link #beside}). None where another scattered cavern is in the way.
+	 */
+	public static final CavernZones SKELETONS = register(new CavernZones(SCALE_FIELDS, "skeleton_cavern", 0x5E1E, 64, 82, 34, 44));
+
 	private static Map<String, CavernZones> byName;
 
 	/** A zone: an ellipsoid, {@code up} above its middle and {@code down} below. */
@@ -73,11 +79,35 @@ public final class CavernZones {
 	/** Quarter turns clockwise from the hole's shard field side. */
 	private final int holeTurn;
 	private final int reach;
+	/** The kind each of these is beside, or null for a kind placed on its own. */
+	private final CavernZones host;
 	private volatile long seed;
 	private volatile boolean ready;
 
+	private CavernZones(CavernZones host, String name, int salt, int rxMin, int rxMax, int upMin, int upMax) {
+		this.host = host;
+		this.name = name;
+		this.salt = salt;
+		this.cell = host.cell;
+		this.top = host.top;
+		this.band = host.band;
+		this.bands = host.bands;
+		this.chance = host.chance;
+		this.rxMin = rxMin;
+		this.rxMax = rxMax;
+		this.upMin = upMin;
+		this.upMax = upMax;
+		this.downMin = host.downMin;
+		this.downMax = host.downMax;
+		this.holeDistance = host.holeDistance;
+		this.holeDepth = host.holeDepth;
+		this.holeTurn = host.holeTurn;
+		this.reach = rxMax + 12;
+	}
+
 	private CavernZones(String name, int salt, int cell, int top, int band, int bands, double chance, int rxMin, int rxMax,
 		int upMin, int upMax, int downMin, int downMax, int holeDistance, int holeDepth, int holeTurn) {
+		this.host = null;
 		this.name = name;
 		this.salt = salt;
 		this.cell = cell;
@@ -149,6 +179,16 @@ public final class CavernZones {
 	public List<Zone> near(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 		List<Zone> result = new ArrayList<>(0);
 		if (!this.ready) {
+			return result;
+		}
+		if (this.host != null) {
+			int apart = this.host.rxMax + this.rxMax + 10;
+			for (Zone other : this.host.near(minX - apart, minY - this.upMax, minZ - apart, maxX + apart, maxY + this.upMax, maxZ + apart)) {
+				Zone zone = this.beside(other);
+				if (zone != null && zone.intersects(minX, minY, minZ, maxX, maxY, maxZ)) {
+					result.add(zone);
+				}
+			}
 			return result;
 		}
 		if (maxY >= this.top - this.band * this.bands - this.reach && minY <= this.top + this.reach) {
@@ -231,11 +271,88 @@ public final class CavernZones {
 			return null;
 		}
 		for (CavernZones other : byName.values()) {
-			if (other != this && other.salt < this.salt && other.scatteredOverlap(x0, cy - down, z0, x1, cy + up, z1)) {
+			if (other != this && other.host == null && other.salt < this.salt && other.scatteredOverlap(x0, cy - down, z0, x1, cy + up, z1)) {
 				return null;
 			}
 		}
 		return new Zone(cx, cy, cz, rx, up, down, rz, hash);
+	}
+
+	/** Blocks the two caverns' floors overlap by, where one opens into the other. */
+	private static final double OPENING = 20.0;
+	/** How far across its floor a cavern's wall meets it, as a share of its radius. */
+	private static final double FLOOR_EDGE = 0.83;
+	private final java.util.concurrent.ConcurrentHashMap<Zone, java.util.Optional<Zone>> besideZones = new java.util.concurrent.ConcurrentHashMap<>();
+	private volatile int besideVersion = -1;
+
+	/** This kind's cavern beside one of its host's, or null if something else is there. */
+	public Zone beside(Zone other) {
+		int version = HoleRegistry.version();
+		if (version != this.besideVersion) {
+			this.besideZones.clear();
+			this.besideVersion = version;
+		}
+		return this.besideZones.computeIfAbsent(other, key -> java.util.Optional.ofNullable(this.placeBeside(key))).orElse(null);
+	}
+
+	private Zone placeBeside(Zone other) {
+		long hash = Hashing.hash(this.seed, other.cx, other.cz, this.salt);
+		int r = this.rxMin + (int) (unit(hash, 1) * (this.rxMax - this.rxMin));
+		int up = this.upMin + (int) (unit(hash, 2) * (this.upMax - this.upMin));
+		ChunkPos hole = this.holeOf(other);
+		if (hole != null) {
+			// Along the hole's side, not beyond it: the way in comes from the hole, and beyond is twice as far to copy.
+			Direction side = this.host.holeSide(hole);
+			return this.placeBeside(other, unit(hash, 3) < 0.5 ? side.getClockWise() : side.getCounterClockWise(), r, up, hash);
+		}
+		int first = (int) (unit(hash, 3) * 4.0);
+		for (int i = 0; i < 4; i++) {
+			Zone zone = this.placeBeside(other, HoleWallTunnel.SIDES[(first + i) % 4], r, up, hash);
+			if (this.clear(zone, other)) {
+				return zone;
+			}
+		}
+		return null;
+	}
+
+	private Zone placeBeside(Zone other, Direction way, int r, int up, long hash) {
+		int across = way.getAxis() == Direction.Axis.X ? other.rx : other.rz;
+		int apart = (int) Math.round((across + r) * FLOOR_EDGE - OPENING);
+		return new Zone(other.cx + way.getStepX() * apart, other.cy, other.cz + way.getStepZ() * apart, r, up, other.down, r, hash);
+	}
+
+	/** The hole a host's cavern belongs to, or null if it's a scattered one. */
+	private ChunkPos holeOf(Zone other) {
+		for (ChunkPos hole : HoleRegistry.nearWithin(other.cx, other.cz, other.cx, other.cz, this.host.holeDistance + 16)) {
+			if (this.host.forHole(hole).equals(other)) {
+				return hole;
+			}
+		}
+		return null;
+	}
+
+	/** Whether a scattered zone has the place to itself, but for the one it's beside. */
+	private boolean clear(Zone zone, Zone other) {
+		int x0 = zone.cx - zone.rx - 10;
+		int x1 = zone.cx + zone.rx + 10;
+		int z0 = zone.cz - zone.rz - 10;
+		int z1 = zone.cz + zone.rz + 10;
+		if (Showcase.overlaps(x0, zone.minY() - SHOWCASE_ROCK - 24, z0, x1, zone.maxY(), z1)
+			|| !ShardZones.scatteredNear(x0, zone.minY(), z0, x1, zone.maxY(), z1).isEmpty()
+			|| !LatticeZones.scatteredNear(x0, zone.minY(), z0, x1, zone.maxY(), z1).isEmpty()) {
+			return false;
+		}
+		for (CavernZones kind : byName.values()) {
+			if (kind.host != null) {
+				continue;
+			}
+			for (Zone found : kind.near(x0, zone.minY(), z0, x1, zone.maxY(), z1)) {
+				if (!found.equals(other)) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private boolean scatteredOverlap(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
@@ -255,12 +372,12 @@ public final class CavernZones {
 		return false;
 	}
 
-	/** The side of the hole its zone (and passage) is on. */
 	/** The depth of a hole's zone of this kind ({@link HoleLayout}), before any raise to clear a showcase. */
 	public int depth(ChunkPos hole) {
-		return HoleLayout.depth(hole, this.name, this.holeDepth);
+		return this.host != null ? this.host.depth(hole) : HoleLayout.depth(hole, this.name, this.holeDepth);
 	}
 
+	/** The side of the hole its zone (and passage) is on. */
 	public Direction holeSide(ChunkPos hole) {
 		Direction side = ShardZones.holeSide(hole);
 		for (int i = 0; i < this.holeTurn; i++) {
@@ -283,6 +400,9 @@ public final class CavernZones {
 	 * passage and biome must still find it where it is.
 	 */
 	public Zone forHole(ChunkPos hole) {
+		if (this.host != null) {
+			return this.beside(this.host.forHole(hole));
+		}
 		int version = HoleRegistry.version();
 		if (version != this.holeZonesVersion) {
 			this.holeZones.clear();

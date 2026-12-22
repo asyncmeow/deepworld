@@ -25,8 +25,8 @@ import net.minecraft.world.phys.AABB;
 public final class ScaleField {
 	private static final Identifier ID = DeepWorld.id("scale_field");
 	public static final double MIN = 0.2;
-	/** Distance across the floor (ScaleFieldsFeature.across) where shrinking starts and where it reaches {@link #MIN}; the floor meets the wall at about 0.83. */
-	private static final double OUTER = 0.82;
+	/** Distance across the floor (ScaleFieldsFeature.across) where shrinking starts and where it reaches {@link #MIN}; the floor meets the wall at about 0.83, and the skeleton cavern next door opens at about 0.76, where everyone is full size. */
+	private static final double OUTER = 0.74;
 	private static final double INNER = 0.3;
 	/** Most the scale changes per update (players every 4 ticks, mobs every 20). */
 	private static final double STEP = 0.04;

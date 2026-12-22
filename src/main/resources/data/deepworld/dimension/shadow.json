@@ -479,6 +479,10 @@
         {
           "zones": "scale_fields",
           "biome": "deepworld:scale_fields"
+        },
+        {
+          "zones": "skeleton_cavern",
+          "biome": "deepworld:skeleton_cavern"
         }
       ],
       "showcase_biomes": [

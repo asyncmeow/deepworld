@@ -59,6 +59,12 @@ public record ScaleFieldsFeature() implements Feature {
 		return zone.cy() - (int) Math.round(zone.down() * FLOOR);
 	}
 
+	/** The skeleton cavern whose floor this column of a scale field belongs to, where the one opens into the other, or null. */
+	private static CavernZones.Zone nextDoor(CavernZones.Zone zone, int x, int z) {
+		CavernZones.Zone beside = CavernZones.SKELETONS.beside(zone);
+		return beside != null && SkeletonCavernFeature.owns(beside, zone, x, z) ? beside : null;
+	}
+
 	@Override
 	public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
 		int minX = origin.getX() & ~15;
@@ -75,6 +81,9 @@ public record ScaleFieldsFeature() implements Feature {
 			int floor = floorY(zone);
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
+					if (nextDoor(zone, x, z) != null) {
+						continue;
+					}
 					boolean any = false;
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= zone.maxY(); y++) {
 						if (zone.distance(x, y, z) < 1.0) {
@@ -97,6 +106,9 @@ public record ScaleFieldsFeature() implements Feature {
 			int floor = floorY(zone);
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
+					if (nextDoor(zone, x, z) != null) {
+						continue;
+					}
 					if (zone.distance(x, floor + 1, z) < 0.97 && level.getBlockState(pos.set(x, floor + 1, z)).isAir()
 						&& level.getBlockState(pos.set(x, floor, z)).is(Blocks.MOSS_BLOCK)) {
 						plant(level, zone, x, floor + 1, z, pos);

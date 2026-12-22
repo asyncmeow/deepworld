@@ -59,7 +59,7 @@ public final class ShardPassage implements AnchorSystem.Anchored {
 	public static BlockPos near(DeepWorldState state, ChunkPos hole) {
 		for (long packed : state.anchorPlacements(ID)) {
 			BlockPos pos = BlockPos.of(packed);
-			if (Math.abs((pos.getX() >> 4) - hole.x()) <= 8 && Math.abs((pos.getZ() >> 4) - hole.z()) <= 8
+			if (Math.abs((pos.getX() >> 4) - hole.x()) <= 12 && Math.abs((pos.getZ() >> 4) - hole.z()) <= 12
 				&& ShardZones.forHole(hole).distance(pos.getX(), pos.getY(), pos.getZ()) < 1.3) {
 				return pos;
 			}
@@ -72,7 +72,7 @@ public final class ShardPassage implements AnchorSystem.Anchored {
 	public Collection<Long> footprint(ServerLevel overworld, ChunkPos hole) {
 		Direction side = ShardZones.holeSide(hole);
 		List<Long> chunks = new ArrayList<>();
-		int reach = (ShardZones.HOLE_DISTANCE + 80) / 16 + 1;
+		int reach = (ShardZones.HOLE_DISTANCE + 115) / 16 + 1;
 		for (int along = 0; along <= reach; along++) {
 			for (int across = -1; across <= 1; across++) {
 				int cx = hole.x() + side.getStepX() * along + (side.getStepX() == 0 ? across : 0);

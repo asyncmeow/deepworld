@@ -41,6 +41,7 @@ public final class DeepWorld implements ModInitializer {
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("low_gravity"), dev.deepworld.worldgen.LowGravityFeature.CODEC);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("stopped_time"), dev.deepworld.worldgen.StoppedTimeFeature.CODEC);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("scale_fields"), dev.deepworld.worldgen.ScaleFieldsFeature.CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, id("skeleton_cavern"), dev.deepworld.worldgen.SkeletonCavernFeature.CODEC);
 		Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, id("strata"), dev.deepworld.worldgen.StrataRule.CODEC);
 		Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, id("lake_shore"), dev.deepworld.worldgen.LakeShoreRule.CODEC);
 		dev.deepworld.content.DeepContent.register();

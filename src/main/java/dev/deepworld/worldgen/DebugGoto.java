@@ -28,13 +28,13 @@ import java.util.UUID;
  */
 public final class DebugGoto {
 	public static final List<String> TARGETS = List.of(
-		"last_village", "hole_village", "hole_dungeon", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
+		"last_village", "hole_village", "hole_dungeon", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
 		"mineshaft", "hole_bottom", "sculk_city", "cave_village");
 
 	/** Deep biomes, for suggestions (any biome path works). */
 	public static final List<String> BIOMES = List.of(
 		"scorched_band", "deep_caves", "quiet_strata", "fossil_beds", "rust_caves", "nether_seep", "glass_strata",
-		"lush_caves", "dripstone_caves", "deep_dark", "root_seam", "candle_warrens", "snowfall_caves", "mirror_caves", "shard_fields", "lattice", "low_gravity_caverns", "stopped_time", "scale_fields", "overgrowth", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette");
+		"lush_caves", "dripstone_caves", "deep_dark", "root_seam", "candle_warrens", "snowfall_caves", "mirror_caves", "shard_fields", "lattice", "low_gravity_caverns", "stopped_time", "scale_fields", "skeleton_cavern", "overgrowth", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette");
 
 	private static final long TIMEOUT_TICKS = 20L * 600L;
 
@@ -224,6 +224,18 @@ public final class DebugGoto {
 					}
 				}
 				return new Resolution(end, null);
+			}
+			case "skeleton_cavern" -> {
+				CavernZones.Zone cavern = CavernZones.SKELETONS.forHole(hole);
+				int floor = ScaleFieldsFeature.floorY(cavern) + 1;
+				// By the opening, in from the scale field.
+				CavernZones.Zone field = CavernZones.SCALE_FIELDS.forHole(hole);
+				double out = 0.62 * cavern.rx() / Math.hypot(field.cx() - cavern.cx(), field.cz() - cavern.cz());
+				BlockPos at = new BlockPos(cavern.cx() + (int) ((field.cx() - cavern.cx()) * out), floor, cavern.cz() + (int) ((field.cz() - cavern.cz()) * out));
+				if (!state.isPregenerated(ChunkPos.containing(at).pack())) {
+					return Resolution.waitFor("the skeleton cavern's area to generate");
+				}
+				return new Resolution(at, null);
 			}
 			case "lattice" -> {
 				BlockPos end = LatticePassage.near(state, hole);
