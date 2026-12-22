@@ -92,6 +92,22 @@ public final class DeepMine {
 	 * where {@code allowed} (asked of each part's box).
 	 */
 	public static List<Part> plan(long seed, BlockPos start, Direction dir, int most, Predicate<BoundingBox> allowed) {
+		return plan(seed, start, dir, most, 38, allowed);
+	}
+
+	/** The biggest of several mines tried in a tight space, with shorter galleries. */
+	static List<Part> planTight(long seed, BlockPos start, Direction dir, int most, Predicate<BoundingBox> allowed) {
+		List<Part> best = List.of();
+		for (int i = 0; i < 24 && best.size() < most; i++) {
+			List<Part> parts = plan(Hashing.hash(seed, i, 0, 0), start, dir, most, 20, allowed);
+			if (parts.size() > best.size()) {
+				best = parts;
+			}
+		}
+		return best;
+	}
+
+	private static List<Part> plan(long seed, BlockPos start, Direction dir, int most, int longest, Predicate<BoundingBox> allowed) {
 		RandomSource random = RandomSource.create(seed);
 		List<Part> parts = new ArrayList<>();
 		List<End> ends = new ArrayList<>();
@@ -100,9 +116,9 @@ public final class DeepMine {
 			// Mostly the oldest end, so it spreads out evenly.
 			End end = ends.remove(random.nextInt(Math.min(3, ends.size())));
 			Part gallery = null;
-			for (int length : new int[]{16 + random.nextInt(22), 12, 8}) {
+			for (int length : new int[]{longest * 2 / 5 + random.nextInt(longest * 3 / 5), 12, 8}) {
 				Part part = new Part(GALLERY, end.x, end.y, end.z, end.dir, length,
-					(random.nextFloat() < 0.65F ? RAILS : 0) | (end.depth > 0 && length > 10 && random.nextFloat() < 0.16F ? SPIDERS : 0), random.nextInt());
+					(random.nextFloat() < 0.65F ? RAILS : 0) | (end.depth > 0 && length > 10 && random.nextFloat() < 0.12F ? SPIDERS : 0), random.nextInt());
 				if (fits(part, end.from, parts, allowed)) {
 					gallery = part;
 					break;
@@ -112,7 +128,7 @@ public final class DeepMine {
 				continue;
 			}
 			// Side galleries, starting just outside this one's wall.
-			if (gallery.length > 20 && random.nextFloat() < 0.5F) {
+			if (gallery.length > 14 && random.nextFloat() < 0.5F) {
 				Direction side = random.nextBoolean() ? end.dir.getClockWise() : end.dir.getCounterClockWise();
 				int at = 8 + SUPPORT_EVERY * random.nextInt((gallery.length - 12) / SUPPORT_EVERY + 1);
 				ends.add(new End(end.x + end.dir.getStepX() * at + side.getStepX() * (HALF + 1), end.y,

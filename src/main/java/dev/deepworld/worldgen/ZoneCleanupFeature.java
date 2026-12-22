@@ -35,8 +35,15 @@ public record ZoneCleanupFeature() implements Feature {
 		int maxZ = minZ + 47;
 		List<LatticeZones.Zone> lattices = LatticeZones.near(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ);
 		List<ShardZones.Zone> fields = ShardZones.near(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ);
+		boolean dried = false;
+		for (CavernZones kind : DRY) {
+			for (CavernZones.Zone zone : kind.near(minX + 16, level.getMinY(), minZ + 16, maxX - 16, level.getMaxY(), maxZ - 16)) {
+				dry(level, zone, minX + 16, minZ + 16, maxX - 16, maxZ - 16);
+				dried = true;
+			}
+		}
 		if (lattices.isEmpty() && fields.isEmpty()) {
-			return false;
+			return dried;
 		}
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		BlockState air = Blocks.AIR.defaultBlockState();
@@ -77,6 +84,27 @@ public record ZoneCleanupFeature() implements Feature {
 			}
 		}
 		return true;
+	}
+
+	/** Caverns kept dry: the biomes round them put springs in their walls. */
+	private static final CavernZones[] DRY = {CavernZones.SCALE_FIELDS, CavernZones.SKELETONS};
+
+	/** Takes the water and lava out of a cavern and the rock just round it, in this chunk (springs only go in their own chunk). */
+	private static void dry(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = Math.max(zone.minY() - 3, level.getMinY() + 1); y <= zone.maxY() + 3; y++) {
+					if (level.getFluidState(pos.set(x, y, z)).isEmpty()) {
+						continue;
+					}
+					double distance = zone.distance(x, y, z);
+					if (distance < SkeletonCavernFeature.SEALED) {
+						level.setBlock(pos, (distance < 1.0 ? Blocks.AIR : Blocks.DEEPSLATE).defaultBlockState(), 2);
+					}
+				}
+			}
+		}
 	}
 
 	private static boolean latticeBlock(BlockState state) {

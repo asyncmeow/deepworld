@@ -94,6 +94,14 @@ it's once per hole or per server. Placement positions are saved under the struct
   lakes) build into the open space; `ZoneCleanupFeature`, last in every deep biome, clears that out (each chunk
   clears its 3x3 neighbourhood, the area its own features can write to). The lattice also fills open space in a shell
   round its void, so neighbouring caverns don't eat through the wall and leave fragments floating.
+- A `CavernZones` kind can sit beside another's zones instead of being placed on its own (`CavernZones(host, ...)`, `beside`):
+  the skeleton caverns do, opening into their scale field. Where two meet, `SkeletonCavernFeature.owns` says whose floor a
+  column is, and both features lay the bones (either may run last). `ZoneCleanupFeature.DRY` keeps both free of springs.
+- Deep mines: `DeepMine.plan` makes a list of parts, `DeepMine.build` builds a chunk's share from position alone, so the
+  same code serves `DeepMineshaftStructure` (worldgen, parts saved in the piece) and `LiftShaft` (built later through
+  `ShadowBuild`). `DeepMine.clear` is what mines keep out of: add new special places there.
+- `LiftShaft` stands at a hole's corner because everything else by a hole is on its middle lines. Keep new hole caves
+  above Y -560 within about 40 blocks of those lines.
 - Huge open spaces need the overworld copy to reach further than usual (you see much more than 6 chunks): the
   showcase, the lattice and shard fields use `FillManager`'s wider spread (`inShowcase`).
 - Deep biomes set `sky_color` to their fog colour; without it the overworld's blue sky shows wherever a view runs

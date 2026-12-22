@@ -12,6 +12,9 @@ Read these first:
   Add to it as you go (it's the shared record between sessions).
 - `COMMANDS.md`: every `/deepworld` debug command.
 
+It's a git repository (no remote) since 22 Dec: `main` is what the owner has reviewed, each round goes on a branch.
+Don't push anywhere, and only merge into `main` when the owner says so.
+
 ## Owner's preferences
 
 - **Never touch the owner's server.** It runs from `run/` on port 25565, building into `build/`.
@@ -77,6 +80,9 @@ Useful console commands for tests (all in `COMMANDS.md`):
 Checking saved worlds: `tools/test/village_check.py` (every door, bed and workstation reachable; `town` for the Last Village),
 `village_map.py` (the Last Village from above), `lava_by_biome.py` and `compare_shadow_overworld.py` read region
 files with `anvil-parser2` (in `/tmp/sparkvenv` on the owner's machine; install it if missing).
+`slice.py` draws a map or cut of any saved area as a PNG (quickest way to see a new cave without a client);
+`entity_copy_check.py` lists display entities that are in the shadow but not the overworld.
+In a wait loop don't `pgrep -f runDir=run-test`: it matches the loop itself, and the runner then kills your shell. Wait for the `.done` file.
 26.4 chunks store palette entries as `{id, properties}` or bare strings; the readers handle both.
 The owner's world on disk is only current after `/save-all` (or a shutdown).
 

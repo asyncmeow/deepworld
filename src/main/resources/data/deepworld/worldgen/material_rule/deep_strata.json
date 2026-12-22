@@ -221,7 +221,7 @@
             "minecraft:calcite",
             "minecraft:snow_block",
             "minecraft:deepslate",
-            "minecraft:ice"
+            "minecraft:packed_ice"
           ],
           "thickness": 2,
           "warp_noise": "deepworld:strata_warp",

@@ -30,6 +30,8 @@ public record SkeletonCavernFeature() implements Feature {
 	private static final int TRIES = 60;
 	private static final int MOST = 9;
 	private static final double APART = 3.0;
+	/** Water and lava are walled off out to this zone distance. */
+	static final double SEALED = 1.08;
 
 	/** A skeleton: its middle, the way it faces (radians), its length from tail to snout, and its own random seed. */
 	record Skeleton(double x, double z, double angle, double length, long hash) {
@@ -111,23 +113,45 @@ public record SkeletonCavernFeature() implements Feature {
 					}
 				}
 			}
-			for (Skeleton skeleton : skeletons(zone, field)) {
-				double reach = skeleton.reach();
-				if (skeleton.x() + reach < minX || skeleton.x() - reach > maxX + 1 || skeleton.z() + reach < minZ || skeleton.z() - reach > maxZ + 1) {
-					continue;
-				}
-				build(skeleton, floor, (x, y, z, state) -> {
-					if (x < minX || x > maxX || z < minZ || z > maxZ) {
-						return;
-					}
-					BlockState there = level.getBlockState(pos.set(x, y, z));
-					if (state.isAir() ? there.is(Blocks.BONE_BLOCK) : !there.is(Blocks.BEDROCK) && there.getFluidState().isEmpty()) {
-						level.setBlock(pos, state, 2);
-					}
-				});
-			}
+			seal(level, zone, minX, minZ, maxX, maxZ, pos);
+			lay(level, zone, field, minX, minZ, maxX, maxZ);
 		}
 		return true;
+	}
+
+	/** Rock in place of water or lava just behind the walls and roof, which would run in. */
+	private static void seal(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ, BlockPos.MutableBlockPos pos) {
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = zone.minY() - 3; y <= zone.maxY() + 3; y++) {
+					double distance = zone.distance(x, y, z);
+					if (distance >= 1.0 && distance < SEALED && !level.getFluidState(pos.set(x, y, z)).isEmpty()) {
+						level.setBlock(pos, Blocks.DEEPSLATE.defaultBlockState(), 2);
+					}
+				}
+			}
+		}
+	}
+
+	/** Lays the chunk's part of the skeletons. The scale field calls this too, for the one with its head in there. */
+	static void lay(WorldGenLevel level, CavernZones.Zone zone, CavernZones.Zone field, int minX, int minZ, int maxX, int maxZ) {
+		int floor = ScaleFieldsFeature.floorY(zone);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (Skeleton skeleton : skeletons(zone, field)) {
+			double reach = skeleton.reach();
+			if (skeleton.x() + reach < minX || skeleton.x() - reach > maxX + 1 || skeleton.z() + reach < minZ || skeleton.z() - reach > maxZ + 1) {
+				continue;
+			}
+			build(skeleton, floor, (x, y, z, state) -> {
+				if (x < minX || x > maxX || z < minZ || z > maxZ) {
+					return;
+				}
+				BlockState there = level.getBlockState(pos.set(x, y, z));
+				if (state.isAir() ? there.is(Blocks.BONE_BLOCK) : !there.is(Blocks.BEDROCK) && there.getFluidState().isEmpty()) {
+					level.setBlock(pos, state, 2);
+				}
+			});
+		}
 	}
 
 	private static BlockState ground(CavernZones.Zone zone, int x, int y, int z, int floor) {

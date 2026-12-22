@@ -104,6 +104,10 @@ public record ScaleFieldsFeature() implements Feature {
 		}
 		for (CavernZones.Zone zone : zones) {
 			int floor = floorY(zone);
+			CavernZones.Zone beside = CavernZones.SKELETONS.beside(zone);
+			if (beside != null) {
+				SkeletonCavernFeature.lay(level, beside, zone, minX, minZ, maxX, maxZ);
+			}
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
 					if (nextDoor(zone, x, z) != null) {

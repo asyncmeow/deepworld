@@ -133,6 +133,10 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 
 	@Override
 	public BlockPos place(ServerLevel overworld, ServerLevel shadow, ChunkPos hole, RandomSource random) {
+		if (near(DeepWorldState.get(overworld), hole) != null) {
+			// Asked for by command: a second one would refill its chests.
+			return null;
+		}
 		int start = random.nextInt(4);
 		BlockPos shaft = null;
 		// A corner with nothing in the way that isn't copied yet; then any with nothing in the way; then any.
@@ -192,7 +196,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 			}
 			for (int station : new int[]{UPPER_MINE, LOWER_MINE}) {
 				Direction side = this.side(station);
-				List<DeepMine.Part> mine = DeepMine.plan(Hashing.hash(this.seed, station, 2, 0), this.at(side, ROOM_END + 2, 0, level(station) + 1), side, MINE_PARTS, this::allowed);
+				List<DeepMine.Part> mine = DeepMine.planTight(Hashing.hash(this.seed, station, 2, 0), this.at(side, ROOM_END + 2, 0, level(station) + 1), side, MINE_PARTS, this::allowed);
 				this.parts.addAll(mine);
 				dev.deepworld.DeepWorld.LOGGER.info("Deep World: lift station at Y {} leads into a mine of {} parts", level(station) + 1, mine.size());
 			}
@@ -224,7 +228,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 			}
 			int mx = this.hole.getMiddleBlockX();
 			int mz = this.hole.getMiddleBlockZ();
-			if (box.minX() <= mx + 38 && box.maxX() >= mx - 38 || box.minZ() <= mz + 38 && box.maxZ() >= mz - 38) {
+			if (box.minX() <= mx + 34 && box.maxX() >= mx - 34 || box.minZ() <= mz + 34 && box.maxZ() >= mz - 34) {
 				return false;
 			}
 			// And clear of the shaft itself, but for the station it starts from.

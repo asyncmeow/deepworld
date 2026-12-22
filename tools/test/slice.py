@@ -24,14 +24,18 @@ def regions(rx, rz):
     return anvil.Region.from_file(path) if os.path.exists(path) else None
 
 
-@functools.lru_cache(None)
-def section(cx, sy, cz):
+@functools.lru_cache(4096)
+def sections(cx, cz):
     r = regions(cx >> 5, cz >> 5)
     data = r.chunk_data(cx, cz) if r else None
-    if data is None:
-        return None
-    for s in data["sections"]:
-        if s["Y"].value == sy:
+    return {} if data is None else {s["Y"].value: s for s in data["sections"]}
+
+
+@functools.lru_cache(None)
+def section(cx, sy, cz):
+    s = sections(cx, cz).get(sy)
+    if s is not None:
+        if "block_states" in s:
             states = s["block_states"]
             names = []
             for entry in states["palette"]:
@@ -84,4 +88,4 @@ for b in range(b0, b1 + 1) if axis == "y" else range(b1, b0 - 1, -1):
     rows.append((b"\0" + b"".join(bytes(pixel(a, b)) * scale for a in range(a0, a1 + 1))) * scale)
 chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 with open(out, "wb") as f:
-    f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", (a1 - a0 + 1) * scale, len(rows), 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+    f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", (a1 - a0 + 1) * scale, len(rows) * scale, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))

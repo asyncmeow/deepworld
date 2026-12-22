@@ -44,6 +44,12 @@ Polymer changes a player's pack status on the network thread. A chunk packet is 
 `getPolymerBlockState` whose answer changes in between crashes the server. `TexturedBlock` settles it once a packet
 (`beginChunkPacket`, from `ClientboundLevelChunkPacketDataMixin`); any new block whose state depends on the player must too.
 
+## Hook and columns
+
+- The hook is held to stay on: it has a long-use `CONSUMABLE` (Polymer passes it on), since clients only report right-click
+  as held while the item is being used, and `USE_EFFECTS` without the slowdown. Tests must hold the key (`down use`).
+- Columns: `Updraft.ride`. A `ColumnBlock` in a ring of copper bulbs lights them (the lift shaft's missing block).
+
 ## Drill and charge
 
 - The drill has no durability; its charge is the `deepworld:drill_charge` component, in swings
