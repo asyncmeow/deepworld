@@ -783,6 +783,10 @@ The last three of item 20's biomes.
   Seen working in the save: both golems in the aisle, items in top and bottom chests of both banks. Things to sort out when building:
   - Rails and dark oak planks were each in two chests, one in either bank (if golems did it): they use the first empty chest they come to, matching or
     not. A golem also gives up on an item after 10 chests, and there are 30. Old stock in most chests would help both; test with a mixed load.
+  - **Golems can't get past each other in the 1 wide aisle** (owner noticed). Plan: make it 2 wide on all three sides, which takes the room from 11x11 to
+    about 12 along by 13 across; check that still fits the lift's footprint and protected area. Test with two golems and a mixed load, watching
+    for jams at the corners and by the copper chests. If it doesn't fit, one golem for this room.
+  - The piston door starts shut (owner agreed).
   - Ruined look: some frames empty or fallen, chests missing from the banks, cracked glass gaps would let golems out, so keep the glass and the banks' rows whole.
   - The piston door is a nice find; it has to survive being copied from the shadow (the head and base are separate blocks), so test it after a copy.
     Statues go in the aisle, so the way in must be discoverable: the lever in plain sight does that. The axe stays outside the aisle.
