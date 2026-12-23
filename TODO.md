@@ -940,3 +940,7 @@ The last three of item 20's biomes.
   only places 6 stairs and then a full brick block for the seventh, so the last rise has no step. Every flight in the village has it (6 of them).
   Plan: make the seventh a stair too, level with the terrace, with the brick landing behind it. Same kind of slip as the mine stairs last round, so look at every other place that builds stairs as well.
   Check by scanning each flight in a new world for rises over half a block, and by walking one up in a client without jumping.
+- [ ] **Last Village: paths on the terraces look out of place** (owner's screenshot, -167, -1994, -14). Mapped from the save: `TownBuilder.doorPath` lays a strip two wide from every door, 6 blocks straight out,
+  meant to meet a path. The ground floor has paths (`trail`), the terraces have none, so up there each strip just crosses the walkway and stops at the railing.
+  Plan: give each terrace a worn path along the middle of its walkway, two wide with frayed edges, following its curve and joining the steps and bridges. A door's strip stops where it meets the path.
+  Check on a top-down map of a new village: every strip ends at a path, and none reaches a railing.
