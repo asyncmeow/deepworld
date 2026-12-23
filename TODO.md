@@ -942,5 +942,5 @@ The last three of item 20's biomes.
   Check by scanning each flight in a new world for rises over half a block, and by walking one up in a client without jumping.
 - [ ] **Last Village: paths on the terraces look out of place** (owner's screenshot, -167, -1994, -14). Mapped from the save: `TownBuilder.doorPath` lays a strip two wide from every door, 6 blocks straight out,
   meant to meet a path. The ground floor has paths (`trail`), the terraces have none, so up there each strip just crosses the walkway and stops at the railing.
-  Plan: give each terrace a worn path along the middle of its walkway, two wide with frayed edges, following its curve and joining the steps and bridges. A door's strip stops where it meets the path.
-  Check on a top-down map of a new village: every strip ends at a path, and none reaches a railing.
+  **Owner: drop the strips on the terraces altogether**, the walkways are too narrow for paths. Plan: `doorPath` only for doors on the ground floor; terraces keep their plain floor.
+  Check on a top-down map of a new village: no paving on the terraces, and the ground floor's paths unchanged.
