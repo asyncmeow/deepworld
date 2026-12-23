@@ -371,6 +371,15 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
 - Fine as they are: the fling when gliding on the hook, finding the lift from the hole, its ride speed, the mines being worth exploring.
 - Column look: teal cores appear after a restart, as expected, so the copying bug above is confirmed.
 
+- [ ] **Skeleton cavern floor: far too flat, looks unnatural.** Mostly flat is fine. Now it's one exact level (`ScaleFieldsFeature.floorY`)
+  wall to wall. Plan: broad gentle rises and dips of a few blocks, silt banked up against the walls and round the bones, some shallow dried
+  channels; still level with the scale fields' floor at the opening. Skeletons must sit on the ground under them (`build` takes one floor
+  height), some half buried. The scale fields use the same flat floor with mounds on top; the owner didn't mention those.
+- [ ] **Finding random deep mineshafts:** `locate` only gives x and z, so the owner ended up at Y -1508 for a mine at Y -461 to -415 (start chunk
+  0, -23; the mine is in the shadow's save, x 7..92, z -365..-273). Add `goto deep_mineshaft` (nearest one, to its first room, at the right
+  height). How common they are and their loot are still to be judged by the owner.
+- Fine as they are: number and size of skeletons, the opening, dryness, where shrinking ends, shard field size, stopped time's water.
+
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
 - [x] Hook: speed is good, but it feels weird not to have to hold right-click to stay latched on.
