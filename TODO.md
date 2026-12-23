@@ -333,6 +333,10 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   roots inside and in the walls), right where the missing column goes. `PocketCave` tunnels reach up to about 120 blocks from the hole and only
   keep off the hole itself. Fix: keep all pocket caves (shell and decorations too) off the shaft, its stations and mines, whichever is
   placed first; check with a scan of the shaft for foreign blocks, on several seeds.
+  - Owner, coming up from below: had to dig into the cave at the missing column, and couldn't see that the shaft goes on up. The root cave
+    plugs it there: 8 of the 9 blocks across are filled at Y -226, and all 9 at Y -215 and 8 at -216.
+  - [ ] Once the caves keep off, check the gap from below in a client (standing on the column at Y -232, no night vision): the ladder, the
+    dark ring and the lit shaft above it should all be visible. If not, make the way on clearer (say a light by the ladder or at the station).
 - [ ] **Wind particles in a column's whole area of effect whenever players are near** (owner says they asked before). Now there are only a few
   cloud puffs round someone who's riding. Should rise the length of each joined pair, across the 3x3 that carries you; sent only to
   players close by, few enough not to cost frames in the 456-block lift.
