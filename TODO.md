@@ -798,4 +798,12 @@ The last three of item 20's biomes.
   The repair puzzle could be the track instead of a hopper: a gap in the rails and the cart standing dead, spare rails in the store.
   Check when building: how even it really is with 1, 16 and 64 items and a cart that's nearly empty; that it restarts by itself after the chunk
   unloads and after a server restart; that carts (entities) come over from the shadow once, without doubles; and the cost of it running for ever.
-- Not answered yet: getting off at the other stations and mid-air, and everything after the lift on the checklist.
+- [ ] **Mine staircases are one block too low** (owner's screenshot, upper mine, bottom of the stairs at -435, -228, -298). Confirmed in the owner's save:
+  the first stair is a whole block below the floor above it (floor block Y -218, stair Y -219), so you drop off the top and have to jump to get
+  back up; and the last one is sunk into the floor below (stair and floor both Y -228), leaving a notch. Stairs face the right way.
+  Cause: `DeepMine.each` sets a staircase's floor to `part.y - (along + 1)`. Raise every stair by one: the first level with the upper floor, the
+  last on top of the lower one. Mind headroom, `box()`'s drop, and what follows on at `end.y - length`. All deep mines, random ones too.
+  Check by scanning every staircase of a few mines for steps over half a block, and by walking one up in a client without jumping.
+- Fine: getting off at the other stations and mid-air; the rest of the top station's rooms (the store and smelter have their own items above);
+  otherwise the lift's two mines ("mostly fine").
+- Not answered yet: chests in hallways, `goto deep_mineshaft`, how common random mines are and their loot, hook, skeleton cavern, bats, `hole info`.
