@@ -351,11 +351,13 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - Proposed: each of the lift's mines always gets one of the two (storage in one, smelter in the other), random mines by chance.
   - The bigger lift mines also have to keep clear of the hole's caves (see the snow blocks item).
 
-- [ ] **Column blocks looked like plain chiseled deepslate to the owner**, so they didn't recognise them. That block is the column's stand-in
-  for clients without the pack; the real model is an item display over it (`DisplayedBlock`), only for players with the pack and only within
-  about 64 blocks. Drew correctly in our test client. Find out which it was: `/deepworld pack` for their pack state. If it's loaded, suspect
-  `startWatching`: it's refused before the pack has loaded, and nothing seen in our code tries again once it has. Test: be near columns, then load
-  the pack. Either way, consider a stand-in that stands out among deepslate, and a longer view range for the lift.
+- [ ] **Column blocks look like plain chiseled deepslate**, so the owner didn't recognise them. That block is the stand-in for clients without
+  the pack; the real look is an item display over it (`DisplayedBlock`). Owner's pack: loaded, so it's our bug. Almost certainly:
+  `FillManager` swaps whole sections into the overworld, which skips what makes Polymer create a block's display. Blocks placed by hand get
+  one, and so does everything when its chunk loads from disk. Our test client fits (the copied columns were plain, the placed one wasn't;
+  after a server restart the copied one at the station was right). Fix: after copying a section holding such blocks, create their
+  `BlockBoundAttachment`s (and drop old ones on a re-copy). Check in a client without restarting. Until then, restarting the server shows them.
+  Also consider a stand-in that stands out among deepslate, and a view range longer than about 64 blocks for the lift.
 
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
