@@ -360,9 +360,9 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   Also consider a stand-in that stands out among deepslate, and a view range longer than about 64 blocks for the lift.
 
 - [ ] **Hook: a quick click pulls you all the way; a hold lets go when you release.** (Holding "feels better" than before.) Plan: if the button
-  comes up within about a quarter of a second, the pull carries on by itself to the end; held longer, releasing lets go as now. To settle
-  while building: how a clicked pull ends (ledges: set on top; walls and ceilings: hang for a moment or drop), and how to cancel one
-  (sneak, or a new click, which already starts a new pull). Gliding behaves as now with either. Test both in a client.
+  comes up within about a quarter of a second, the pull carries on by itself to the end; held longer, releasing lets go as now. A clicked
+  pull ends in a small hop and a drop at walls and ceilings (owner's pick); ledges set you on top. Sneak or a new click cancels it.
+  Gliding behaves as now with either. Test both in a client.
 - [ ] **Mines: no chests standing in hallways** (owner's screenshot: 676, -435, -12, the lift's lower mine, standing out in an opening).
   `DeepMine` puts gallery chests "against the wall between two supports", but doesn't check there's still a wall there where another
   part joins on. Put chests in rooms only (stores, workshops, the new storage and smelter rooms), against a real wall and beside other stock.
