@@ -108,8 +108,9 @@ else:
     far = [p for p in beds if min(sum((p[i] - q[i]) ** 2 for i in range(3)) for q in bells) > 48 ** 2]
     print("beds:", len(beds), "more than 48 from every bell:", len(far), far[:5])
     inside = lambda p: abs(p[0] - CX) <= 106 and abs(p[2] - CZ) <= 106 and p[1] >= CY - 19
+    wet = [k for k, v in blocks.items() if v[0] == "farmland"][::9] + bells
     fluids = [p for p, b in blocks.items() if inside(p) and (b[0] == "lava" or b[0] == "water" and not any(
-        abs(p[0] - q[0]) < 6 and abs(p[2] - q[2]) < 6 for q in [k for k, v in blocks.items() if v[0] == "farmland"][::9] + bells))]
+        abs(p[0] - q[0]) < 6 and abs(p[2] - q[2]) < 6 for q in wet))]
     out = [p for p in seen if max(abs(p[0] - CX), abs(p[2] - CZ)) >= 96]
     print("passage toward the hole:", "reached" if out else "NOT reached", out[:1])
     print("stray fluids:", len(fluids), fluids[:6])

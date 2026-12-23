@@ -957,7 +957,7 @@ The last three of item 20's biomes.
 - [ ] Seen on the way, older than this round: a random cave village right by the Last Village's own caves gets partly filled with rock, and some of its people suffocate (seeds 61 and 303). Better to not
   generate a village there at all.
 
-### Recording the event with ServerReplay (owner's question, 23 Dec; read from the code of the mods, nothing tried yet)
+### Recording the event with ServerReplay (owner's question, 23 Dec)
 
 - Versions for 26.4: ServerReplay 3.7.0 (beta, Flashback format only, ReplayMod's is taken out for now), Simple Voice Chat 2.6.28 (beta), Flashback 0.50.0.
 - Settings it needs: `/replay encoding default set flashback` (the default is still `replay_mod`), `record_voice_chat: true` (off by default). Leave `include_resource_packs` on.
@@ -967,3 +967,12 @@ The last three of item 20's biomes.
 - To measure: every 5 minutes each recorded player's whole view is packed again on the server thread, and our chunks are 6 times as tall as vanilla's. Possible hitch, once per player.
 - The recorder downloads our pack from the address players get, so the server has to reach its own address. **For the event `resource_pack_host` must be set anyway:** with it and `server-ip` empty,
   players are sent to 127.0.0.1 and only those on the server's own machine get the pack.
+
+**Tried 23 Dec** on the test server with C2ME, Krypton, Lithium and spark (jars from Modrinth kept in `run-test/recording-mods/`; not in the owner's server):
+- Both mods need Fabric API 0.169.5 or later (we had 0.169.3), so `gradle.properties` is on 0.169.5+26.4.1 now.
+- Starts cleanly, a hole dug to the floor and revealed as usual, no errors. Voice chat opens UDP port 24454, which has to be open for the event too.
+- Recorded 21 by 21 chunks round the hole (one player's view at distance 10) for 5 min 27 s: typical ticks unchanged (3.0 to 4.1 ms, 3.5 before). Starting it with the chunks loaded: 0.29 s; the 5-minute
+  snapshot: 0.31 s; stopping: 0.2 s. The snapshots should come per recorder, so several players started together may add up to one longer freeze. File: 43 MB (312 MB while recording).
+- Starting an area recording where chunks aren't loaded froze the server for 8.2 s: it loads them all at once. One tick of 1.2 s in the middle has no known cause.
+- [ ] Not tried, needs a client: recording a player, voice in the replay, our pack and blocks in Flashback, columns and cushions after skipping.
+
