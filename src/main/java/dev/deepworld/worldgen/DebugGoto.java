@@ -329,10 +329,29 @@ public final class DebugGoto {
 			case "hole_bottom" -> {
 				return generated(state, hole.getMiddleBlockPosition(-2020), "the hole's area to generate");
 			}
+			case "deep_mineshaft" -> {
+				Resolution ready = generated(state, task.fixedTarget(), "its area to generate");
+				return ready.target() == null ? ready : new Resolution(standing(level, ready.target()), null);
+			}
 			default -> {
 				return generated(state, task.fixedTarget(), "its area to generate");
 			}
 		}
+	}
+
+	/** The nearest place with room to stand (a mine's rooms have rubble lying about), or the target itself if there's none close by. */
+	private static BlockPos standing(ServerLevel level, BlockPos target) {
+		ServerLevel shadow = level.getServer().getLevel(FillManager.SHADOW_DIMENSION);
+		if (shadow == null) {
+			return target;
+		}
+		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(target, 4, 3, 4)) {
+			if (shadow.getBlockState(pos).isAir() && shadow.getBlockState(pos.above()).isAir()
+				&& shadow.getBlockState(pos.below()).isFaceSturdy(shadow, pos.below(), net.minecraft.core.Direction.UP)) {
+				return pos.immutable();
+			}
+		}
+		return target;
 	}
 
 	/** The target once the shadow around it is generated. */

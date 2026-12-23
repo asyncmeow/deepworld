@@ -230,6 +230,8 @@ public final class Updraft {
 	private static final int PULL_TICKS = 80;
 	/** Hang after this many ticks without getting closer (something's in the way); allows for a slow connection. */
 	private static final int PULL_STUCK = 12;
+	/** The same for a clicked pull, which has nothing to hold on for, once it's well under way. */
+	private static final int CLICK_STUCK = 5;
 	/** Gliding, the line lets go this far out, at full speed, and turns them to fly on. */
 	private static final double GLIDE_PAST = 7.0;
 	/** Ticks closer together than this are the server catching up after a stall; a gap longer than this was a stall (ns). */
@@ -359,7 +361,7 @@ public final class Updraft {
 			flyOn(player, pull);
 			return;
 		}
-		if (pull.upAt < 0 && (pull.ticks > PULL_TICKS || pull.ticks - pull.closestAt > PULL_STUCK)) {
+		if (pull.upAt < 0 && (pull.ticks > PULL_TICKS || pull.ticks - pull.closestAt > (pull.clicked && pull.ticks > PULL_STUCK ? CLICK_STUCK : PULL_STUCK))) {
 			if (gliding) {
 				stopPull(player);
 			} else {
@@ -523,21 +525,35 @@ public final class Updraft {
 		change = Math.copySign(Math.min(Math.max(Math.abs(change), RIDE_LEAST), Math.abs(wanted - ride.rise)), change);
 		ride.rise += change;
 		double feet = player.getY();
+		ServerLevel level = (ServerLevel) player.level();
 		if (ride.rise > 0.0) {
-			// As far as the top of the last block.
-			ride.rise = Math.min(ride.rise, Math.max(0.0, pair.upper().getY() + 1.0 - feet));
-		} else if (ride.rise < 0.0) {
-			// On past the block to the next one down; at the last, out of the bottom of the column, if that's what they want.
-			double bottom = pair.lower().getY();
-			if (feet - bottom < -ride.rise) {
-				BlockPos under = under((ServerLevel) player.level(), pair.lower());
-				bottom = under != null ? under.getY() : down ? bottom - 0.2 : bottom;
+			// Past each block to the next one up, and as far as the top of the last.
+			double left = pair.upper().getY() + 1.0 - feet;
+			if (left < SLOWING && next(level, pair.upper(), 1) == null) {
+				ride.rise = Math.min(ride.rise, arrive(left));
 			}
-			ride.rise = -Math.min(-ride.rise, Math.max(0.0, feet - bottom));
+		} else if (ride.rise < 0.0) {
+			// The same down; at the last, out of the bottom of the column, if that's what they want.
+			double left = feet - pair.lower().getY();
+			if (!down && left < SLOWING && next(level, pair.lower(), -1) == null) {
+				ride.rise = -Math.min(-ride.rise, arrive(left));
+			}
 		}
 		// Sideways too the speed is worked towards, not added to: what their client last said is out of date by their connection's delay.
 		Vec3 steer = steer(player, input);
 		push(player, new Vec3(motion.x + (steer.x - motion.x) * STEER_EASE, ride.rise, motion.z + (steer.z - motion.z) * STEER_EASE));
+	}
+
+	/** Share of what's left to go each tick when slowing to a stop at the end of a column, and how far off that starts. */
+	private static final double ARRIVE = 0.22;
+	private static final double SLOWING = 1.6 / ARRIVE;
+
+	/**
+	 * The fastest to go with this far left to where they stop. Easing in, as where they are is only what their client last
+	 * said: at full speed they'd be past it, out of the column, before that was known, and fall back in.
+	 */
+	private static double arrive(double left) {
+		return Math.max(0.0, left) * ARRIVE;
 	}
 
 	/** Which way the movement keys point, for where they're looking, at the speed riders steer; nothing with none held. */
@@ -578,7 +594,7 @@ public final class Updraft {
 				near.add(player);
 			}
 		}
-		BlockPos lower = near == null ? null : under(level, upper);
+		BlockPos lower = near == null ? null : next(level, upper, -1);
 		if (lower == null) {
 			return;
 		}
@@ -601,13 +617,13 @@ public final class Updraft {
 		}
 	}
 
-	/** The next column block joined on below one, or null. */
-	private static BlockPos under(ServerLevel level, BlockPos block) {
+	/** The next column block joined on above (1) or below (-1) one, or null. */
+	private static BlockPos next(ServerLevel level, BlockPos block, int way) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int dy = 1; dy <= COLUMN_SPAN; dy++) {
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dz = -1; dz <= 1; dz++) {
-					if (level.getBlockState(pos.set(block.getX() + dx, block.getY() - dy, block.getZ() + dz)).is(DeepContent.UPDRAFT_COLUMN)) {
+					if (level.getBlockState(pos.set(block.getX() + dx, block.getY() + way * dy, block.getZ() + dz)).is(DeepContent.UPDRAFT_COLUMN)) {
 						return pos.immutable();
 					}
 				}

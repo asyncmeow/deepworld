@@ -314,7 +314,7 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - Check: leaves near logs so they don't decay, trees not growing into houses or lamps, and the passage and paths staying clear.
   - **Done:** Last Village: 10 trees, spruce and dark oak. Cave villages: 6 (one species). They can grow: lit by lanterns, dark oak planted 2x2. Checked with fast random ticks: all 8 saplings of a village grew.
 
-## Owner's notes, review of 22 Dec, third round (built 22 Dec on `main`, needs a fresh world; NOT yet tried in a client)
+## Owner's notes, review of 22 Dec, third round (built 22 Dec on `main`, needs a fresh world; tried in a client the same day)
 
 - Snow cave: the packed and blue ice mix is fine, nothing to do.
 - [x] `hole info`: owner asked whether it shows the custom mines by the hole. Only in part: clicking the lift shaft row lists its
@@ -329,8 +329,9 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   sets the vertical speed to 0 the tick neither key is held, and resends the sideways speed the client last reported every tick, which
   probably fights the player's own steering (not measured). Ideas: ease the vertical speed down over about half a second (keeping the
   exact stops at column ends), only correct the vertical part, and help sideways movement along. Test leaving at stations and mid-shaft.
-  - **Done, unchecked in a client:** speed eases in and out (`RIDE_START`, `RIDE_EASE`; about 3 blocks of drift from full speed), falling in
+  - **Done, checked in a client:** speed eases in and out (`RIDE_START`, `RIDE_EASE`; about 3 blocks of drift from full speed), falling in
     slows you to a hover, movement keys steer at walking speed, and leaving keeps the speed you had. Ends of a column still stop exactly.
+    The first version shot past the top and bobbed there; it now slows down over the last few blocks. Leaving mid-air and at stations keeps the speed.
 - [x] **Lift signs: drop the jump/sneak hint**, players can find it out themselves. (Whether the sign itself stays, saying just "Lift", is open.)
   - **Done:** the sign stays and just says LIFT.
 - [x] **Snow blocks in the middle of the lift shaft.** Confirmed in the owner's world (hole 36, -6; shaft at 632, -40): the snow cave was
@@ -340,14 +341,14 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   placed first; check with a scan of the shaft for foreign blocks, on several seeds.
   - Owner, coming up from below: had to dig into the cave at the missing column, and couldn't see that the shaft goes on up. The root cave
     plugs it there: 8 of the 9 blocks across are filled at Y -226, and all 9 at Y -215 and 8 at -216.
-  - [ ] Once the caves keep off, check the gap from below in a client (standing on the column at Y -232, no night vision): the ladder, the
+  - [x] (Checked: ladder and lit shaft are plain to see, and the ladder climbs. No light added.) Once the caves keep off, check the gap from below in a client (standing on the column at Y -232, no night vision): the ladder, the
     dark ring and the lit shaft above it should all be visible. If not, make the way on clearer (say a light by the ladder or at the station).
   - **Done:** `LiftShaft.kept` (shaft, stations, workshops, mines, passages); `PocketCave` doesn't carve there and puts back anything its
     decorations change. Two seeds, all five caves placed after the lift: 0 foreign blocks of 11,575 in the shaft on each.
 - [x] **Wind particles in a column's whole area of effect whenever players are near** (owner says they asked before). Now there are only a few
   cloud puffs round someone who's riding. Should rise the length of each joined pair, across the 3x3 that carries you; sent only to
   players close by, few enough not to cost frames in the 456-block lift.
-  - **Done, unchecked in a client:** `Updraft.wind`, every 4 ticks for each joined pair, to players within 28 blocks. Copied columns only blow
+  - **Done, checked in a client:** `Updraft.wind`, every 4 ticks for each joined pair, to players within 28 blocks. Copied columns only blow
     once they have their display (below), as it ticks them.
 
 - [x] **Deep mines bigger, with rooms players can take over.** Now: up to 44 parts for random ones, 22 for each of the lift's two.
@@ -365,7 +366,7 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - **Done:** random ones up to 92 parts (reach 115), the lift's 46 each (they came out at 46, 45, 46 and 46 on two seeds; were 7 to 13). Main galleries are 7 wide.
     The golem store sorted a mixed load in a test (two golems summoned), and both smelter banks turned 40 raw iron into ingots. Each room is 11x11.
     The blast furnace bank lacks one hopper (three of its five furnaces idle until it's put back; a spare is in the store's barrel, with an axe
-    to wake the golems). Waking them with the axe is vanilla and wasn't tested. Rooms in random mines sometimes have a copper chest and a statue.
+    to wake the golems). Waking one with the axe was tried in a client and works. Rooms in random mines sometimes have a copper chest and a statue.
 
 - [x] **Column blocks look like plain chiseled deepslate**, so the owner didn't recognise them. That block is the stand-in for clients without
   the pack; the real look is an item display over it (`DisplayedBlock`). Owner's pack: loaded, so it's our bug. Almost certainly:
@@ -374,21 +375,22 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   after a server restart the copied one at the station was right). Fix: after copying a section holding such blocks, create their
   `BlockBoundAttachment`s (and drop old ones on a re-copy). Check in a client without restarting. Until then, restarting the server shows them.
   Also consider a stand-in that stands out among deepslate, and a view range longer than about 64 blocks for the lift.
-  - **Done, unchecked in a client:** `FillManager.attachDisplays`. Also sent to players whose pack loads later. The stand-in is now oxidised
+  - **Done, checked in a client without a restart:** `FillManager.attachDisplays`. Also sent to players whose pack loads later. The stand-in is now oxidised
     chiseled copper (teal, hardness 3 like it), and the display is drawn from about 190 blocks.
 
 - [x] **Hook: a quick click pulls you all the way; a hold lets go when you release.** (Holding "feels better" than before.) Plan: if the button
   comes up within about a quarter of a second, the pull carries on by itself to the end; held longer, releasing lets go as now. A clicked
   pull ends in a small hop and a drop at walls and ceilings (owner's pick); ledges set you on top. Sneak or a new click cancels it.
   Gliding behaves as now with either. Test both in a client.
-  - **Done, unchecked in a client:** let go within 5 ticks counts as a click. A new click in reach starts a new pull; one at nothing just lets go.
+  - **Done, checked in a client** (wall, ceiling, ledge, sneak, hold, gliding; not a new click cancelling a pull)**:** let go within 5 ticks counts as a click. A new click in reach starts a new pull; one at nothing just lets go.
 - [x] **Mines: no chests standing in hallways** (owner's screenshot: 676, -435, -12, the lift's lower mine, standing out in an opening).
   `DeepMine` puts gallery chests "against the wall between two supports", but doesn't check there's still a wall there where another
   part joins on. Put chests in rooms only (stores, workshops, the new storage and smelter rooms), against a real wall and beside other stock.
   - **Done:** stock only goes along a room's blank wall; rooms have at most two ways on, so there is one. Checked 138 pieces in three mines: all against a wall.
 - [x] **Bats: now too few, the owner has seen none.** The round before cut two things at once: the limit (8 to 3) and the tries (1 in 8 to 1 in 32).
   Keep the limit at 3 so they can't swarm, and raise the tries again (about 1 in 10 to start). Measure with a real player for several minutes.
-  - **Done, not measured with a player yet:** 1 in 10, limit still 3.
+  - **Done, measured with a player:** 1 in 10, limit still 3. At a hole's bottom none for about 6 minutes, then 4 or 5 (they come in groups, so can pass 3)
+    and no more; by the lift's lower mine 1 in 2.5 minutes. So they do appear, without swarming. The owner to judge if that's enough.
 - Fine as they are: the fling when gliding on the hook, finding the lift from the hole, its ride speed, the mines being worth exploring.
 - Column look: teal cores appear after a restart, as expected, so the copying bug above is confirmed.
 
@@ -401,7 +403,9 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
 - [x] **Finding random deep mineshafts:** `locate` only gives x and z, so the owner ended up at Y -1508 for a mine at Y -461 to -415 (start chunk
   0, -23; the mine is in the shadow's save, x 7..92, z -365..-273). Add `goto deep_mineshaft` (nearest one, to its first room, at the right
   height). How common they are and their loot are still to be judged by the owner.
-  - **Done:** `goto deep_mineshaft`.
+  - **Done:** `goto deep_mineshaft`. It could land inside a rubble heap in the room; it now picks the nearest clear floor.
+- Seen while testing, not fixed: a second hole 300 blocks from the first, on ground already generated for the first, has no skeleton cavern
+  though `hole info` and `goto skeleton_cavern` give a place for it (solid rock). Its other zones weren't checked.
 - Fine as they are: number and size of skeletons, the opening, dryness, where shrinking ends, shard field size, stopped time's water.
 
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
