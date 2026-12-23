@@ -320,6 +320,8 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
 - [ ] `hole info`: owner asked whether it shows the custom mines by the hole. Only in part: clicking the lift shaft row lists its
   five stations, all just called "station". Name each one (hole passage, mine, store), and maybe give the two mines (Y -207, -435)
   rows of their own.
+  Also: a hole dug through a random deep mineshaft won't list it, since `structuresInColumn` only reads the overworld's structures
+  and those are the shadow's. Read the shadow's too, and maybe show the nearest one with its distance.
 
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
