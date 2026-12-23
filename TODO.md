@@ -415,6 +415,10 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   **Found and fixed (23 Dec):** it happened again, over 7 minutes. The game's count of running tasks (`ReentrantBlockableEventLoop.reentrantCount`) was -1, so `haveTime` always said yes and
   the wait between saving passes never ended; set back to 0, the server saved and exited in 4 s. What made it -1 isn't known (only spark was installed). `ServerStopMixin` goes by the clock alone
   while stopping; with the count set to -1 on purpose, a server now exits in 13 s.
+- [x] **A test server crashed while generating, once (23 Dec): "Missing Palette entry for index 14" on the light thread.** Vanilla's own race, not our code: a chunk's features (grass, dripstone,
+  geodes) write into a neighbour whose light is already being worked out, and the light thread can see the new block before its palette entry. Traced by logging every write into a chunk past
+  `initialize_light`: only vanilla placement in the stacks. The only one in about 145 test logs. `LightEngineMixin` reads the block again instead of crashing. Not proven against the race itself
+  (it can't be made to happen on demand).
 - [x] `goto skeleton_cavern` never asked for its area to be generated, so at a new hole it could wait forever; and gotos asked for their 9 chunks one
   after the other, each at the back of the queue. Now all at once: about 2 minutes to a brand-new hole's cavern.
 - Fine as they are: number and size of skeletons, the opening, dryness, where shrinking ends, shard field size, stopped time's water.
