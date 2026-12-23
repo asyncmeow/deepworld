@@ -810,4 +810,5 @@ The last three of item 20's biomes.
   no treasure), so chests stay the better find and the total doesn't balloon. The lift stations' barrels (`LiftShaft`) too.
 - Fine: getting off at the other stations and mid-air; the rest of the top station's rooms (the store and smelter have their own items above);
   otherwise the lift's two mines ("mostly fine").
-- Not answered yet: chests in hallways, `goto deep_mineshaft`, how common random mines are and their loot, hook, skeleton cavern, bats, `hole info`.
+- Fine: everything else about the mines ("rest of the mines look fine").
+- Not answered yet: hook, skeleton cavern, bats, `hole info`.
