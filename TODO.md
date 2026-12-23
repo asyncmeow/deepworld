@@ -911,39 +911,51 @@ The last three of item 20's biomes.
     The lift's first chunk (the whole shaft) still takes one 0.47 s tick, once per lift.
   - Two Fletchers suffocated under a Last Village house once, when a test command built the village a second time on top of the first. Not seen in runs that build it once.
 
-## Owner's review, sixth round (23 Dec, in progress: notes only, don't fix until they say so)
+## Owner's review, sixth round (23 Dec): built, needs a fresh world
 
-- [ ] **Sulfur caves** (owner asked whether we generate them). Above Y -64, yes: the overworld keeps vanilla's biomes, sulfur caves included. Below, no: the deep has versions of the lush, dripstone and
+- [x] **Sulfur caves** (owner asked whether we generate them). Above Y -64, yes: the overworld keeps vanilla's biomes, sulfur caves included. Below, no: the deep has versions of the lush, dripstone and
   deep dark caves, but none of the sulfur caves (or the ice caves). If wanted: a `deepworld:sulfur_caves` biome with vanilla's mobs, music, colours, springs, pools and spikes, and its
   sulfur and cinnabar bands in the shadow's material rule.
   **Owner: add them, but rare: once or twice in a hole at most.** Plan: a `hole_pockets` entry gives every hole one (like the snowfall caves); a second, deeper pocket in about half of holes
   (pockets need a chance setting for that). Away from holes, a low weight in `deep_biomes` (about 0.4, others are 1.2 to 3), with those regions kept off the hole's column so the count can't
   go over two. Check by counting them down the hole on several seeds.
-- [ ] **Move the netherite upgrade template to the lift's golem store** (owner). Still one per world: the first lift's store, in the barrel by the door with the other tools (`LiftWorkshops.store`, through
+- [x] **Move the netherite upgrade template to the lift's golem store** (owner). Still one per world: the first lift's store, in the barrel by the door with the other tools (`LiftWorkshops.store`, through
   `NetheriteTemplate.put`). If the first hole's lift can't be placed, the next hole's gets it.
   `HoleDungeon` is only there to hold the template, so it goes: no more dungeon built at about -290 when a hole has none. Natural dungeons stay, with ordinary loot, and the hole's caves may cut into
   them again. Also remove it from `HoleInfo`, `DebugGoto`, `DebugCommands`, `PocketCave`, `UpdraftCave` and the notes. `/deepworld goto` and `hole info` should point at the store's barrel for the template.
   Check: a new world's store has exactly one, a second hole's has none, and it reaches the overworld copy.
-- [ ] **Light some of the deep mines instead of leaving them all dark** (owner; deep mines only, the mineshaft room at the first hole stays as it is). Now:
+- [x] **Light some of the deep mines instead of leaving them all dark** (owner; deep mines only, the mineshaft room at the first hole stays as it is). Now:
   - `DeepMine` (the lift's two and the random ones): 7 in 10 rooms have a lantern, but galleries get single ones at random, about one every 37 blocks, and stairs none. They read as dark.
   Plan: light whole stretches, not scattered lanterns. About a third of galleries and stairs are lit all along (a lantern every 12 blocks, which also keeps mobs from spawning there), more of them close to a
   lift station, fewer further in; the rest go fully dark. Rooms on a lit stretch are always lit. Never the caved-in galleries or the spider dens.
-- [ ] **Last Village: gaps in the terrace railings at corners** (owner's screenshot, -151, -1993, 47). Confirmed in the save: the edge curves, and wherever it steps sideways the two fences only touch diagonally,
+- [x] **Last Village: gaps in the terrace railings at corners** (owner's screenshot, -151, -1993, 47). Confirmed in the save: the edge curves, and wherever it steps sideways the two fences only touch diagonally,
   so they don't join and leave a gap. `TownBuilder.terraces` only puts a fence where one of the four straight neighbours drops away. It happens all along both terraces, not just here.
   Plan: count the four diagonal neighbours too, which adds the inside corner block at each step, so the railing is one joined line. Still open at the steps and bridges.
   Check: in a new world, no two terrace fences touch only diagonally, except beside steps and bridges, and nothing walkable (doors, paths) gets blocked (`village_check.py town`).
-- [ ] **Iron golems get hurt on magma blocks in villages** (owner). The magma is natural rock: the nether seep's strata (`deep_strata.json`) have a magma layer 6 thick, and a village floor that isn't paved shows it.
+- [x] **Iron golems get hurt on magma blocks in villages** (owner). The magma is natural rock: the nether seep's strata (`deep_strata.json`) have a magma layer 6 thick, and a village floor that isn't paved shows it.
   In the owner's save, the part of the Last Village looked at has 293 magma blocks open to walk on, on two floors (Y -1994 and -2001). Vanilla magma hurts anything that walks on it, villagers and players too.
   Plan: when a village is built (`LastVillage`, `GalleryVillage`), swap the magma in its walkable floors, and a block or two round them, for netherrack, before the lights are worked out (magma gives off a little).
   Magma out in the caves, in walls and in lava shores stays. Check by scanning both kinds of village in a nether seep for magma with air above: none.
-- [ ] **Last Village: the steps up to the terraces end in a full-block jump** (owner's screenshot, -102, -1995, 45). Confirmed in the save: a terrace is 7 blocks up (`TownShape.STEP`), but `TownBuilder.steps`
+- [x] **Last Village: the steps up to the terraces end in a full-block jump** (owner's screenshot, -102, -1995, 45). Confirmed in the save: a terrace is 7 blocks up (`TownShape.STEP`), but `TownBuilder.steps`
   only places 6 stairs and then a full brick block for the seventh, so the last rise has no step. Every flight in the village has it (6 of them).
   Plan: make the seventh a stair too, level with the terrace, with the brick landing behind it. Same kind of slip as the mine stairs last round, so look at every other place that builds stairs as well.
   Check by scanning each flight in a new world for rises over half a block, and by walking one up in a client without jumping.
-- [ ] **Last Village: paths on the terraces look out of place** (owner's screenshot, -167, -1994, -14). Mapped from the save: `TownBuilder.doorPath` lays a strip two wide from every door, 6 blocks straight out,
+- [x] **Last Village: paths on the terraces look out of place** (owner's screenshot, -167, -1994, -14). Mapped from the save: `TownBuilder.doorPath` lays a strip two wide from every door, 6 blocks straight out,
   meant to meet a path. The ground floor has paths (`trail`), the terraces have none, so up there each strip just crosses the walkway and stops at the railing.
   **Owner: drop the strips on the terraces altogether**, the walkways are too narrow for paths. Plan: `doorPath` only for doors on the ground floor; terraces keep their plain floor.
   Check on a top-down map of a new village: no paving on the terraces, and the ground floor's paths unchanged.
+
+**Built and tested 23 Dec** on fresh worlds (seeds 61, 62, 63, plus a second hole on 61), read back from the saves:
+- Sulfur caves: 2, 2 and 1 down the three holes, 40 to 65 blocks of the shaft each. The first is always about Y -728, the second (about half the holes: 3,907 of 8,000 simulated) between -1150 and -1890.
+  A biome pocket alone would only show in the shaft's walls (the rock round a hole is kept solid), so each has a cave beside the hole (`SulfurCave`) with vanilla's pools and spikes. No sulfur by chance within
+  130 blocks of a hole. Left out: vanilla's rooted springs, which dig a shaft up to 184 blocks high into whatever is above. `goto sulfur_cave`, `goto sulfur_cave_deep`.
+- Template: one, in the first lift's store barrel, in the overworld copy too; none in a second hole's. `goto golem_store`; `hole info` lists the barrel under the lift.
+- Mine lights (6,000 simulated mines): about 30% of galleries lit, a bit more in the lift's mines and most near its stations; no lit spider den or caved-in end.
+- Last Village: about 680 railing fences in each, no gap at a corner; all 6 flights have 7 stairs and a landing; no paving on the terraces; every home, bed and workstation of its own reachable.
+- Magma: none with air above in the three Last Villages (two in nether rock) or 48 cave villages (two in it). The Last Village swaps all the magma in its own block of rock, walls too, not only near floors.
+- Not looked at in a client yet: the sulfur caves' look, sulfur cubes spawning, walking up the steps.
+- [ ] Seen on the way, older than this round: a random cave village right by the Last Village's own caves gets partly filled with rock, and some of its people suffocate (seeds 61 and 303). Better to not
+  generate a village there at all.
 
 ### Recording the event with ServerReplay (owner's question, 23 Dec; read from the code of the mods, nothing tried yet)
 
