@@ -910,3 +910,12 @@ The last three of item 20's biomes.
   - **Stalls just after the reveal, fixed:** up to 1.06 s, from several of a hole's structures being placed in one tick. `AnchorSystem` now places one at a time, 5 ticks apart: worst 172 ms (no client).
     The lift's first chunk (the whole shaft) still takes one 0.47 s tick, once per lift.
   - Two Fletchers suffocated under a Last Village house once, when a test command built the village a second time on top of the first. Not seen in runs that build it once.
+
+## Owner's review, sixth round (23 Dec, in progress: notes only, don't fix until they say so)
+
+- [ ] **Sulfur caves** (owner asked whether we generate them). Above Y -64, yes: the overworld keeps vanilla's biomes, sulfur caves included. Below, no: the deep has versions of the lush, dripstone and
+  deep dark caves, but none of the sulfur caves (or the ice caves). If wanted: a `deepworld:sulfur_caves` biome with vanilla's mobs, music, colours, springs, pools and spikes, and its
+  sulfur and cinnabar bands in the shadow's material rule.
+  **Owner: add them, but rare: once or twice in a hole at most.** Plan: a `hole_pockets` entry gives every hole one (like the snowfall caves); a second, deeper pocket in about half of holes
+  (pockets need a chance setting for that). Away from holes, a low weight in `deep_biomes` (about 0.4, others are 1.2 to 3), with those regions kept off the hole's column so the count can't
+  go over two. Check by counting them down the hole on several seeds.
