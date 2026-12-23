@@ -348,7 +348,10 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
     so it works once woken. Some old stock in the chests, plus the odd broken aisle to repair.
   - [ ] **Bulk smelter:** a bank of furnaces (blast furnaces too) fed and emptied by hoppers from one input chest, one fuel chest and one
     output chest. Works as found or with one or two pieces to put back; little or no fuel left. Mind the cost of many hoppers ticking.
-  - Proposed: each of the lift's mines always gets one of the two (storage in one, smelter in the other), random mines by chance.
+  - **Where (owner): near one of the lift's stations, maybe the top one, as if set up early on.** Plan: both off the top station (Y -100), as the
+    mine's surface works: storage on one side, smelter on the other, the passage to the hole kept clear. Best kept and oldest-looking part of the
+    lift, so it's the first thing found and an easy base. Every hole gets it. Keep the rooms clear of the bedrock band (-64) and the hole's
+    caves, and protected from charges like the stations. Random mines may still have a smaller, more ruined one by chance.
   - The bigger lift mines also have to keep clear of the hole's caves (see the snow blocks item).
 
 - [ ] **Column blocks look like plain chiseled deepslate**, so the owner didn't recognise them. That block is the stand-in for clients without
