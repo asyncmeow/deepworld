@@ -824,7 +824,7 @@ The last three of item 20's biomes.
   villages and the Last Village).
   Now they do: nothing in the mod changes it. In 26.4 the schedule is a timeline on the overworld's clock (`timeline/villager_schedule.json`) setting
   the environment attributes `gameplay/villager_activity` and `gameplay/baby_villager_activity`, which `Brain.updateActivityFromSchedule` reads.
-  Suggested, not agreed: shifts. Each deep villager keeps the vanilla day's activities but on its own clock, moved by an offset from its UUID (say
+  **Shifts (owner agreed).** Each deep villager keeps the vanilla day's activities but on its own clock, moved by an offset from its UUID (say
   one of three shifts), so some are always working, some about and some asleep. A biome attribute could switch the cycle off with JSON alone, but then
   everyone would do one thing for ever and never sleep or restock. Shifts need a small mixin, for villagers below the band only.
   Check: they still work, restock, meet (the ones on shift together), sleep and breed; children play; one brought up to the surface goes back to the sun;
