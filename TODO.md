@@ -323,6 +323,20 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   Also: a hole dug through a random deep mineshaft won't list it, since `structuresInColumn` only reads the overworld's structures
   and those are the shadow's. Read the shadow's too, and maybe show the nearest one with its distance.
 
+- [ ] **Columns: too hard to get out of mid-air, and releasing space/shift stops you dead.** Wanted: some momentum. Now `Updraft.ride`
+  sets the vertical speed to 0 the tick neither key is held, and resends the sideways speed the client last reported every tick, which
+  probably fights the player's own steering (not measured). Ideas: ease the vertical speed down over about half a second (keeping the
+  exact stops at column ends), only correct the vertical part, and help sideways movement along. Test leaving at stations and mid-shaft.
+- [ ] **Lift signs: drop the jump/sneak hint**, players can find it out themselves. (Whether the sign itself stays, saying just "Lift", is open.)
+- [ ] **Snow blocks in the middle of the lift shaft.** Confirmed in the owner's world (hole 36, -6; shaft at 632, -40): the snow cave was
+  placed after the lift and its tunnels cut the shaft at Y -430 to -435. The root cave does it too, worse, at Y -214 to -232 (mud, dirt and
+  roots inside and in the walls), right where the missing column goes. `PocketCave` tunnels reach up to about 120 blocks from the hole and only
+  keep off the hole itself. Fix: keep all pocket caves (shell and decorations too) off the shaft, its stations and mines, whichever is
+  placed first; check with a scan of the shaft for foreign blocks, on several seeds.
+- [ ] **Wind particles in a column's whole area of effect whenever players are near** (owner says they asked before). Now there are only a few
+  cloud puffs round someone who's riding. Should rise the length of each joined pair, across the 3x3 that carries you; sent only to
+  players close by, few enough not to cost frames in the 456-block lift.
+
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
 - [x] Hook: speed is good, but it feels weird not to have to hold right-click to stay latched on.
