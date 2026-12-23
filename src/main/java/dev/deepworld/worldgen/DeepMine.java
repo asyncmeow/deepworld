@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.CopperGolemStatueBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -42,10 +43,14 @@ public final class DeepMine {
 	static final int RAILS = 1;
 	static final int SPIDERS = 2;
 	static final int BLOCKED = 4;
+	/** A main gallery: wider and higher. */
+	static final int WIDE = 8;
 	/** A gallery reaches this far to each side of its middle, a room to each side of its. */
 	private static final int HALF = 2;
 	private static final int ROOM_HALF = 4;
 	private static final int GALLERY_HIGH = 4;
+	/** Galleries this many turnings from the start are main ones. */
+	private static final int MAIN = 3;
 	private static final int ROOM_HIGH = 6;
 	/** Rock kept between parts that aren't joined. */
 	private static final int APART = 3;
@@ -59,17 +64,30 @@ public final class DeepMine {
 	 * {@code dir}; stairs go down a block with each step. A room's x, y, z is the middle of its floor.
 	 */
 	public record Part(int kind, int x, int y, int z, Direction dir, int length, int flags, int seed) {
+		private boolean wide() {
+			return (this.flags & WIDE) != 0;
+		}
+
+		/** How far a gallery or stairs reach to each side, and how high they are. */
+		private int half() {
+			return this.wide() ? HALF + 1 : HALF;
+		}
+
+		private int high() {
+			return this.wide() ? GALLERY_HIGH + 1 : GALLERY_HIGH;
+		}
+
 		public BoundingBox box() {
 			if (this.kind == ROOM) {
 				return new BoundingBox(this.x - ROOM_HALF, this.y, this.z - ROOM_HALF, this.x + ROOM_HALF, this.y + ROOM_HIGH - 1, this.z + ROOM_HALF);
 			}
 			int endX = this.x + this.dir.getStepX() * (this.length - 1);
 			int endZ = this.z + this.dir.getStepZ() * (this.length - 1);
-			int wideX = Math.abs(this.dir.getStepZ()) * HALF;
-			int wideZ = Math.abs(this.dir.getStepX()) * HALF;
+			int wideX = Math.abs(this.dir.getStepZ()) * this.half();
+			int wideZ = Math.abs(this.dir.getStepX()) * this.half();
 			int drop = this.kind == STAIRS ? this.length : 0;
 			return new BoundingBox(Math.min(this.x, endX) - wideX, this.y - drop, Math.min(this.z, endZ) - wideZ,
-				Math.max(this.x, endX) + wideX, this.y + GALLERY_HIGH - 1, Math.max(this.z, endZ) + wideZ);
+				Math.max(this.x, endX) + wideX, this.y + this.high() - 1, Math.max(this.z, endZ) + wideZ);
 		}
 
 		public int[] pack() {
@@ -99,7 +117,7 @@ public final class DeepMine {
 	static List<Part> planTight(long seed, BlockPos start, Direction dir, int most, Predicate<BoundingBox> allowed) {
 		List<Part> best = List.of();
 		for (int i = 0; i < 24 && best.size() < most; i++) {
-			List<Part> parts = plan(Hashing.hash(seed, i, 0, 0), start, dir, most, 20, allowed);
+			List<Part> parts = plan(Hashing.hash(seed, i, 0, 0), start, dir, most, 24, allowed);
 			if (parts.size() > best.size()) {
 				best = parts;
 			}
@@ -118,7 +136,7 @@ public final class DeepMine {
 			Part gallery = null;
 			for (int length : new int[]{longest * 2 / 5 + random.nextInt(longest * 3 / 5), 12, 8}) {
 				Part part = new Part(GALLERY, end.x, end.y, end.z, end.dir, length,
-					(random.nextFloat() < 0.65F ? RAILS : 0) | (end.depth > 0 && length > 10 && random.nextFloat() < 0.12F ? SPIDERS : 0), random.nextInt());
+					(end.depth < MAIN ? WIDE : 0) | (random.nextFloat() < 0.65F ? RAILS : 0) | (end.depth > 0 && length > 10 && random.nextFloat() < 0.12F ? SPIDERS : 0), random.nextInt());
 				if (fits(part, end.from, parts, allowed)) {
 					gallery = part;
 					break;
@@ -131,27 +149,32 @@ public final class DeepMine {
 			if (gallery.length > 14 && random.nextFloat() < 0.5F) {
 				Direction side = random.nextBoolean() ? end.dir.getClockWise() : end.dir.getCounterClockWise();
 				int at = 8 + SUPPORT_EVERY * random.nextInt((gallery.length - 12) / SUPPORT_EVERY + 1);
-				ends.add(new End(end.x + end.dir.getStepX() * at + side.getStepX() * (HALF + 1), end.y,
-					end.z + end.dir.getStepZ() * at + side.getStepZ() * (HALF + 1), side, end.depth + 1, gallery));
+				int out = gallery.half() + 1;
+				ends.add(new End(end.x + end.dir.getStepX() * at + side.getStepX() * out, end.y,
+					end.z + end.dir.getStepZ() * at + side.getStepZ() * out, side, end.depth + 1, gallery));
 			}
 			int x = end.x + end.dir.getStepX() * gallery.length;
 			int z = end.z + end.dir.getStepZ() * gallery.length;
 			float roll = random.nextFloat();
 			boolean joined = false;
-			if (roll < 0.62F || end.depth == 0) {
+			if (roll < 0.54F || end.depth == 0) {
 				Part room = new Part(ROOM, x + end.dir.getStepX() * ROOM_HALF, end.y, z + end.dir.getStepZ() * ROOM_HALF, end.dir, 0, 0, random.nextInt());
 				if (fits(room, gallery, parts, allowed)) {
 					parts.add(gallery);
 					parts.add(room);
 					joined = true;
-					for (Direction way : new Direction[]{end.dir, end.dir.getClockWise(), end.dir.getCounterClockWise()}) {
-						if (random.nextFloat() < 0.75F) {
+					// At most two ways on, so there's always a wall to put things against.
+					Direction[] ways = {end.dir, end.dir.getClockWise(), end.dir.getCounterClockWise()};
+					int none = random.nextInt(ways.length);
+					for (int i = 0; i < ways.length; i++) {
+						Direction way = ways[i];
+						if (i != none && random.nextFloat() < 0.88F) {
 							ends.add(new End(room.x + way.getStepX() * (ROOM_HALF + 1), end.y, room.z + way.getStepZ() * (ROOM_HALF + 1), way, end.depth + 1, room));
 						}
 					}
 				}
-			} else if (roll < 0.88F) {
-				Part stairs = new Part(STAIRS, x, end.y, z, end.dir, 7 + random.nextInt(4), 0, random.nextInt());
+			} else if (roll < 0.92F) {
+				Part stairs = new Part(STAIRS, x, end.y, z, end.dir, 8 + random.nextInt(7), 0, random.nextInt());
 				if (fits(stairs, gallery, parts, allowed)) {
 					parts.add(gallery);
 					parts.add(stairs);
@@ -249,7 +272,7 @@ public final class DeepMine {
 		}
 		for (Part part : near) {
 			each(part, clip, 1, (x, y, z, along, side, up) -> {
-				int half = part.kind == ROOM ? ROOM_HALF : HALF;
+				int half = part.kind == ROOM ? ROOM_HALF : part.half();
 				if (up == -1 && Math.abs(side) <= half && along >= (part.kind == ROOM ? -half : 0) && along < (part.kind == ROOM ? half + 1 : part.length)) {
 					floor(level, part, x, y, z, along, side, pos);
 				}
@@ -257,7 +280,7 @@ public final class DeepMine {
 		}
 		for (Part part : near) {
 			if (part.kind == ROOM) {
-				room(level, clip, part, pos);
+				room(level, clip, part, parts, pos);
 			} else if (part.kind == GALLERY) {
 				gallery(level, clip, part, pos);
 			}
@@ -299,7 +322,7 @@ public final class DeepMine {
 		if (part.kind == STAIRS) {
 			return up < GALLERY_HIGH + 1 && Math.abs(side) <= HALF - 1;
 		}
-		if (up >= GALLERY_HIGH || (up == GALLERY_HIGH - 1 && Math.abs(side) == HALF && roll(part, x, y, z, 1) < 0.5)) {
+		if (up >= part.high() || (up == part.high() - 1 && Math.abs(side) == part.half() && roll(part, x, y, z, 1) < 0.5)) {
 			return false;
 		}
 		// The roof has come down at a blocked end.
@@ -321,7 +344,7 @@ public final class DeepMine {
 		double roll = roll(part, x, y, z, 3);
 		if (!there.isSolid()) {
 			// Over open space: planks, some gone (never along the middle).
-			boolean edge = Math.abs(side) == HALF;
+			boolean edge = Math.abs(side) == (part.kind == ROOM ? ROOM_HALF : part.half());
 			if (side == 0 || roll > (edge ? 0.22 : 0.07)) {
 				level.setBlock(pos, Blocks.DARK_OAK_PLANKS.defaultBlockState(), QUIET);
 			}
@@ -375,24 +398,26 @@ public final class DeepMine {
 	private static void gallery(WorldGenLevel level, BoundingBox clip, Part part, BlockPos.MutableBlockPos pos) {
 		Direction.Axis across = part.dir.getClockWise().getAxis();
 		int open = (part.flags & BLOCKED) != 0 ? part.length - 4 : part.length;
+		int half = part.half();
+		int posts = part.high() - 1;
 		for (int along = SUPPORT_EVERY / 2; along < open; along += SUPPORT_EVERY) {
 			double state = roll(part, along, 0, 0, 5);
-			for (int side = -HALF; side <= HALF; side += 2 * HALF) {
+			for (int side = -half; side <= half; side += 2 * half) {
 				// One in ten has lost a post, or most of one.
-				int high = state < 0.05 && side < 0 ? 0 : state > 0.95 && side > 0 ? 1 : 3;
+				int high = state < 0.05 && side < 0 ? 0 : state > 0.95 && side > 0 ? 1 : posts;
 				trestle(level, clip, at(part, along, side, 0), pos);
 				for (int up = 0; up < high; up++) {
 					put(level, clip, at(part, along, side, up), log(Direction.Axis.Y));
 				}
 			}
-			for (int side = -HALF; side <= HALF; side++) {
-				BlockPos beam = at(part, along, side, 3);
+			for (int side = -half; side <= half; side++) {
+				BlockPos beam = at(part, along, side, posts);
 				if (clip.isInside(beam) && (state < 0.92 || side <= 0)) {
 					level.setBlock(beam, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, across), QUIET);
 				}
 			}
 			if (roll(part, along, 0, 0, 6) < 0.16) {
-				put(level, clip, at(part, along, 0, 2), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+				put(level, clip, at(part, along, 0, posts - 1), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
 			}
 		}
 		boolean spiders = (part.flags & SPIDERS) != 0;
@@ -404,17 +429,6 @@ public final class DeepMine {
 				if (level.getBlockEntity(spawner) instanceof SpawnerBlockEntity block) {
 					block.setEntityId(EntityTypes.CAVE_SPIDER, RandomSource.create(part.seed));
 				}
-			}
-		}
-		// A chest against the wall between two supports.
-		if (spiders || roll(part, 0, 0, 0, 7) < 0.45) {
-			int along = Math.min(open - 2, 1 + SUPPORT_EVERY * (int) (1 + roll(part, 0, 0, 0, 8) * Math.max(1, (open - 8) / SUPPORT_EVERY)));
-			int side = roll(part, 0, 0, 0, 9) < 0.5 ? -HALF : HALF;
-			Direction in = side < 0 ? part.dir.getClockWise() : part.dir.getCounterClockWise();
-			BlockPos chest = at(part, along, side, 0);
-			if (clip.isInside(chest) && level.getBlockState(pos.setWithOffset(chest, Direction.DOWN)).isSolid()
-				&& put(level, clip, chest, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, in))) {
-				RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(part.seed + 1L), chest, LOOT);
 			}
 		}
 		if ((part.flags & RAILS) != 0) {
@@ -431,7 +445,7 @@ public final class DeepMine {
 			}
 		}
 		each(part, clip, 0, (x, y, z, along, side, up) -> {
-			boolean edge = up == GALLERY_HIGH - 1 || Math.abs(side) == HALF;
+			boolean edge = up == part.high() - 1 || Math.abs(side) == half;
 			double chance = spiders && Math.abs(along - middle) <= 5 ? 0.42 : edge ? 0.035 : 0.0;
 			if (roll(part, x, y, z, 12) < chance) {
 				put(level, clip, new BlockPos(x, y, z), Blocks.COBWEB.defaultBlockState());
@@ -439,7 +453,7 @@ public final class DeepMine {
 		});
 	}
 
-	private static void room(WorldGenLevel level, BoundingBox clip, Part part, BlockPos.MutableBlockPos pos) {
+	private static void room(WorldGenLevel level, BoundingBox clip, Part part, List<Part> parts, BlockPos.MutableBlockPos pos) {
 		int in = ROOM_HALF - 1;
 		int top = ROOM_HIGH - 1;
 		for (int a = -in; a <= in; a += 2 * in) {
@@ -470,7 +484,6 @@ public final class DeepMine {
 		}
 		// What it was for: a heap of ore, a workshop, or a store.
 		double use = roll(part, 0, 0, 0, 6);
-		int corner = in - 1;
 		if (use < 0.35) {
 			for (int a = -2; a <= 1; a++) {
 				for (int b = -2; b <= 1; b++) {
@@ -483,16 +496,37 @@ public final class DeepMine {
 					}
 				}
 			}
-		} else if (use < 0.65) {
-			put(level, clip, at(part, corner, in, 0), Blocks.CRAFTING_TABLE.defaultBlockState());
-			put(level, clip, at(part, corner - 1, in, 0), Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, part.dir.getCounterClockWise()));
-			put(level, clip, at(part, -corner, in, 0), Blocks.SMITHING_TABLE.defaultBlockState());
-			barrel(level, clip, part, at(part, corner, -in, 0));
-		} else if (use < 0.85) {
-			barrel(level, clip, part, at(part, corner, in, 0));
-			put(level, clip, at(part, corner - 1, in, 0), Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
-			put(level, clip, at(part, corner, in, 1), Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, part.dir.getOpposite()));
-			put(level, clip, at(part, -corner, -in, 0), Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
+		}
+		// Things to use and take, in a row along a wall with nothing opening through it.
+		Direction wall = blankWall(level, part, parts, pos);
+		if (wall != null) {
+			Direction out = wall.getOpposite();
+			BlockState furnace = Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, out);
+			BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, out);
+			BlockState barrel = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+			BlockState onSide = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, out);
+			if (use < 0.35) {
+				stock(level, clip, part, against(part, wall, 1, 0), chest, true);
+				stock(level, clip, part, against(part, wall, 2, 0), barrel, false);
+			} else if (use < 0.62) {
+				stock(level, clip, part, against(part, wall, -2, 0), Blocks.SMITHING_TABLE.defaultBlockState(), false);
+				stock(level, clip, part, against(part, wall, -1, 0), Blocks.CRAFTING_TABLE.defaultBlockState(), false);
+				stock(level, clip, part, against(part, wall, 0, 0), furnace, false);
+				stock(level, clip, part, against(part, wall, 1, 0), furnace, false);
+				stock(level, clip, part, against(part, wall, 2, 0), barrel, true);
+			} else if (use < 0.88) {
+				stock(level, clip, part, against(part, wall, -2, 0), barrel, false);
+				stock(level, clip, part, against(part, wall, -1, 0), chest, true);
+				stock(level, clip, part, against(part, wall, 1, 0), barrel, true);
+				stock(level, clip, part, against(part, wall, 2, 0), barrel, false);
+				stock(level, clip, part, against(part, wall, 2, 1), onSide, false);
+			} else {
+				// What's left of a store that copper golems kept.
+				stock(level, clip, part, against(part, wall, -2, 0), Blocks.COPPER_CHEST.weathering().oxidized().defaultBlockState().setValue(ChestBlock.FACING, out), true);
+				stock(level, clip, part, against(part, wall, 0, 0), Blocks.COPPER_GOLEM_STATUE.weathering().oxidized().defaultBlockState()
+					.setValue(CopperGolemStatueBlock.FACING, out).setValue(CopperGolemStatueBlock.POSE, CopperGolemStatueBlock.Pose.SITTING), false);
+				stock(level, clip, part, against(part, wall, 2, 0), chest, true);
+			}
 		}
 		each(part, clip, 0, (x, y, z, along, side, up) -> {
 			if (up >= top - 1 && Math.max(Math.abs(along), Math.abs(side)) >= in && roll(part, x, y, z, 12) < 0.12) {
@@ -501,9 +535,47 @@ public final class DeepMine {
 		});
 	}
 
-	private static void barrel(WorldGenLevel level, BoundingBox clip, Part part, BlockPos pos) {
-		if (put(level, clip, pos, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP))) {
-			RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(part.seed + 2L), pos, LOOT);
+	/** A place at the foot of a room's wall: {@code across} from the middle of it, {@code up} from the floor. */
+	private static BlockPos against(Part part, Direction wall, int across, int up) {
+		Direction along = wall.getClockWise();
+		return new BlockPos(part.x + wall.getStepX() * ROOM_HALF + along.getStepX() * across, part.y + up,
+			part.z + wall.getStepZ() * ROOM_HALF + along.getStepZ() * across);
+	}
+
+	/** A wall of a room that no other part opens through and no cavern has cut into, or null. The same one for every chunk. */
+	private static Direction blankWall(WorldGenLevel level, Part room, List<Part> parts, BlockPos.MutableBlockPos pos) {
+		int first = (int) (roll(room, 0, 0, 0, 9) * 4.0);
+		for (int i = 0; i < 4; i++) {
+			Direction wall = Direction.from2DDataValue((first + i) % 4);
+			BlockPos one = against(room, wall, -ROOM_HALF, 0).relative(wall);
+			BlockPos two = against(room, wall, ROOM_HALF, 3).relative(wall);
+			BoundingBox behind = BoundingBox.fromCorners(one, two);
+			boolean blank = true;
+			for (Part other : parts) {
+				if (other != room && other.box().intersects(behind)) {
+					blank = false;
+					break;
+				}
+			}
+			for (int across = -2; across <= 2 && blank; across++) {
+				for (int up = -1; up <= 1 && blank; up++) {
+					pos.set(against(room, wall, across, up));
+					if (up >= 0) {
+						pos.move(wall);
+					}
+					blank = level.getBlockState(pos).isSolid();
+				}
+			}
+			if (blank) {
+				return wall;
+			}
+		}
+		return null;
+	}
+
+	private static void stock(WorldGenLevel level, BoundingBox clip, Part part, BlockPos pos, BlockState state, boolean loot) {
+		if (put(level, clip, pos, state) && loot) {
+			RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(Hashing.hash(part.seed, pos.getX(), pos.getY(), pos.getZ())), pos, LOOT);
 		}
 	}
 }

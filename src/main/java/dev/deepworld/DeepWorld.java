@@ -99,6 +99,10 @@ public final class DeepWorld implements ModInitializer {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.DeepPack.stop());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.Overgrowth.clear(server.overworld()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.content.UpdraftCharge.clear());
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			dev.deepworld.worldgen.LiftShaft.reset();
+			dev.deepworld.worldgen.HoleInfo.reset();
+		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
 			(handler, sender, server) -> dev.deepworld.world.DeepPack.onJoin(handler.player));
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(

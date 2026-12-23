@@ -48,6 +48,7 @@ public final class ProtectedAreas {
 			// Its saved place is the top station's floor.
 			BlockPos top = BlockPos.of(packed);
 			add(boxes, near, new BoundingBox(top.getX() - 11, LiftShaft.BOTTOM - 2, top.getZ() - 11, top.getX() + 11, top.getY() + 7, top.getZ() + 11));
+			add(boxes, near, LiftWorkshops.around(top));
 		}
 		REACH.forEach((id, size) -> {
 			for (long packed : state.anchorPlacements(id)) {

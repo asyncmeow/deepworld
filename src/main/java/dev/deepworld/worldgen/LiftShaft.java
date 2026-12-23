@@ -41,14 +41,15 @@ import java.util.Set;
  * dev.deepworld.content.ColumnBlock}).
  *
  * <p>Stations open off the shaft: the top and bottom ones lead to the hole, two lead into {@link DeepMine}s, one is a
- * store. The shaft stands off the hole's corner, as everything else by a hole is on its middle lines.
+ * store. Off the top one, set up while the lift was being dug, are a store sorted by copper golems and a bulk smelter
+ * ({@link LiftWorkshops}). The shaft stands off the hole's corner, as everything else by a hole is on its middle lines.
  */
 public final class LiftShaft implements AnchorSystem.Anchored {
 	public static final String ID = "lift_shaft";
 	/** The shaft's middle, out from the hole's along both axes. */
 	private static final int OUT = 48;
 	private static final int SPACING = 12;
-	private static final int TOP = -100;
+	static final int TOP = -100;
 	private static final int LAST = 38;
 	static final int BOTTOM = TOP - LAST * SPACING;
 	/** Which column blocks have a station (its floor is level with the block), and the missing one. */
@@ -62,8 +63,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 	private static final int ROOM_HALF = 3;
 	private static final int ROOM_HIGH = 5;
 	/** How far the mines reach from the shaft. */
-	private static final int MINE_REACH = 62;
-	private static final int MINE_PARTS = 22;
+	private static final int MINE_REACH = 80;
+	private static final int MINE_PARTS = 46;
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
 	@Override
@@ -108,13 +109,63 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 		return null;
 	}
 
-	/** The stations' floors, from the top, for hole info. */
-	static List<Integer> stationFloors() {
-		List<Integer> floors = new ArrayList<>();
-		for (int station : STATIONS) {
-			floors.add(level(station));
-		}
+	/** The stations' names and floors, from the top, for hole info. */
+	static java.util.Map<String, Integer> stations() {
+		java.util.Map<String, Integer> floors = new java.util.LinkedHashMap<>();
+		floors.put("top station (to the hole, golem store, smelter)", level(0));
+		floors.put("upper mine's station", level(UPPER_MINE));
+		floors.put("store", level(STORE));
+		floors.put("lower mine's station", level(LOWER_MINE));
+		floors.put("bottom station (to the hole)", level(LAST));
 		return floors;
+	}
+
+	/** Each lift's mines and passages by its place: planned the same way every time, so not saved. */
+	private static final java.util.Map<BlockPos, Build> PLANS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static Build plan(ServerLevel overworld, ChunkPos hole, BlockPos shaft) {
+		return PLANS.computeIfAbsent(shaft, at -> new Build(overworld, overworld.getServer().getLevel(FillManager.SHADOW_DIMENSION), hole, at));
+	}
+
+	/** A new world is starting: forget the last one's. */
+	public static void reset() {
+		PLANS.clear();
+	}
+
+	/** The first room of each of this hole's lift's mines, by name (none if it has no lift). */
+	static java.util.Map<String, BlockPos> mines(ServerLevel overworld, ChunkPos hole) {
+		java.util.Map<String, BlockPos> rooms = new java.util.LinkedHashMap<>();
+		BlockPos shaft = near(DeepWorldState.get(overworld), hole);
+		if (shaft != null) {
+			Build build = plan(overworld, hole, shaft);
+			build.mines.forEach((station, parts) -> parts.stream().filter(part -> part.kind() == DeepMine.ROOM).findFirst().ifPresent(room ->
+				rooms.put(station == UPPER_MINE ? "upper mine" : "lower mine", new BlockPos(room.x(), room.y(), room.z()))));
+		}
+		return rooms;
+	}
+
+	/** The lifts' own space, walls included, that touches a box: shafts, stations, workshops, mines and passages. */
+	static List<BoundingBox> kept(ServerLevel overworld, BoundingBox near) {
+		List<BoundingBox> kept = new ArrayList<>();
+		for (long packed : DeepWorldState.get(overworld).anchorPlacements(ID)) {
+			BlockPos shaft = BlockPos.of(packed);
+			if (!new BoundingBox(shaft).inflatedBy(MINE_REACH + 60).intersects(near.minX(), near.minZ(), near.maxX(), near.maxZ())) {
+				continue;
+			}
+			// Its hole is whichever of the four it could be a corner of has it as its own.
+			for (int i = 0; i < 4; i++) {
+				ChunkPos hole = ChunkPos.containing(shaft.offset((i & 1) == 0 ? OUT : -OUT, 0, (i & 2) == 0 ? OUT : -OUT));
+				if (HoleRegistry.all().contains(hole)) {
+					for (BoundingBox box : plan(overworld, hole, shaft).boxes()) {
+						if (box.intersects(near)) {
+							kept.add(box);
+						}
+					}
+					break;
+				}
+			}
+		}
+		return kept;
 	}
 
 	static int missingY() {
@@ -128,7 +179,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 	@Override
 	public Collection<Long> footprint(ServerLevel overworld, ChunkPos hole) {
 		// Whichever corner it goes in: the hole's surroundings out to the farthest mine.
-		return AnchorSystem.squareAround(hole, 7);
+		return AnchorSystem.squareAround(hole, 8);
 	}
 
 	@Override
@@ -146,13 +197,14 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 				int x = hole.getMiddleBlockX() + ((corner & 1) == 0 ? OUT : -OUT);
 				int z = hole.getMiddleBlockZ() + ((corner & 2) == 0 ? OUT : -OUT);
 				BoundingBox box = new BoundingBox(x - 10, BOTTOM - 2, z - 10, x + 10, TOP + 8, z + 10);
-				if ((pass == 2 || DeepMine.clear(box))
+				BoundingBox top = LiftWorkshops.around(new BlockPos(x, TOP + 1, z));
+				if ((pass == 2 || DeepMine.clear(box) && DeepMine.clear(top))
 					&& (pass > 0 || !AnchorSystem.anyFilled(overworld, x - 3, BOTTOM, z - 3, x + 3, TOP, z + 3))) {
 					shaft = new BlockPos(x, TOP + 1, z);
 				}
 			}
 		}
-		new Build(overworld, shadow, hole, shaft).start();
+		plan(overworld, hole, shaft).start();
 		return shaft;
 	}
 
@@ -168,6 +220,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 		private final Direction out;
 		private final Direction aside;
 		private final List<DeepMine.Part> parts = new ArrayList<>();
+		private final java.util.Map<Integer, List<DeepMine.Part>> mines = new java.util.LinkedHashMap<>();
+		private final LiftWorkshops workshops;
 
 		Build(ServerLevel overworld, ServerLevel shadow, ChunkPos hole, BlockPos shaft) {
 			this.overworld = overworld;
@@ -178,6 +232,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 			this.in = shaft.getZ() > hole.getMiddleBlockZ() ? Direction.NORTH : Direction.SOUTH;
 			this.out = this.in.getOpposite();
 			this.aside = shaft.getX() > hole.getMiddleBlockX() ? Direction.EAST : Direction.WEST;
+			this.workshops = new LiftWorkshops(shadow, shaft, this.in, this.seed);
+			this.plan();
 		}
 
 		private Direction side(int station) {
@@ -188,7 +244,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 			};
 		}
 
-		void start() {
+		private void plan() {
 			for (int station : new int[]{0, LAST}) {
 				// From the station to the hole's middle line, where the passage takes over.
 				BlockPos from = this.at(this.in, ROOM_END + 2, 0, level(station) + 1);
@@ -198,13 +254,35 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 				Direction side = this.side(station);
 				List<DeepMine.Part> mine = DeepMine.planTight(Hashing.hash(this.seed, station, 2, 0), this.at(side, ROOM_END + 2, 0, level(station) + 1), side, MINE_PARTS, this::allowed);
 				this.parts.addAll(mine);
-				dev.deepworld.DeepWorld.LOGGER.info("Deep World: lift station at Y {} leads into a mine of {} parts", level(station) + 1, mine.size());
+				this.mines.put(station, mine);
 			}
+		}
+
+		/** Everything of the lift's, walls included. */
+		List<BoundingBox> boxes() {
+			List<BoundingBox> boxes = new ArrayList<>();
+			int x = this.shaft.getX();
+			int z = this.shaft.getZ();
+			boxes.add(new BoundingBox(x - 2, BOTTOM - 1, z - 2, x + 2, TOP + ROOM_HIGH + 1, z + 2));
+			for (int station : STATIONS) {
+				Direction side = this.side(station);
+				boxes.add(BoundingBox.fromCorners(this.at(side, 3, -ROOM_HALF - 1, level(station)), this.at(side, ROOM_END + 1, ROOM_HALF + 1, level(station) + ROOM_HIGH + 1)));
+			}
+			boxes.addAll(this.workshops.boxes());
+			for (DeepMine.Part part : this.parts) {
+				boxes.add(part.box().inflatedBy(1));
+			}
+			return boxes;
+		}
+
+		void start() {
+			this.mines.forEach((station, mine) -> dev.deepworld.DeepWorld.LOGGER.info("Deep World: lift station at Y {} leads into a mine of {} parts", level(station) + 1, mine.size()));
 			Set<ChunkPos> chunks = new LinkedHashSet<>();
 			chunks.add(ChunkPos.containing(this.shaft));
 			int minY = BOTTOM - 4;
 			List<BoundingBox> boxes = new ArrayList<>();
 			boxes.add(new BoundingBox(this.shaft).inflatedBy(ROOM_END + 1));
+			boxes.addAll(this.workshops.boxes());
 			for (DeepMine.Part part : this.parts) {
 				boxes.add(part.box().inflatedBy(1));
 				minY = Math.min(minY, part.box().minY() - 32);
@@ -253,6 +331,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 			for (int station : STATIONS) {
 				this.furnish(clip, station);
 			}
+			this.workshops.build(clip);
 		}
 
 		private void set(BoundingBox clip, BlockPos pos, BlockState state) {
@@ -366,14 +445,13 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 				}
 			}
 			this.set(clip, this.at(side, 6, 0, y + ROOM_HIGH - 1), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-			// How to ride, on the wall by the shaft.
+			// What it is, on the wall by the shaft (how to ride it is for them to find out).
 			BlockPos sign = this.at(side, 4, ROOM_HALF, y + 1);
 			if (clip.isInside(sign)) {
 				Direction facing = this.toward(side, -1);
 				this.shadow.setBlock(sign, Blocks.DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, facing), QUIET);
 				if (this.shadow.getBlockEntity(sign) instanceof SignBlockEntity entity) {
-					List<Component> lines = List.of(Component.literal("LIFT"), Component.literal("Up: ").append(Component.keybind("key.jump")),
-						Component.literal("Down: ").append(Component.keybind("key.sneak")), Component.empty());
+					List<Component> lines = List.of(Component.empty(), Component.literal("LIFT"), Component.empty(), Component.empty());
 					entity.setText(new SignText(lines, lines, DyeColor.WHITE, true), SignTextSlot.FRONT);
 					entity.setWaxed(true);
 					entity.setChanged();

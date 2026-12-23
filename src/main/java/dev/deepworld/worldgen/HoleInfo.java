@@ -383,16 +383,29 @@ public final class HoleInfo {
 			rows.add(new Row(HoleDungeon.ID, anchor.depth(), anchor.depth(), "template dungeon", false, HoleDungeon.ID, out -> unplaced(out, anchor, hole)));
 		}
 		BlockPos lift = LiftShaft.near(state, hole);
-		rows.add(new Row(LiftShaft.ID, LiftShaft.stationFloors().getFirst(), LiftShaft.BOTTOM, "lift shaft", lift != null, LiftShaft.ID, out -> {
+		rows.add(new Row(LiftShaft.ID, LiftShaft.TOP, LiftShaft.BOTTOM, "lift shaft", lift != null, LiftShaft.ID, out -> {
 			if (lift == null) {
 				unplaced(out, AnchorSystem.find(LiftShaft.ID), hole);
 				return;
 			}
-			for (int floor : LiftShaft.stationFloors()) {
-				out.at("station", lift.atY(floor + 1));
-			}
+			LiftShaft.stations().forEach((name, floor) -> out.at(name, lift.atY(floor + 1)));
 			out.at("missing column", lift.atY(LiftShaft.missingY()));
 		}));
+		LiftShaft.mines(level, hole).forEach((name, at) -> rows.add(new Row(LiftShaft.ID + ":" + name, at.getY(), at.getY(), name, true, null, out -> {
+			out.at("first room", at);
+			out.text("off the lift shaft");
+		})));
+		BlockPos mine = NEAREST_MINE.computeIfAbsent(hole, key -> {
+			ServerLevel shadow = level.getServer().getLevel(FillManager.SHADOW_DIMENSION);
+			return java.util.Optional.ofNullable(shadow == null ? null : DeepMineshaftStructure.nearest(shadow, key.getMiddleBlockPosition(0)));
+		}).orElse(null);
+		if (mine != null) {
+			int away = (int) Math.hypot(mine.getX() - hole.getMiddleBlockX(), mine.getZ() - hole.getMiddleBlockZ());
+			rows.add(new Row("deep_mineshaft", mine.getY(), mine.getY(), "deep mineshaft", true, null, out -> {
+				out.at("first room", mine);
+				out.text("the nearest one: " + away + " blocks from the hole");
+			}));
+		}
 		cave(rows, state, hole, UpdraftCave.ID, "updraft cave", UpdraftCave.near(state, hole));
 		cave(rows, state, hole, RootCave.ID, "root cave", RootCave.near(state, hole));
 		cave(rows, state, hole, SnowCave.ID, "snowfall cave", SnowCave.near(state, hole));
@@ -521,6 +534,14 @@ public final class HoleInfo {
 	private static void unplaced(Out out, AnchorSystem.Anchored anchor, ChunkPos hole) {
 		int at = anchor.depthFor(hole) + anchor.triggerAbove();
 		out.text("not placed: places when someone in the hole gets to Y " + at);
+	}
+
+	/** Each hole's nearest deep mineshaft, looked for once (it's slow). */
+	private static final Map<ChunkPos, java.util.Optional<BlockPos>> NEAREST_MINE = new ConcurrentHashMap<>();
+
+	/** A new world is starting: forget what was found in the last one. */
+	public static void reset() {
+		NEAREST_MINE.clear();
 	}
 
 	/** Vanilla structures with pieces in the hole's column (mineshafts, strongholds, ...). */

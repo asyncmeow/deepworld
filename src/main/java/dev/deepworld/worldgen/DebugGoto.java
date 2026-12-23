@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 public final class DebugGoto {
 	public static final List<String> TARGETS = List.of(
-		"last_village", "hole_village", "hole_dungeon", "lift_shaft", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
+		"last_village", "hole_village", "hole_dungeon", "lift_shaft", "deep_mineshaft", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
 		"mineshaft", "hole_bottom", "sculk_city", "cave_village");
 
 	/** Deep biomes, for suggestions (any biome path works). */
@@ -91,6 +91,12 @@ public final class DebugGoto {
 				return notes + "No " + target + " found nearby (the cavern field may not be set up yet: try again in a few seconds)";
 			}
 			fixed = found.getFirst();
+		} else if (target.equals("deep_mineshaft")) {
+			ServerLevel shadow = level.getServer().getLevel(FillManager.SHADOW_DIMENSION);
+			fixed = shadow == null ? null : DeepMineshaftStructure.nearest(shadow, player.blockPosition());
+			if (fixed == null) {
+				return notes + "No deep mineshaft found nearby";
+			}
 		}
 		if (fixed != null) {
 			PregenManager.anchor(state, ChunkPos.containing(fixed));
@@ -242,11 +248,11 @@ public final class DebugGoto {
 			}
 			case "skeleton_cavern" -> {
 				CavernZones.Zone cavern = CavernZones.SKELETONS.forHole(hole);
-				int floor = ScaleFieldsFeature.floorY(cavern) + 1;
 				// By the opening, in from the scale field.
 				CavernZones.Zone field = CavernZones.SCALE_FIELDS.forHole(hole);
 				double out = 0.62 * cavern.rx() / Math.hypot(field.cx() - cavern.cx(), field.cz() - cavern.cz());
-				BlockPos at = new BlockPos(cavern.cx() + (int) ((field.cx() - cavern.cx()) * out), floor, cavern.cz() + (int) ((field.cz() - cavern.cz()) * out));
+				BlockPos at = new BlockPos(cavern.cx() + (int) ((field.cx() - cavern.cx()) * out), 0, cavern.cz() + (int) ((field.cz() - cavern.cz()) * out));
+				at = at.atY(SkeletonCavernFeature.floorY(cavern, field, at.getX(), at.getZ()) + 1);
 				if (!state.isPregenerated(ChunkPos.containing(at).pack())) {
 					return Resolution.waitFor("the skeleton cavern's area to generate");
 				}

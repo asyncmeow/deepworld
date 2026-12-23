@@ -3,6 +3,7 @@ package dev.deepworld.worldgen;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -19,8 +20,9 @@ import java.util.List;
 
 /**
  * {@code deepworld:skeleton_cavern}: the open cavern of fossils beside each scale field ({@link CavernZones#SKELETONS}).
- * Once per chunk, first of all features: hollows the chunk's part of each zone down to a flat floor of mud, dripstone and
- * calcite (level with the scale field's, which it opens into), lights the ceiling, and lays the chunk's part of its
+ * Once per chunk, first of all features: hollows the chunk's part of each zone down to a floor of mud, dripstone and
+ * calcite, with gentle rises and dips, silt banked against the walls and the big skeletons, and shallow dry channels (level
+ * with the scale field's floor where it opens into it; {@link #floorY}), lights the ceiling, and lays the chunk's part of its
  * skeletons: one huge one across the middle, one reaching through the opening, and smaller ones round them. Everything is a
  * function of position, so each chunk builds its own part and a skeleton can be any size.
  */
@@ -40,6 +42,11 @@ public record SkeletonCavernFeature() implements Feature {
 		}
 	}
 
+	/** The height the bones lie at. */
+	private interface Ground {
+		double at(double x, double z);
+	}
+
 	private interface Setter {
 		void set(int x, int y, int z, BlockState state);
 	}
@@ -56,6 +63,73 @@ public record SkeletonCavernFeature() implements Feature {
 			return false;
 		}
 		return here + (ShardZones.wobble(x, zone.cy(), z)) * 0.06 < ScaleFieldsFeature.across(field, x, z);
+	}
+
+	/** How far the floor rises and dips, how deep the channels are, and how high silt lies against the walls and round bones. */
+	private static final double ROLL = 2.6;
+	private static final double CHANNEL = 1.7;
+	private static final double BANK = 3.5;
+	private static final double SILT = 1.6;
+
+	/** The top of the floor in a column, before rounding, without the silt round the skeletons. */
+	private static double bed(CavernZones.Zone zone, CavernZones.Zone field, double x, double z) {
+		// Broad noise: the walls' own, stretched to about 40 blocks, with a little at half that.
+		double broad = noise(zone, x / 3.4, z / 3.4, 300);
+		double fine = noise(zone, x / 1.5, z / 1.5, 700);
+		double height = broad * ROLL + fine * 0.7;
+		// Channels wander where another noise crosses zero.
+		double bed = Math.abs(noise(zone, x / 3.8, z / 3.8, 1100));
+		if (bed < 0.13) {
+			height -= CHANNEL * smooth(1.0 - bed / 0.13);
+		}
+		double dx = (x - zone.cx()) / zone.rx();
+		double dz = (z - zone.cz()) / zone.rz();
+		double here = Math.sqrt(dx * dx + dz * dz);
+		height += BANK * smooth(Math.clamp((here - 0.62) / 0.28, 0.0, 1.0));
+		if (field != null) {
+			// Down to the scale field's level where the two meet.
+			double fx = (x - field.cx()) / field.rx();
+			double fz = (z - field.cz()) / field.rz();
+			height *= smooth(Math.clamp((Math.sqrt(fx * fx + fz * fz) - here - 0.02) / 0.4, 0.0, 1.0));
+		}
+		return ScaleFieldsFeature.floorY(zone) + height;
+	}
+
+	/** Noise in -1..1 at a fractional position, smooth between whole blocks. */
+	private static double noise(CavernZones.Zone zone, double x, double z, int layer) {
+		int x0 = (int) Math.floor(x);
+		int z0 = (int) Math.floor(z);
+		double fx = x - x0;
+		double fz = z - z0;
+		int y = zone.cy() + layer;
+		return Mth.lerp2(fx, fz, ShardZones.wobble(x0, y, z0), ShardZones.wobble(x0 + 1, y, z0), ShardZones.wobble(x0, y, z0 + 1), ShardZones.wobble(x0 + 1, y, z0 + 1));
+	}
+
+	/** The top block of the floor in a column. */
+	static int floorY(CavernZones.Zone zone, CavernZones.Zone field, int x, int z) {
+		return floorY(zone, field, skeletons(zone, field), x, z);
+	}
+
+	private static int floorY(CavernZones.Zone zone, CavernZones.Zone field, List<Skeleton> skeletons, int x, int z) {
+		double height = bed(zone, field, x + 0.5, z + 0.5);
+		double silt = 0.0;
+		for (Skeleton skeleton : skeletons) {
+			if (skeleton.length < 24.0) {
+				continue;
+			}
+			// How far from its line, for its width.
+			double dx = x + 0.5 - skeleton.x;
+			double dz = z + 0.5 - skeleton.z;
+			double along = Math.clamp(dx * Math.cos(skeleton.angle) + dz * Math.sin(skeleton.angle), -skeleton.length * 0.4, skeleton.length * 0.4);
+			double off = Math.hypot(dx - Math.cos(skeleton.angle) * along, dz - Math.sin(skeleton.angle) * along) / (width(skeleton.length) * 1.7);
+			if (off < 1.0) {
+				silt = Math.max(silt, SILT * smooth(1.0 - off));
+			}
+		}
+		if (field != null && silt > 0.0) {
+			silt *= smooth(Math.clamp((ScaleFieldsFeature.across(field, x, z) - ScaleFieldsFeature.across(zone, x, z)) / 0.3, 0.0, 1.0));
+		}
+		return (int) Math.round(height + silt);
 	}
 
 	private static CavernZones.Zone host(CavernZones.Zone zone) {
@@ -82,12 +156,13 @@ public record SkeletonCavernFeature() implements Feature {
 		BlockState air = Blocks.AIR.defaultBlockState();
 		for (CavernZones.Zone zone : zones) {
 			CavernZones.Zone field = host(zone);
-			int floor = ScaleFieldsFeature.floorY(zone);
+			List<Skeleton> skeletons = skeletons(zone, field);
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
 					if (field != null && !owns(zone, field, x, z)) {
 						continue;
 					}
+					int floor = floorY(zone, field, skeletons, x, z);
 					boolean any = false;
 					int top = Integer.MIN_VALUE;
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= Math.max(zone.maxY(), field == null ? 0 : field.maxY()); y++) {
@@ -135,14 +210,15 @@ public record SkeletonCavernFeature() implements Feature {
 
 	/** Lays the chunk's part of the skeletons. The scale field calls this too, for the one with its head in there. */
 	static void lay(WorldGenLevel level, CavernZones.Zone zone, CavernZones.Zone field, int minX, int minZ, int maxX, int maxZ) {
-		int floor = ScaleFieldsFeature.floorY(zone);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (Skeleton skeleton : skeletons(zone, field)) {
 			double reach = skeleton.reach();
 			if (skeleton.x() + reach < minX || skeleton.x() - reach > maxX + 1 || skeleton.z() + reach < minZ || skeleton.z() - reach > maxZ + 1) {
 				continue;
 			}
-			build(skeleton, floor, (x, y, z, state) -> {
+			// Some of the smaller ones have half sunk into it.
+			double sunk = skeleton.length < 30.0 && CavernZones.unit(skeleton.hash, 9) < 0.4 ? width(skeleton.length) * 0.55 : 0.0;
+			build(skeleton, (x, z) -> bed(zone, field, x, z) + 1.0 - sunk, (x, y, z, state) -> {
 				if (x < minX || x > maxX || z < minZ || z > maxZ) {
 					return;
 				}
@@ -243,7 +319,7 @@ public record SkeletonCavernFeature() implements Feature {
 	 * slight bend; ribs in pairs down to the floor; two pairs of limbs folded beside it; and a long skull with eye sockets
 	 * and an open jaw. Thicker bones the bigger it is.
 	 */
-	private static void build(Skeleton skeleton, int floor, Setter out) {
+	private static void build(Skeleton skeleton, Ground ground, Setter out) {
 		double length = skeleton.length;
 		double dirX = Math.cos(skeleton.angle);
 		double dirZ = Math.sin(skeleton.angle);
@@ -253,7 +329,6 @@ public record SkeletonCavernFeature() implements Feature {
 		double bend = (CavernZones.unit(skeleton.hash, 1) - 0.5) * length * 0.16;
 		double skull = Math.max(3.5, length * 0.17);
 		double body = length - skull;
-		double ground = floor + 1.0;
 		// Points along the spine: t from the tail (0) to the neck (1).
 		int steps = (int) Math.ceil(body);
 		double[] last = null;
@@ -274,20 +349,23 @@ public record SkeletonCavernFeature() implements Feature {
 			if (t * body >= nextRib && t < 0.78) {
 				nextRib += ribGap;
 				double full = Math.sin(Math.PI * Math.clamp((t - 0.28) / 0.56, 0.0, 1.0));
-				ribs(at, dirX, dirZ, ribWidth * (0.45 + 0.55 * full), ground, Math.max(0.5, thick * 0.62), skeleton.hash + i, out);
+				ribs(at, dirX, dirZ, ribWidth * (0.45 + 0.55 * full), ground.at(at[0], at[2]), Math.max(0.5, thick * 0.62), skeleton.hash + i, out);
 			}
 		}
 		limbs(skeleton, 0.74, body, bend, back, ground, dirX, dirZ, ribWidth, thick, out);
 		limbs(skeleton, 0.33, body, bend, back, ground, dirX, dirZ, ribWidth, thick, out);
-		skull(spine(skeleton, 1.0, body, bend, back, ground, dirX, dirZ), dirX, dirZ, skull, ground, out);
+		double[] neck = spine(skeleton, 1.0, body, bend, back, ground, dirX, dirZ);
+		skull(neck, dirX, dirZ, skull, ground.at(neck[0] + dirX * skull * 0.5, neck[2] + dirZ * skull * 0.5), out);
 	}
 
-	private static double[] spine(Skeleton skeleton, double t, double body, double bend, double back, double ground, double dirX, double dirZ) {
+	private static double[] spine(Skeleton skeleton, double t, double body, double bend, double back, Ground ground, double dirX, double dirZ) {
 		double along = -skeleton.length * 0.5 + t * body;
 		double side = Math.sin(t * Math.PI * 1.6) * bend;
 		// Tail on the ground, highest over the ribs, then down to the head.
 		double rise = t < 0.12 ? 0.0 : t < 0.55 ? smooth((t - 0.12) / 0.43) : 1.0 - 0.62 * smooth((t - 0.55) / 0.45);
-		return new double[]{skeleton.x + dirX * along - dirZ * side, ground + 0.4 + rise * back, skeleton.z + dirZ * along + dirX * side};
+		double x = skeleton.x + dirX * along - dirZ * side;
+		double z = skeleton.z + dirZ * along + dirX * side;
+		return new double[]{x, ground.at(x, z) + 0.4 + rise * back, z};
 	}
 
 	private static void ribs(double[] top, double dirX, double dirZ, double width, double ground, double thick, long hash, Setter out) {
@@ -307,9 +385,10 @@ public record SkeletonCavernFeature() implements Feature {
 		}
 	}
 
-	private static void limbs(Skeleton skeleton, double t, double body, double bend, double back, double ground, double dirX, double dirZ,
+	private static void limbs(Skeleton skeleton, double t, double body, double bend, double back, Ground bed, double dirX, double dirZ,
 		double width, double thick, Setter out) {
-		double[] hip = spine(skeleton, t, body, bend, back, ground, dirX, dirZ);
+		double[] hip = spine(skeleton, t, body, bend, back, bed, dirX, dirZ);
+		double ground = bed.at(hip[0], hip[2]);
 		double reach = skeleton.length * 0.13;
 		double bone = Math.max(0.5, thick * 0.8);
 		for (int side = -1; side <= 1; side += 2) {

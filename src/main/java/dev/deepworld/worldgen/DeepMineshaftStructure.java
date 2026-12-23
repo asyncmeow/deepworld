@@ -17,6 +17,13 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+
 import java.util.Optional;
 
 /**
@@ -28,9 +35,9 @@ public final class DeepMineshaftStructure extends Structure {
 	private static final int TOP = -130;
 	private static final int BOTTOM = -1250;
 	/** Farthest a mine reaches from its start (a structure can't reach past 8 chunks). */
-	private static final int REACH = 90;
-	private static final int PARTS = 44;
-	private static final int FEWEST = 10;
+	private static final int REACH = 115;
+	private static final int PARTS = 92;
+	private static final int FEWEST = 20;
 	/** Blocks kept from a hole's chunk: its own caves and passages are there, and it has its own mines. */
 	private static final int HOLE_ROOM = 110;
 
@@ -48,7 +55,7 @@ public final class DeepMineshaftStructure extends Structure {
 		long seed = Hashing.hash(context.seed() ^ 0x317E5L, chunk.x(), 0, chunk.z());
 		int y = BOTTOM + (int) (CavernZones.unit(seed, 1) * (TOP - BOTTOM));
 		BlockPos start = new BlockPos(chunk.getMiddleBlockX(), y, chunk.getMiddleBlockZ());
-		BoundingBox bounds = new BoundingBox(start.getX() - REACH, Math.max(y - 40, BOTTOM - 40), start.getZ() - REACH, start.getX() + REACH, y + 8, start.getZ() + REACH);
+		BoundingBox bounds = new BoundingBox(start.getX() - REACH, Math.max(y - 72, BOTTOM - 72), start.getZ() - REACH, start.getX() + REACH, y + 8, start.getZ() + REACH);
 		if (!HoleRegistry.nearWithin(start.getX(), start.getZ(), start.getX(), start.getZ(), HOLE_ROOM + REACH).isEmpty()) {
 			return Optional.empty();
 		}
@@ -59,6 +66,31 @@ public final class DeepMineshaftStructure extends Structure {
 			return Optional.empty();
 		}
 		return Optional.of(new GenerationStub(start, builder -> builder.addPiece(new Piece(parts))));
+	}
+
+	/** The first room (or if it has none, the start) of the nearest of these mines, on its floor, or null if there's none near. */
+	public static BlockPos nearest(ServerLevel shadow, BlockPos from) {
+		var registry = shadow.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		var holder = registry.get(ResourceKey.create(Registries.STRUCTURE, dev.deepworld.DeepWorld.id("deep_mineshaft"))).orElse(null);
+		if (holder == null) {
+			return null;
+		}
+		var found = shadow.getChunkSource().getGenerator().findNearestMapStructure(shadow, HolderSet.direct(holder), from, 12, false);
+		if (found == null) {
+			return null;
+		}
+		ChunkPos at = ChunkPos.containing(found.getFirst());
+		StructureStart start = shadow.getChunk(at.x(), at.z(), ChunkStatus.STRUCTURE_STARTS).getStartForStructure(holder.value());
+		if (start == null) {
+			return null;
+		}
+		for (StructurePiece piece : start.getPieces()) {
+			if (piece instanceof Piece mine && !mine.parts.isEmpty()) {
+				DeepMine.Part first = mine.parts.stream().filter(part -> part.kind() == DeepMine.ROOM).findFirst().orElse(mine.parts.getFirst());
+				return new BlockPos(first.x(), first.y(), first.z());
+			}
+		}
+		return null;
 	}
 
 	@Override

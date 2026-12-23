@@ -311,12 +311,20 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 			}
 		}
 		BoundingBox dungeon = HoleDungeon.kept(shadow);
+		// The lift and its mines too. What's in them is put back afterwards, as what grows in the cave can reach into them.
+		List<BoundingBox> lift = LiftShaft.kept(shadow.getServer().overworld(), new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]).inflatedBy(12));
+		java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
+		for (BoundingBox part : lift) {
+			for (BlockPos at : BlockPos.betweenClosed(part.minX(), part.minY(), part.minZ(), part.maxX(), part.maxY(), part.maxZ())) {
+				before.put(at.immutable(), shadow.getBlockState(at));
+			}
+		}
 		for (int x = box[0]; x <= box[3]; x++) {
 			for (int z = box[2]; z <= box[5]; z++) {
 				for (int y = box[1]; y <= box[4]; y++) {
 					double distance = nearest[((x - box[0]) * sizeZ + (z - box[2])) * sizeY + (y - box[1])];
 					pos.set(x, y, z);
-					if (dungeon != null && dungeon.isInside(pos)) {
+					if (dungeon != null && dungeon.isInside(pos) || before.containsKey(pos)) {
 						continue;
 					}
 					if (distance < 1.0) {
@@ -333,6 +341,11 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 			}
 		}
 		this.decorate(shadow, open, random, quiet);
+		before.forEach((at, state) -> {
+			if (shadow.getBlockState(at) != state) {
+				shadow.setBlock(at, state, quiet);
+			}
+		});
 	}
 
 	/** Whether the block above is a ceiling (sturdy underside). */
