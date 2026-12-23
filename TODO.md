@@ -928,3 +928,7 @@ The last three of item 20's biomes.
   - `DeepMine` (the lift's two and the random ones): 7 in 10 rooms have a lantern, but galleries get single ones at random, about one every 37 blocks, and stairs none. They read as dark.
   Plan: light whole stretches, not scattered lanterns. About a third of galleries and stairs are lit all along (a lantern every 12 blocks, which also keeps mobs from spawning there), more of them close to a
   lift station, fewer further in; the rest go fully dark. Rooms on a lit stretch are always lit. Never the caved-in galleries or the spider dens.
+- [ ] **Last Village: gaps in the terrace railings at corners** (owner's screenshot, -151, -1993, 47). Confirmed in the save: the edge curves, and wherever it steps sideways the two fences only touch diagonally,
+  so they don't join and leave a gap. `TownBuilder.terraces` only puts a fence where one of the four straight neighbours drops away. It happens all along both terraces, not just here.
+  Plan: count the four diagonal neighbours too, which adds the inside corner block at each step, so the railing is one joined line. Still open at the steps and bridges.
+  Check: in a new world, no two terrace fences touch only diagonally, except beside steps and bridges, and nothing walkable (doors, paths) gets blocked (`village_check.py town`).
