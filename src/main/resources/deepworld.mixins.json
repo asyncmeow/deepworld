@@ -28,6 +28,7 @@
 		"ResourcePackResponseMixin",
 		"ServerGamePacketListenerImplMixin",
 		"ServerLevelRandomTickMixin",
+		"ServerStopMixin",
 		"RuinedPortalStructureMixin",
 		"StructureHeightMixin",
 		"TeleportRandomlyConsumeEffectMixin",

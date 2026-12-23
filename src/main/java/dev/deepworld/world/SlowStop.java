@@ -4,8 +4,8 @@ import dev.deepworld.DeepWorld;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * Logs what the server thread is doing when stopping takes long. It happened once in testing (5 minutes at "Saving
- * worlds", one core busy) and couldn't be repeated, and a Java debugger can't attach to a server by then.
+ * Logs what the server thread is doing when stopping takes long. The one cause found so far (stuck at "Saving worlds" with
+ * one core busy, because the game's count of running tasks had slipped to -1) is handled in {@code ServerStopMixin}.
  */
 public final class SlowStop {
 	private static final long FIRST_MS = 30_000L;
