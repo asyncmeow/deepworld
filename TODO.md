@@ -760,4 +760,12 @@ The last three of item 20's biomes.
   bulb), or something at the upper mine's station, which is just above it.
 - Fine: column look without a restart, wind near columns, the drift on letting go, no bobbing at the top, seeing the way on from below the gap,
   a column in the gap joining the halves (first time tried), nothing foreign in the shaft.
+- [ ] **Golem store: make it a more complete storage room.** Waking and sorting work together (owner tried it). Now single chests stand round an open
+  room and the golems wander all over it. Wanted (owner's screenshot, a corner they built): double chests turned side-on, so a short end faces the
+  room with an item frame on it as a label, stacked at least two high, in a few sets; and a walkway behind the chests for the golems to work in.
+  Plan: banks of side-on double chests as a wall between the room and a golem aisle, frames on the room side (some empty, some still showing
+  what was kept there), the copper chest set in the same wall so it's filled from the room and emptied from the aisle, the statues in the aisle,
+  and a gate or door into it. Probably needs more than the present 11x11 room.
+  Check first in 26.4: how high up a stack golems reach, whether they can use a chest from the aisle side only, and that they stay in the aisle (they
+  must find no way round to the room side, and their 32 block search mustn't pull them to chests elsewhere, such as the smelter's).
 - Not answered yet: getting off at the other stations and mid-air, and everything after the lift on the checklist.
