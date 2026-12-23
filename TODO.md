@@ -359,6 +359,18 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   `BlockBoundAttachment`s (and drop old ones on a re-copy). Check in a client without restarting. Until then, restarting the server shows them.
   Also consider a stand-in that stands out among deepslate, and a view range longer than about 64 blocks for the lift.
 
+- [ ] **Hook: a quick click pulls you all the way; a hold lets go when you release.** (Holding "feels better" than before.) Plan: if the button
+  comes up within about a quarter of a second, the pull carries on by itself to the end; held longer, releasing lets go as now. To settle
+  while building: how a clicked pull ends (ledges: set on top; walls and ceilings: hang for a moment or drop), and how to cancel one
+  (sneak, or a new click, which already starts a new pull). Gliding behaves as now with either. Test both in a client.
+- [ ] **Mines: no chests standing in hallways** (owner's screenshot: 676, -435, -12, the lift's lower mine, standing out in an opening).
+  `DeepMine` puts gallery chests "against the wall between two supports", but doesn't check there's still a wall there where another
+  part joins on. Put chests in rooms only (stores, workshops, the new storage and smelter rooms), against a real wall and beside other stock.
+- [ ] **Bats: now too few, the owner has seen none.** The round before cut two things at once: the limit (8 to 3) and the tries (1 in 8 to 1 in 32).
+  Keep the limit at 3 so they can't swarm, and raise the tries again (about 1 in 10 to start). Measure with a real player for several minutes.
+- Fine as they are: the fling when gliding on the hook, finding the lift from the hole, its ride speed, the mines being worth exploring.
+- Column look: teal cores appear after a restart, as expected, so the copying bug above is confirmed.
+
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
 - [x] Hook: speed is good, but it feels weird not to have to hold right-click to stay latched on.
