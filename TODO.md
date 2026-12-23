@@ -862,3 +862,17 @@ The last three of item 20's biomes.
 - [x] **Found in the owner's log: two villagers "suffocated in a wall"** when the Last Village was built (a toolsmith and a fletcher, about -630, -1980, -308). The Last Village makes
   the rock round itself solid, and filled in a cave village that reached into it, trees, houses, villagers and all. Same on that seed again.
   - **Done, checked on the owner's seed:** it leaves a cave village or city alone unless it's right by its own caves (`LastVillage.ownTop`); the birch grove there is open again and nobody suffocated.
+
+## Owner's notes, review of 23 Dec, fifth round (notes only until the owner says they're done)
+
+- [ ] **Lift, missing column: no sparks or flashing; instead the lift shouldn't let you go down where you can't come back up** (owner: "the sparks/flashing on the lift probably
+  aren't needed, i was thinking just have it keep you from descending into an area you can't re-ascend from").
+  Now: sneaking carries you out of the bottom of a column (`Updraft.ride`: the easing at the lowest block is skipped when `down`), so at the upper mine (Y -208) you drop into the gap.
+  Plan: take out `sputter`, `SPUTTERING`, `FLICKER` and the crackle; keep the dark ring and the snapped chain. At the lowest joined block, hold riders there even while sneaking if there's
+  a long drop below; carry them on once the gap is mended. Still let them down onto a floor close under it (the lift's bottom).
+  Open: only in the lift, or for every column that ends over a long drop (Claude suggests every one).
+- [ ] **The ladder past the gap can't be got onto** (owner). From the code, not tried: rungs run from Y -209 to -231, on the wall across from the upper mine's doorway.
+  - From below: the wind holds riders at about Y -230.4 and sets their speed every tick up to Y -230.1, ladder or not, so climbing is cancelled just where the ladder starts.
+  - From above: the top rung is below the station's floor and across the shaft from the doorway, so you have to drop out of the wind and catch it in the fall.
+  Plan: the wind lets go of anyone on a ladder (`onClimbable`) who isn't holding jump or sneak to ride; and bring the ladder up to the station's floor, somewhere it can be stepped onto from the
+  doorway. If the lift holds people at the gap, the ladder is the way down past it, so it has to work both ways. Test both in a client.
