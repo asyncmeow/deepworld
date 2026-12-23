@@ -332,6 +332,7 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - **Done, checked in a client:** speed eases in and out (`RIDE_START`, `RIDE_EASE`; about 3 blocks of drift from full speed), falling in
     slows you to a hover, movement keys steer at walking speed, and leaving keeps the speed you had. Ends of a column still stop exactly.
     The first version shot past the top and bobbed there; it now slows down over the last few blocks. Leaving mid-air and at stations keeps the speed.
+    (Wrong for the top station: see the fourth round below.)
 - [x] **Lift signs: drop the jump/sneak hint**, players can find it out themselves. (Whether the sign itself stays, saying just "Lift", is open.)
   - **Done:** the sign stays and just says LIFT.
 - [x] **Snow blocks in the middle of the lift shaft.** Confirmed in the owner's world (hole 36, -6; shaft at 632, -40): the snow cave was
@@ -746,3 +747,17 @@ The last three of item 20's biomes.
 - **Hole zone size varies per hole** (owner asked, 18 Dec, needs a fresh world): 60-116 across, 80-128 long, 36-68 high (`MirrorZones.forHole`); `hole info` shows the size. Four test holes: 78x126x62, 70x80x40, 98x84x64, 60x122x64. They were 1-90% open (one nearly solid: the cave noise happened to be closed there), so every zone now also gets a **hall** in its middle (`MirrorDensityFunction.HALL`, out to 0.38 of the zone, roughened by the cave noise): now 11-90% open, all still mirrored (100.0% rounded; ores match except 2-10 per zone where the rock isn't mirrored). Screenshots of the four in `profiles/look-mirror-sizes/`. Seen: ore and blobs in the zone's outer part (where the terrain fades back to normal) aren't mirrored, as intended.
 - Client run with the screenshot agent (18 Dec, `profiles/look-agent/`): works, 28 shots, no crashes. The mirror reads clearly in-game with night vision (passage end, scattered zone); without it it's very dark, only the calcite shows faintly. The root cave looks right (roots, mangrove columns, patchy mud floor). Both village passages are natural caves now. The `51-mirror-middle-*` shots are useless: the zone's middle point is inside rock, so the spectator sees through to unloaded chunks.
 
+## Owner's notes, review of 22 Dec, fourth round (reviewing: DON'T fix until the owner says go)
+
+- [ ] **Lift, top station: riding up stops "one block short" of getting off.** The owner put another column block on top to get out, which works but feels
+  wrong. Very likely from this round's easing at column ends (`Updraft.arrive`): it closes in on the floor's height (feet Y -99) from below and
+  never quite gets there, so they hover a hair under it, and with no ground under them they can't step up over the floor's edge. Our own client test
+  shows it and was misread: holding jump and forward at Y -99.0, the player stopped dead at z 55.3, right against the edge of the doorway.
+  Before the easing, overshooting hid it. Fix: carry riders clearly above the last block (about half a block?) and hold them there without
+  bobbing. Test by walking out of the top station with jump held, let go, and with forward held all the way up. Also a free-standing column's top.
+- [ ] **Going down, the missing column isn't noticeable:** the owner fell right through the gap and only noticed it going up. Going up it's clear now.
+  Ideas, none agreed: a snapped chain and bits of a broken column at the gap, the dark ring made to stand out from above (sparks, a flickering
+  bulb), or something at the upper mine's station, which is just above it.
+- Fine: column look without a restart, wind near columns, the drift on letting go, no bobbing at the top, seeing the way on from below the gap,
+  a column in the gap joining the halves (first time tried), nothing foreign in the shaft.
+- Not answered yet: getting off at the other stations and mid-air, and everything after the lift on the checklist.
