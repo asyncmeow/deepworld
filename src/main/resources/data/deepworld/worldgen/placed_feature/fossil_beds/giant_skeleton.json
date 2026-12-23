@@ -21,6 +21,9 @@
       }
     },
     {
+      "type": "deepworld:clear_of_caverns"
+    },
+    {
       "type": "deepworld:away_from_lakes"
     },
     {

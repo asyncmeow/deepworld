@@ -748,6 +748,7 @@ CUSTOM_PLACED = {
             {"type": "minecraft:in_square"},
             {"type": "minecraft:height_range", "height": {"type": "minecraft:uniform",
                 "min_inclusive": {"absolute": -1100}, "max_inclusive": {"absolute": -100}}},
+            {"type": "deepworld:clear_of_caverns"},
             {"type": "deepworld:away_from_lakes"},
             {"type": "minecraft:biome"},
         ],
