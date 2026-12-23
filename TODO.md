@@ -820,4 +820,13 @@ The last three of item 20's biomes.
   glass strata there is glass over solid sea lanterns, and the villages' light passes (`TownBuilder.lights`, `GalleryVillage.lights`) hang lanterns on
   chains at set spots without looking at the ceiling. (Not checked which of the two villages this one is.) Fix in both: leave a lantern out when
   the ceiling round it already has sea lanterns or other bright blocks. Keep the glow berries, and check nothing goes dark (mobs) where the glow ends.
+- [ ] **Villagers in the deep shouldn't follow the day/night cycle**, as they can't see the sun (owner; taken to mean the villagers of the cave
+  villages and the Last Village).
+  Now they do: nothing in the mod changes it. In 26.4 the schedule is a timeline on the overworld's clock (`timeline/villager_schedule.json`) setting
+  the environment attributes `gameplay/villager_activity` and `gameplay/baby_villager_activity`, which `Brain.updateActivityFromSchedule` reads.
+  Suggested, not agreed: shifts. Each deep villager keeps the vanilla day's activities but on its own clock, moved by an offset from its UUID (say
+  one of three shifts), so some are always working, some about and some asleep. A biome attribute could switch the cycle off with JSON alone, but then
+  everyone would do one thing for ever and never sleep or restock. Shifts need a small mixin, for villagers below the band only.
+  Check: they still work, restock, meet (the ones on shift together), sleep and breed; children play; one brought up to the surface goes back to the sun;
+  shared beds aren't fought over.
 - Not answered yet: hook, skeleton cavern, bats, `hole info`.
