@@ -254,7 +254,21 @@ final class GalleryVillage extends DugVillage {
 		return at.atY(this.gallery.floor(at.getX(), at.getZ()));
 	}
 
-	/** Lanterns on chains down the gallery, and glow berries from its ceiling. */
+	/** Whether the ceiling already lights the place a lantern would hang, and near enough to do its work (glass strata over sea lanterns). */
+	static boolean glows(WorldGenLevel level, BlockPos column, int floor, int lantern, int ceiling) {
+		if (ceiling - floor > 13 && ceiling - lantern > 6) {
+			return false;
+		}
+		int bright = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(column.atY(ceiling).offset(-2, 0, -2), column.atY(ceiling + 3).offset(2, 0, 2))) {
+			if (level.getBlockState(pos).getLightEmission() >= 14 && ++bright >= 4) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Lanterns on chains down the gallery (but where its ceiling glows), and glow berries from its ceiling. */
 	private void lights() {
 		for (int s = -CaveGallery.HALF; s <= CaveGallery.HALF; s += 6) {
 			// Over the farms only the edges are free.
@@ -263,7 +277,8 @@ final class GalleryVillage extends DugVillage {
 			int floor = this.gallery.floor(at.getX(), at.getZ());
 			int ceiling = this.gallery.ceiling(at.getX(), at.getZ());
 			int lantern = Math.min(ceiling - 2, floor + 5);
-			if (lantern < floor + 3) {
+			// Each column's own chunk hangs its lantern: from others the ceiling is too far off to look at.
+			if (lantern < floor + 3 || !this.chunkBB.isInside(at.atY(lantern)) || glows(this.level, at, floor, lantern, ceiling)) {
 				continue;
 			}
 			this.solid(at.atY(ceiling));

@@ -833,7 +833,7 @@ final class TownBuilder extends DugVillage {
 		int floor = this.shape.floor(column.getX(), column.getZ());
 		int ceiling = this.shape.ceiling(column.getX(), column.getZ());
 		int lantern = Math.min(ceiling - 2, floor + height);
-		if (lantern < floor + 3) {
+		if (lantern < floor + 3 || GalleryVillage.glows(this.level, column, floor, lantern, ceiling)) {
 			return;
 		}
 		for (int y = lantern - 1; y < ceiling; y++) {

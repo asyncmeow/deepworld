@@ -27,6 +27,7 @@ public final class DeepWorld implements ModInitializer {
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, id("deep_overworld"), DeepBiomeSource.CODEC);
 		Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, id("depth_weight"), DepthWeightFilter.CODEC);
 		Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, id("away_from_lakes"), dev.deepworld.worldgen.AwayFromLakesFilter.CODEC);
+		Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, id("clear_of_caverns"), dev.deepworld.worldgen.ClearOfCavernsFilter.CODEC);
 		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, id("caverns"), dev.deepworld.worldgen.CavernDensityFunction.CODEC);
 		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, id("hole_guard"), dev.deepworld.worldgen.HoleGuardDensityFunction.CODEC);
 		Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, id("mirror"), dev.deepworld.worldgen.MirrorDensityFunction.CODEC);

@@ -58,6 +58,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 	private static final int LOWER_MINE = 28;
 	private static final int[] STATIONS = {0, UPPER_MINE, STORE, LOWER_MINE, LAST};
 	private static final int MISSING = UPPER_MINE + 1;
+	/** The chain is gone this far over it. */
+	private static final int SNAPPED = 4;
 	/** A station's room: from the shaft's wall to this far from its middle, and to each side. */
 	private static final int ROOM_END = 9;
 	private static final int ROOM_HALF = 3;
@@ -385,7 +387,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 							// The seat each block stands on.
 							state = Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState();
 						} else {
-							state = Blocks.IRON_CHAIN.defaultBlockState();
+							// Snapped over the missing block, which leaves its seat bare.
+							state = y > level(MISSING) && y <= level(MISSING) + SNAPPED ? air : Blocks.IRON_CHAIN.defaultBlockState();
 						}
 						this.shadow.setBlock(pos, state, QUIET);
 					}
@@ -476,9 +479,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 					BlockPos barrel = this.at(side, ROOM_END, across, y);
 					if (clip.isInside(barrel)) {
 						this.shadow.setBlock(barrel, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, across == 1 ? side.getOpposite() : Direction.UP), QUIET);
-						if (across != 2) {
-							net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(this.shadow, RandomSource.create(this.seed + across), barrel, DeepMine.LOOT);
-						}
+						net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(this.shadow, RandomSource.create(this.seed + across), barrel,
+							across == 2 ? DeepMine.SUPPLIES : DeepMine.LOOT);
 					}
 				}
 				this.set(clip, this.at(side, 7, -ROOM_HALF, y), Blocks.CRAFTING_TABLE.defaultBlockState());

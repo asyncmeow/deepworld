@@ -4,6 +4,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.PoweredRailBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.PistonType;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -23,24 +34,39 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.List;
 
 /**
- * The two rooms off the lift's top station, long disused but in one piece, for players to take over. On one side a store
- * that copper golems sorted: a copper chest to put things in, rows of ordinary chests, and the golems, oxidised to statues
- * (scraping them with an axe wakes them). On the other a bulk smelter: a bank of furnaces and one of blast furnaces, each
- * with one chest for what's to be smelted, one for fuel and one it all ends up in. One bank has lost a hopper.
+ * The two rooms off the lift's top station, long disused but in one piece, for players to take over.
+ *
+ * <p>On one side a store that copper golems sorted. Banks of double chests stand end on to the room, two high, with frames on
+ * their ends to say what's in them; the copper chests things are put in are set in a glass wall at the far end. Behind it all
+ * runs the golems' aisle, wide enough for two to pass, where they stand oxidised to statues (scraping them with an axe wakes
+ * them). The way in is at the back of a niche by the door: a hidden door on two pistons, with its lever beside it.
+ *
+ * <p>On the other a bulk smelter: a bank of furnaces and one of blast furnaces. Over each a hopper minecart runs to and fro, under
+ * the chest for what's to be smelted and over a hopper for each furnace, so they all get the same; another does the same with
+ * fuel behind them. One lever a bank starts both. One bank has lost a rail.
  *
  * <p>Places are {@code along} the station's side from the shaft's middle, {@code across} it (positive is the store's side),
  * and {@code up} from the floor's top.
  */
 final class LiftWorkshops {
-	/** The rooms: from here to here along, and across to each side (inside the walls; the first wall is the station's). */
-	private static final int FROM = 1;
-	private static final int TO = 11;
+	/** Inside the walls: from here to here along, and across to each side (the first wall is the station's). */
 	private static final int NEAR = 5;
-	private static final int FAR = 15;
+	private static final int STORE_FROM = 0;
+	private static final int STORE_TO = 12;
+	private static final int STORE_FAR = 16;
+	private static final int SMELTER_FROM = 1;
+	private static final int SMELTER_TO = 11;
+	private static final int SMELTER_FAR = 16;
 	private static final int HIGH = 5;
+	/** The store's banks: the nearer block along of each one's double chests, and the glass wall past them. */
+	private static final int BANK_ONE = 2;
+	private static final int BANK_TWO = 9;
+	private static final int GLASS = 14;
+	/** The hidden door's place across. */
+	private static final int DOOR = 7;
 	/** Furnaces in a bank, and where along a bank's length ({@code across}) the first is. */
 	private static final int FURNACES = 5;
-	private static final int FIRST = 8;
+	private static final int FIRST = 9;
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
 	private final ServerLevel shadow;
@@ -57,13 +83,13 @@ final class LiftWorkshops {
 
 	/** All the space either could take up beside a shaft, whichever way it faces ({@code shaft} is the top station's floor). */
 	static BoundingBox around(BlockPos shaft) {
-		int reach = FAR + 1;
+		int reach = STORE_FAR + 1;
 		return new BoundingBox(shaft.getX() - reach, shaft.getY() - 2, shaft.getZ() - reach, shaft.getX() + reach, shaft.getY() + HIGH, shaft.getZ() + reach);
 	}
 
 	List<BoundingBox> boxes() {
-		return List.of(BoundingBox.fromCorners(this.at(FROM - 1, NEAR - 1, -2), this.at(TO + 1, FAR + 1, HIGH)),
-			BoundingBox.fromCorners(this.at(FROM - 1, -NEAR + 1, -2), this.at(TO + 1, -FAR - 1, HIGH)));
+		return List.of(BoundingBox.fromCorners(this.at(STORE_FROM - 1, NEAR - 1, -2), this.at(STORE_TO + 1, STORE_FAR + 1, HIGH)),
+			BoundingBox.fromCorners(this.at(SMELTER_FROM - 1, -NEAR + 1, -2), this.at(SMELTER_TO + 1, -SMELTER_FAR - 1, HIGH)));
 	}
 
 	private BlockPos at(int along, int across, int up) {
@@ -103,130 +129,217 @@ final class LiftWorkshops {
 	}
 
 	void build(BoundingBox clip) {
-		this.room(clip, 1);
-		this.room(clip, -1);
+		this.room(clip, 1, STORE_FROM, STORE_TO, STORE_FAR, 9, GLASS);
+		this.room(clip, -1, SMELTER_FROM, SMELTER_TO, SMELTER_FAR, 10, 15);
 		this.store(clip);
-		this.bank(clip, TO - 1, 1, Blocks.FURNACE, true);
-		this.bank(clip, FROM + 1, -1, Blocks.BLAST_FURNACE, false);
+		this.bank(clip, SMELTER_TO - 1, 1, Blocks.FURNACE, true);
+		this.bank(clip, SMELTER_FROM + 1, -1, Blocks.BLAST_FURNACE, false);
 	}
 
-	/** Walls, floor and roof, open to the station; posts and beams, lanterns and cobwebs. */
-	private void room(BoundingBox clip, int sign) {
-		for (int along = FROM - 1; along <= TO + 1; along++) {
-			for (int out = NEAR - 1; out <= FAR + 1; out++) {
+	private static BlockState hanging() {
+		return Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+	}
+
+	private BlockState bricks(BlockPos pos) {
+		double roll = this.roll(pos, 3);
+		return (roll < 0.7 ? Blocks.DEEPSLATE_BRICKS : roll < 0.88 ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.COBBLED_DEEPSLATE).defaultBlockState();
+	}
+
+	/** Walls, floor and roof, open to the station; two beams, a lantern under the first, and cobwebs. */
+	private void room(BoundingBox clip, int sign, int from, int to, int far, int... beams) {
+		for (int along = from - 1; along <= to + 1; along++) {
+			for (int out = NEAR - 1; out <= far + 1; out++) {
 				for (int up = -2; up <= HIGH; up++) {
 					BlockPos pos = this.at(along, out * sign, up);
-					boolean wall = along == FROM - 1 || along == TO + 1 || out == NEAR - 1 || out == FAR + 1;
+					boolean wall = along == from - 1 || along == to + 1 || out == NEAR - 1 || out == far + 1;
 					boolean door = out == NEAR - 1 && along >= 5 && along <= 7 && up >= 0 && up < 3;
-					if (up < 0 || up == HIGH || wall && !door) {
+					if (up == -1 && !wall) {
+						this.set(clip, pos, (this.roll(pos, 3) < 0.75 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_TILES).defaultBlockState());
+					} else if (up < 0 || up == HIGH || wall && !door) {
 						// The station's own wall is only as long as the station; past it this is the rest of it.
-						double roll = this.roll(pos, 3);
-						this.set(clip, pos, (up == -1 && !wall ? (roll < 0.75 ? Blocks.POLISHED_DEEPSLATE : Blocks.DEEPSLATE_TILES)
-							: roll < 0.7 ? Blocks.DEEPSLATE_BRICKS : roll < 0.88 ? Blocks.CRACKED_DEEPSLATE_BRICKS : Blocks.COBBLED_DEEPSLATE).defaultBlockState());
-						continue;
+						this.set(clip, pos, this.bricks(pos));
+					} else {
+						boolean edge = along == from || along == to || out == NEAR || out == far;
+						this.set(clip, pos, (up == HIGH - 1 && edge && this.roll(pos, 4) < 0.16 ? Blocks.COBWEB : Blocks.AIR).defaultBlockState());
 					}
-					boolean edge = along == FROM || along == TO || out == NEAR || out == FAR;
-					this.set(clip, pos, (up == HIGH - 1 && edge && this.roll(pos, 4) < 0.16 ? Blocks.COBWEB : Blocks.AIR).defaultBlockState());
 				}
 			}
 		}
-		for (int out : new int[]{7, 13}) {
-			for (int along = FROM; along <= TO; along++) {
+		for (int out : beams) {
+			for (int along = from; along <= to; along++) {
 				this.set(clip, this.at(along, out * sign, HIGH - 1), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, this.side.getAxis()));
 			}
-			this.set(clip, this.at(6, out * sign, HIGH - 2), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
 		}
+		this.set(clip, this.at(6, beams[0] * sign, HIGH - 2), hanging());
 	}
 
-	/** Two chests side by side, {@code out} and the next one on, facing across the room. */
-	private void chests(BoundingBox clip, int along, int out, Direction facing, ItemLike item, int count) {
-		Direction next = this.across(1);
-		ChestType first = facing.getClockWise() == next ? ChestType.LEFT : ChestType.RIGHT;
-		BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing);
-		this.fill(clip, this.at(along, out, 0), chest.setValue(ChestBlock.TYPE, first), item, count);
-		this.fill(clip, this.at(along, out + 1, 0), chest.setValue(ChestBlock.TYPE, first.getOpposite()), null, 0);
-	}
+	/** What each double chest was for and how much is left, from the glass wall towards the door: bank one's lower and upper, then
+	 * bank two's. Golems try the nearest ten and use the first that's empty or has some of the same, so what a mine
+	 * turns out most of is by the copper chests in both banks, with the first empty ones after it. */
+	private static final Item[][] STOCK = {
+		{Items.COBBLED_DEEPSLATE, Items.RAW_IRON, Items.COBBLED_DEEPSLATE, Items.RAW_IRON},
+		{Items.TUFF, Items.COAL, Items.TUFF, Items.COAL},
+		{Items.RAW_COPPER, Items.REDSTONE, Items.RAW_GOLD, Items.RAIL},
+		{null, Items.LAPIS_LAZULI, Items.GRAVEL, null},
+		{Items.DARK_OAK_PLANKS, Items.TORCH, Items.DARK_OAK_LOG, Items.STICK},
+		{Items.CALCITE, null, Items.POINTED_DRIPSTONE, Items.DIRT},
+		{Items.STRING, Items.BREAD, null, null},
+		{Items.COPPER_INGOT, null, null, null},
+		{null, Items.BUCKET, null, null}};
+	private static final int[][] LEFT = {{74, 19, 38, 7}, {52, 14, 21, 5}, {37, 11, 6, 23}, {0, 5, 31, 0}, {41, 17, 12, 9}, {26, 0, 8, 33}, {7, 3, 0, 0}, {9, 0, 0, 0}, {0, 1, 0, 0}};
 
 	private void store(BoundingBox clip) {
-		Direction back = this.side.getOpposite();
-		// What each was for, with a little left in it: the golems put things where there's already some. Few enough that they
-		// look in every one before they give up (they remember ten).
-		ItemLike[] left = {Items.COBBLED_DEEPSLATE, Items.RAIL, Items.RAW_IRON, Items.DARK_OAK_PLANKS};
-		int[] leftCount = {74, 23, 19, 41};
-		ItemLike[] right = {Items.TUFF, Items.COAL, Items.RAW_COPPER, null};
-		int[] rightCount = {52, 14, 37, 0};
-		for (int i = 0; i < 4; i++) {
-			int out = 7 + i * 2 + i / 2;
-			this.chests(clip, FROM, out, this.side, left[i], leftCount[i]);
-			if (i < 3) {
-				this.chests(clip, TO, out, back, right[i], rightCount[i]);
-			}
-		}
-		// The last pair on one side is gone: rubble from the roof where it stood.
-		for (int out = 13; out <= FAR; out++) {
-			for (int along = TO - 1; along <= TO; along++) {
-				BlockPos pos = this.at(along, out, 0);
-				if (this.roll(pos, 5) < 0.75) {
-					this.set(clip, pos, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+		for (int i = 0; i < STOCK.length; i++) {
+			int out = GLASS - 1 - i;
+			for (int up = 0; up < 2; up++) {
+				this.chest(clip, BANK_ONE, out, up, STOCK[i][up], LEFT[i][up]);
+				if (out > DOOR) {
+					this.chest(clip, BANK_TWO, out, up, STOCK[i][2 + up], LEFT[i][2 + up]);
 				}
 			}
 		}
-		this.set(clip, this.at(TO, FAR, 1), Blocks.COBBLED_DEEPSLATE_SLAB.defaultBlockState());
-		// Where it all came in, and those who sorted it.
-		this.fill(clip, this.at(6, FAR, 0), Blocks.COPPER_CHEST.weathering().oxidized().defaultBlockState().setValue(ChestBlock.FACING, this.across(-1)), null, 0);
+		for (int up = 0; up < HIGH - 1; up++) {
+			for (int along = BANK_ONE; along <= BANK_TWO + 1; along++) {
+				BlockPos pos = this.at(along, GLASS, up);
+				boolean glass = along > BANK_ONE + 1 && along < BANK_TWO;
+				if (up == 0 && (along == 5 || along == 7)) {
+					// Where it all came in.
+					this.fill(clip, pos, Blocks.COPPER_CHEST.weathering().oxidized().defaultBlockState().setValue(ChestBlock.FACING, this.across(-1)), null, 0);
+				} else {
+					this.set(clip, pos, glass ? Blocks.GLASS.defaultBlockState() : this.bricks(pos));
+				}
+			}
+		}
+		this.door(clip);
+		// Those who sorted it.
 		BlockState golem = Blocks.COPPER_GOLEM_STATUE.weathering().oxidized().defaultBlockState();
-		this.set(clip, this.at(4, 12, 0), golem.setValue(CopperGolemStatueBlock.FACING, back).setValue(CopperGolemStatueBlock.POSE, CopperGolemStatueBlock.Pose.STANDING));
-		this.set(clip, this.at(8, 9, 0), golem.setValue(CopperGolemStatueBlock.FACING, this.across(1)).setValue(CopperGolemStatueBlock.POSE, CopperGolemStatueBlock.Pose.SITTING));
-		// Tools of the trade by the door: an axe that has scraped off more than one coat of green.
-		BlockPos barrel = this.at(TO, NEAR, 0);
+		this.set(clip, this.at(4, 16, 0), golem.setValue(CopperGolemStatueBlock.FACING, this.across(-1)).setValue(CopperGolemStatueBlock.POSE, CopperGolemStatueBlock.Pose.STANDING));
+		this.set(clip, this.at(9, 15, 0), golem.setValue(CopperGolemStatueBlock.FACING, this.side.getOpposite()).setValue(CopperGolemStatueBlock.POSE, CopperGolemStatueBlock.Pose.SITTING));
+		for (int[] lantern : new int[][]{{0, 7}, {0, 15}, {12, 15}, {12, 9}}) {
+			this.set(clip, this.at(lantern[0], lantern[1], HIGH - 1), hanging());
+		}
+		// Tools of the trade by the door: an axe that has scraped off more than one coat of green, and a rail for next door.
+		BlockPos barrel = this.at(BANK_TWO - 1, 6, 0);
 		if (clip.isInside(barrel)) {
 			this.shadow.setBlock(barrel, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), QUIET);
 			if (this.shadow.getBlockEntity(barrel) instanceof Container container) {
 				ItemStack axe = new ItemStack(Items.IRON_AXE);
 				axe.setDamageValue(180);
 				container.setItem(4, axe);
-				container.setItem(12, new ItemStack(Items.HOPPER));
+				container.setItem(12, new ItemStack(Items.POWERED_RAIL));
 				container.setItem(15, new ItemStack(Items.HONEYCOMB, 5));
 			}
 		}
 	}
 
+	/** A double chest end on to the room, {@code along} and the next one on, with a frame on its end. */
+	private void chest(BoundingBox clip, int along, int out, int up, Item item, int count) {
+		Direction facing = this.across(-1);
+		ChestType first = facing.getClockWise() == this.side ? ChestType.LEFT : ChestType.RIGHT;
+		BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing);
+		this.fill(clip, this.at(along, out, up), chest.setValue(ChestBlock.TYPE, first), item, count);
+		this.fill(clip, this.at(along + 1, out, up), chest.setValue(ChestBlock.TYPE, first.getOpposite()), null, 0);
+		BlockPos frame = this.at(along == BANK_ONE ? along + 2 : along - 1, out, up);
+		// A few have come down over the years.
+		if (clip.isInside(frame) && this.roll(frame, 6) > (item == null ? 0.35 : 0.1)) {
+			ItemFrame entity = new ItemFrame(this.shadow, frame, along == BANK_ONE ? this.side : this.side.getOpposite());
+			if (item != null) {
+				entity.setItem(new ItemStack(item), false);
+			}
+			this.shadow.addFreshEntity(entity);
+		}
+	}
+
+	/** The way into the aisle, shut: two blocks at the back of a niche, on sticky pistons in the wall beside it, and the lever. */
+	private void door(BoundingBox clip) {
+		int back = BANK_TWO + 1;
+		for (int out = NEAR; out <= DOOR; out++) {
+			for (int along = BANK_TWO; along <= STORE_TO; along++) {
+				for (int up = 0; up < HIGH; up++) {
+					// The niche, the door's own place, and behind it the aisle, which ends here.
+					boolean open = out == DOOR && (up < 2 || along > back);
+					if (!open) {
+						this.set(clip, this.at(along, out, up), this.bricks(this.at(along, out, up)));
+					}
+				}
+			}
+		}
+		Direction push = this.across(1);
+		for (int up = 0; up < 2; up++) {
+			this.set(clip, this.at(back, NEAR, up), Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, push).setValue(PistonBaseBlock.EXTENDED, true));
+			this.set(clip, this.at(back, NEAR + 1, up), Blocks.PISTON_HEAD.defaultBlockState().setValue(PistonHeadBlock.FACING, push).setValue(PistonHeadBlock.TYPE, PistonType.STICKY));
+			this.set(clip, this.at(back, DOOR, up), Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState());
+		}
+		// On the block in front of the upper piston, which it powers through; the lower one goes by the upper's.
+		this.set(clip, this.at(BANK_TWO - 1, NEAR, 1), lever(this.side.getOpposite(), true));
+	}
+
+	private static BlockState lever(Direction out, boolean on) {
+		return Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, out).setValue(LeverBlock.POWERED, on);
+	}
+
 	/**
 	 * A bank of furnaces along a wall of the smelter, {@code along} from the shaft, the wall {@code wall} (1 or -1) further on.
-	 * From the door inwards: the chests for what's to be smelted (over the furnaces' line) and for fuel (over the line behind),
-	 * a line of hoppers from each, with another under every one of the first to drop it into the furnace below and one behind
-	 * each furnace to push fuel in; and a line in the floor under them that carries what's done to the chest at the far end.
+	 * A track runs over the furnaces' own hoppers, and a lower one behind over the hoppers that push fuel in. At the end by
+	 * the door each passes under its chest, which the cart empties as it stands there. Every rail is a powered one: a lever at the far
+	 * end powers both tracks through the block between them, and the carts are kicked back by the block at either end.
+	 * A line of hoppers in the floor carries what's done to the chest at the far end.
 	 */
 	private void bank(BoundingBox clip, int along, int wall, Block furnace, boolean whole) {
 		int behind = along + wall;
 		Direction on = this.across(-1);
 		Direction towards = wall > 0 ? this.side.getOpposite() : this.side;
 		BlockState hopper = Blocks.HOPPER.defaultBlockState();
-		BlockState line = hopper.setValue(HopperBlock.FACING, on);
-		BlockState down = hopper.setValue(HopperBlock.FACING, Direction.DOWN);
-		BlockState bricks = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
-		BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, this.across(1));
+		BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, towards);
+		BlockState rail = Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, on.getAxis() == Direction.Axis.X ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH);
 		int last = FIRST + FURNACES - 1;
-		int start = -(FIRST - 1);
-		this.set(clip, this.at(along, start, 0), bricks);
-		this.set(clip, this.at(along, start, 1), bricks);
-		this.set(clip, this.at(along, start, 2), line);
-		this.fill(clip, this.at(along, start, 3), chest, null, 0);
-		this.set(clip, this.at(behind, start, 0), bricks);
-		this.set(clip, this.at(behind, start, 1), line);
-		this.fill(clip, this.at(behind, start, 2), chest, whole ? Items.COAL : null, 6);
-		for (int i = FIRST; i <= last; i++) {
-			this.set(clip, this.at(along, -i, -1), line);
-			this.set(clip, this.at(along, -i, 0), furnace.defaultBlockState().setValue(FurnaceBlock.FACING, towards));
-			this.set(clip, this.at(along, -i, 1), down);
-			// The other bank has lost one, so nothing gets past the second furnace.
-			if (whole || i != FIRST + 2) {
-				this.set(clip, this.at(along, -i, 2), i == last ? down : line);
+		int start = FIRST - 2;
+		int end = last + 2;
+		for (int up = 0; up < 3; up++) {
+			for (int out : new int[]{start - 1, start, start + 1, end, end + 1}) {
+				boolean buffer = out < start || out > end;
+				if (up < 2 || buffer) {
+					this.set(clip, this.at(along, -out, up), this.bricks(this.at(along, -out, up)));
+				}
+				if (up < 1 || up < 2 && buffer) {
+					this.set(clip, this.at(behind, -out, up), this.bricks(this.at(behind, -out, up)));
+				}
 			}
-			this.set(clip, this.at(behind, -i, 0), hopper.setValue(HopperBlock.FACING, towards));
-			this.set(clip, this.at(behind, -i, 1), i == last ? down : line);
 		}
-		this.fill(clip, this.at(along, -last - 1, -1), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, towards),
+		this.set(clip, this.at(along, -last - 1, 1), this.bricks(this.at(along, -last - 1, 1)));
+		this.set(clip, this.at(behind, -last - 1, 0), this.bricks(this.at(behind, -last - 1, 0)));
+		for (int i = FIRST; i <= last; i++) {
+			this.set(clip, this.at(along, -i, -1), hopper.setValue(HopperBlock.FACING, on));
+			this.set(clip, this.at(along, -i, 0), furnace.defaultBlockState().setValue(FurnaceBlock.FACING, towards));
+			this.set(clip, this.at(along, -i, 1), hopper.setValue(HopperBlock.FACING, Direction.DOWN));
+			this.set(clip, this.at(behind, -i, 0), hopper.setValue(HopperBlock.FACING, towards));
+		}
+		for (int out = start; out <= end; out++) {
+			// The other bank has lost one, so the lever's power doesn't reach the cart.
+			if (whole || out != FIRST + 2) {
+				this.set(clip, this.at(along, -out, 2), rail);
+			}
+			this.set(clip, this.at(behind, -out, 1), rail);
+		}
+		this.set(clip, this.at(along - wall, -end, 1), lever(towards, false));
+		// Double chests: over one rail the cart is gone again before it has one for each furnace there and one back.
+		ChestType first = towards.getClockWise() == on ? ChestType.LEFT : ChestType.RIGHT;
+		for (int i = 0; i < 2; i++) {
+			BlockState half = chest.setValue(ChestBlock.TYPE, i == 0 ? first : first.getOpposite());
+			this.fill(clip, this.at(along, -start - i, 3), half, null, 0);
+			this.fill(clip, this.at(behind, -start - i, 2), half, whole && i == 0 ? Items.COAL : null, 6);
+		}
+		this.fill(clip, this.at(along, -last - 1, -1), chest,
 			whole ? Items.IRON_INGOT : null, 7);
+		this.cart(clip, this.at(along, -start, 2));
+		this.cart(clip, this.at(behind, -start, 1));
+	}
+
+	private void cart(BoundingBox clip, BlockPos pos) {
+		if (clip.isInside(pos)) {
+			MinecartHopper cart = new MinecartHopper(EntityTypes.HOPPER_MINECART, this.shadow);
+			cart.setInitialPos(pos.getX() + 0.5, pos.getY() + 0.0625, pos.getZ() + 0.5);
+			this.shadow.addFreshEntity(cart);
+		}
 	}
 }

@@ -1,6 +1,10 @@
 package dev.deepworld.content;
 
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CopperBulbBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.core.Direction;
@@ -255,8 +259,9 @@ public final class Updraft {
 		Pull pull = ledge(player, hit);
 		if (pull == null) {
 			Direction out = hit.getDirection();
-			// Their eyes end up just off the face, so there's room for the rest of them.
-			pull = new Pull(player, hit.getLocation().add(out.getStepX() * 0.35, out.getStepY() * 0.35, out.getStepZ() * 0.35), out, null);
+			// Their eyes end up just off the face, so there's room for the rest of them; on a floor, their feet do.
+			double off = out == Direction.UP ? player.getEyeHeight() + 0.1 : 0.35;
+			pull = new Pull(player, hit.getLocation().add(out.getStepX() * off, out.getStepY() * off, out.getStepZ() * off), out, null);
 		}
 		PULLS.put(player.getUUID(), pull);
 	}
@@ -362,7 +367,7 @@ public final class Updraft {
 			return;
 		}
 		if (pull.upAt < 0 && (pull.ticks > PULL_TICKS || pull.ticks - pull.closestAt > (pull.clicked && pull.ticks > PULL_STUCK ? CLICK_STUCK : PULL_STUCK))) {
-			if (gliding) {
+			if (gliding || pull.out == Direction.UP) {
 				stopPull(player);
 			} else {
 				pull.hang = player.position();
@@ -527,8 +532,8 @@ public final class Updraft {
 		double feet = player.getY();
 		ServerLevel level = (ServerLevel) player.level();
 		if (ride.rise > 0.0) {
-			// Past each block to the next one up, and as far as the top of the last.
-			double left = pair.upper().getY() + 1.0 - feet;
+			// Past each block to the next one up, and at the last clear of its top, so they can walk off onto a floor level with it.
+			double left = pair.upper().getY() + 1.0 + OVER_TOP - feet;
 			if (left < SLOWING && next(level, pair.upper(), 1) == null) {
 				ride.rise = Math.min(ride.rise, arrive(left));
 			}
@@ -546,6 +551,8 @@ public final class Updraft {
 
 	/** Share of what's left to go each tick when slowing to a stop at the end of a column, and how far off that starts. */
 	private static final double ARRIVE = 0.22;
+	/** How far over the top of the last block riders are carried. */
+	private static final double OVER_TOP = 0.6;
 	private static final double SLOWING = 1.6 / ARRIVE;
 
 	/**
@@ -574,6 +581,37 @@ public final class Updraft {
 	private static final double WIND_NEAR = 28.0;
 	private static final int WIND_EVERY = 4;
 
+	/** Gaps in columns, one block missing, whose ring of lights is flickering, by the block over them. */
+	private static final Map<BlockPos, BlockPos> SPUTTERING = new HashMap<>();
+
+	/** Where one block is missing from a column: sparks, and the lights round it flicker, so it's seen by those falling past. */
+	private static void sputter(ServerLevel level, BlockPos upper, BlockPos gap, List<ServerPlayer> near) {
+		SPUTTERING.put(upper.immutable(), gap);
+		var random = level.getRandom();
+		boolean flash = random.nextInt(4) == 0;
+		ring(level, gap, flash);
+		if (flash || random.nextInt(3) == 0) {
+			for (ServerPlayer player : near) {
+				level.sendParticles(player, ParticleTypes.ELECTRIC_SPARK, true, false, gap.getX() + 0.5, gap.getY() + 0.5, gap.getZ() + 0.5, flash ? 14 : 4, 0.5, 0.4, 0.5, 0.25);
+			}
+		}
+	}
+
+	/** Lights or darkens the copper bulbs of a lift's ring round a column block's place. */
+	private static void ring(ServerLevel level, BlockPos middle, boolean lit) {
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				BlockPos pos = middle.offset(dx, 0, dz);
+				if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && level.isLoaded(pos)) {
+					BlockState state = level.getBlockState(pos);
+					if (state.is(Blocks.COPPER_BULB.waxed().exposed()) && !state.getValue(CopperBulbBlock.POWERED) && state.getValue(CopperBulbBlock.LIT) != lit) {
+						level.setBlock(pos, state.setValue(CopperBulbBlock.LIT, lit), Block.UPDATE_CLIENTS);
+					}
+				}
+			}
+		}
+	}
+
 	/**
 	 * The wind in the part of a column between a block and the next one below it: wisps rising through everywhere it carries
 	 * people, for players near it. Called every tick for each column block in loaded chunks.
@@ -594,9 +632,22 @@ public final class Updraft {
 				near.add(player);
 			}
 		}
-		BlockPos lower = near == null ? null : next(level, upper, -1);
-		if (lower == null) {
+		if (near == null) {
 			return;
+		}
+		BlockPos lower = next(level, upper, -1);
+		if (lower == null) {
+			for (int down = COLUMN_SPAN + 1; down <= 2 * COLUMN_SPAN; down++) {
+				if (level.getBlockState(upper.below(down)).is(DeepContent.UPDRAFT_COLUMN)) {
+					sputter(level, upper, upper.below(down / 2), near);
+					break;
+				}
+			}
+			return;
+		}
+		BlockPos mended = SPUTTERING.remove(upper);
+		if (mended != null) {
+			ring(level, mended, true);
 		}
 		int span = upper.getY() - lower.getY();
 		var random = level.getRandom();
@@ -636,7 +687,7 @@ public final class Updraft {
 	 * The joined pair of column blocks the player is riding: among column blocks within one
 	 * block sideways of the player's column, the highest at or below their feet and the lowest
 	 * above, if those are at most {@link #COLUMN_SPAN} apart and within one block sideways of
-	 * each other. Standing at the top of a chain still counts (up to a block above its top).
+	 * each other. Standing at the top of a chain, or held just over it, still counts.
 	 */
 	private static Pair pairAt(ServerPlayer player) {
 		ServerLevel level = (ServerLevel) player.level();
@@ -675,7 +726,7 @@ public final class Updraft {
 			return new Pair(below, above);
 		}
 		// At the top of a chain: the top block and the one under it.
-		if (below != null && y <= below.getY() + 1.0) {
+		if (below != null && y <= below.getY() + 1.0 + OVER_TOP + 0.3) {
 			BlockPos under = null;
 			for (BlockPos block : blocks) {
 				if (block.getY() < below.getY() && (under == null || block.getY() > under.getY())) {

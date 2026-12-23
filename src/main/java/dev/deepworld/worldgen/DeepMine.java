@@ -37,6 +37,8 @@ import java.util.function.Predicate;
  */
 public final class DeepMine {
 	public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, dev.deepworld.DeepWorld.id("chests/deep_mineshaft"));
+	/** The barrels nobody hid anything in: a little of what miners use. */
+	public static final ResourceKey<LootTable> SUPPLIES = ResourceKey.create(Registries.LOOT_TABLE, dev.deepworld.DeepWorld.id("chests/mine_supplies"));
 	static final int GALLERY = 0;
 	static final int ROOM = 1;
 	static final int STAIRS = 2;
@@ -61,7 +63,7 @@ public final class DeepMine {
 
 	/**
 	 * One part. A gallery or stairs starts at x, y, z (the lowest air at its middle) and runs {@code length} blocks along
-	 * {@code dir}; stairs go down a block with each step. A room's x, y, z is the middle of its floor.
+	 * {@code dir}; stairs go down a block with each step after the first, which is level with the floor they start from. A room's x, y, z is the middle of its floor.
 	 */
 	public record Part(int kind, int x, int y, int z, Direction dir, int length, int flags, int seed) {
 		private boolean wide() {
@@ -322,7 +324,7 @@ public final class DeepMine {
 			for (int z = Math.max(clip.minZ(), box.minZ() - grow); z <= Math.min(clip.maxZ(), box.maxZ() + grow); z++) {
 				int along = (x - part.x) * dx + (z - part.z) * dz;
 				int side = -(x - part.x) * dz + (z - part.z) * dx;
-				int floor = part.y - (part.kind == STAIRS ? Math.clamp(along + 1, 0, part.length) : 0);
+				int floor = part.y - (part.kind == STAIRS ? Math.clamp(along, 0, part.length) : 0);
 				for (int y = Math.max(clip.minY(), box.minY() - low); y <= Math.min(clip.maxY(), box.maxY() + grow); y++) {
 					cell.at(x, y, z, along, side, y - floor);
 				}
@@ -595,8 +597,8 @@ public final class DeepMine {
 	}
 
 	private static void stock(WorldGenLevel level, BoundingBox clip, Part part, BlockPos pos, BlockState state, boolean loot) {
-		if (put(level, clip, pos, state) && loot) {
-			RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(Hashing.hash(part.seed, pos.getX(), pos.getY(), pos.getZ())), pos, LOOT);
+		if (put(level, clip, pos, state) && (loot || state.is(Blocks.BARREL))) {
+			RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(Hashing.hash(part.seed, pos.getX(), pos.getY(), pos.getZ())), pos, loot ? LOOT : SUPPLIES);
 		}
 	}
 }

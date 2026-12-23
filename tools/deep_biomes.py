@@ -75,9 +75,11 @@ def _scale_frequency(modifier, factor):
 
 # Features that carve air or add fluid: kept away from cavern lakes so they can't hole them.
 AWAY_FROM_LAKES = {"amethyst_geode", "monster_room_deep", "spring_water", "spring_lava", "fossil_lower"}
+# Placed lower than the spot tried, and wide: kept out of the special caverns, where they would hang in the air.
+CLEAR_OF_CAVERNS = {"fossil_lower"}
 
 
-def deep_placed_feature(vanilla_placed, min_y, max_y, scale=1.0, depth_weight=None, away_from_lakes=False):
+def deep_placed_feature(vanilla_placed, min_y, max_y, scale=1.0, depth_weight=None, away_from_lakes=False, clear_of_caverns=False):
     """
     Copy of a vanilla placed feature placed in min_y..max_y, at the vanilla per-block density
     times scale. depth_weight adds a deepworld:depth_weight filter after the height.
@@ -114,6 +116,8 @@ def deep_placed_feature(vanilla_placed, min_y, max_y, scale=1.0, depth_weight=No
         placement.insert(height_index + 1, {"type": "deepworld:depth_weight", **depth_weight})
     if away_from_lakes:
         placement.insert(height_index + 1, {"type": "deepworld:away_from_lakes"})
+    if clear_of_caverns:
+        placement.insert(height_index + 1, {"type": "deepworld:clear_of_caverns"})
     return placed
 
 
@@ -923,7 +927,7 @@ def build(vanilla_biomes, load_placed, deep_ore_ids):
                 feature_id = f"deep/{name}/{vanilla_name}"
                 placed[feature_id] = deep_placed_feature(
                     load_placed(vanilla_name), max(spec["min_y"], DEEP_MIN_Y + 6), spec["max_y"], scale,
-                    DEPTH_WEIGHTED.get(vanilla_name), vanilla_name in AWAY_FROM_LAKES,
+                    DEPTH_WEIGHTED.get(vanilla_name), vanilla_name in AWAY_FROM_LAKES, vanilla_name in CLEAR_OF_CAVERNS,
                 )
                 steps[step].append(f"deepworld:{feature_id}")
         for step, ids in spec.get("custom_features", {}).items():
