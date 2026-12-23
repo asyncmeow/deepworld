@@ -406,12 +406,13 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - **Done:** `goto deep_mineshaft`. It could land inside a rubble heap in the room; it now picks the nearest clear floor.
 - Seen while testing, not fixed: a second hole 300 blocks from the first, on ground already generated for the first, has no skeleton cavern
   though `hole info` and `goto skeleton_cavern` give a place for it (solid rock). Its other zones weren't checked.
-- [ ] **A test server took about 5 minutes to stop, once (22 Dec, 21:12); cause unknown.** It sat at "Saving worlds" with the server thread using a whole
-  core and everything else idle, ignored the runner's kill after 2 minutes, then exited by itself; whether it finished saving isn't known (the world
-  opened again fine, twice). Just before: a player had used `goto skeleton_cavern`, big spaces were being copied ahead, and the client was killed
-  in the same second as the stop. Four other stops that evening were normal, two of them (10 s each) tries at repeating it without a client: one
-  mid-dig, one with the cavern's area force-loaded. Next: repeat with a client in the cavern, attaching `jstack` to the server BEFORE the stop
-  (it can't attach afterwards). Don't kill a server that's slow to stop: it may still be saving.
+- [ ] **A test server took about 5 minutes to stop, once (22 Dec, 21:12); cause unknown, couldn't be repeated.** It sat at "Saving worlds" with the server
+  thread using a whole core and everything else idle, then exited by itself; whether it finished saving isn't known (the world opened again fine).
+  Tried since, all normal (10 to 19 s): twice without a client, five times with one that was killed at the stop (in the old cavern, during heavy
+  generation, and 15 s after arriving in a new one). `SlowStop` now logs the server thread's stack when a stop passes 30 s, then every 20 s: if it
+  happens again, look for "still stopping" in the log. Don't kill a server that's slow to stop.
+- [x] `goto skeleton_cavern` never asked for its area to be generated, so at a new hole it could wait forever; and gotos asked for their 9 chunks one
+  after the other, each at the back of the queue. Now all at once: about 2 minutes to a brand-new hole's cavern.
 - Fine as they are: number and size of skeletons, the opening, dryness, where shrinking ends, shard field size, stopped time's water.
 
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)

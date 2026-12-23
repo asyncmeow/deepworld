@@ -96,6 +96,7 @@ public final class DeepWorld implements ModInitializer {
 		// Before any world loads: old-world data written back into a fresh world folder.
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(dev.deepworld.world.StaleDataCheck::run);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.deepworld.world.DeepPack::start);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(dev.deepworld.world.SlowStop::watch);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.DeepPack.stop());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.Overgrowth.clear(server.overworld()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.content.UpdraftCharge.clear());

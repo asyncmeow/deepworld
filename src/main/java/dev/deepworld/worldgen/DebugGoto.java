@@ -253,10 +253,7 @@ public final class DebugGoto {
 				double out = 0.62 * cavern.rx() / Math.hypot(field.cx() - cavern.cx(), field.cz() - cavern.cz());
 				BlockPos at = new BlockPos(cavern.cx() + (int) ((field.cx() - cavern.cx()) * out), 0, cavern.cz() + (int) ((field.cz() - cavern.cz()) * out));
 				at = at.atY(SkeletonCavernFeature.floorY(cavern, field, at.getX(), at.getZ()) + 1);
-				if (!state.isPregenerated(ChunkPos.containing(at).pack())) {
-					return Resolution.waitFor("the skeleton cavern's area to generate");
-				}
-				return new Resolution(at, null);
+				return generated(state, at, "the skeleton cavern's area to generate");
 			}
 			case "lattice" -> {
 				BlockPos end = LatticePassage.near(state, hole);
@@ -357,16 +354,18 @@ public final class DebugGoto {
 	/** The target once the shadow around it is generated. */
 	private static Resolution generated(DeepWorldState state, BlockPos at, String what) {
 		ChunkPos chunk = ChunkPos.containing(at);
+		boolean ready = true;
+		// All asked for at once: the queue is long, and one after the other each would wait its turn at the back.
 		for (int dx = -1; dx <= 1; dx++) {
 			for (int dz = -1; dz <= 1; dz++) {
 				long key = ChunkPos.pack(chunk.x() + dx, chunk.z() + dz);
 				if (!state.isPregenerated(key)) {
 					PregenManager.queueChunk(state, key);
-					return Resolution.waitFor(what);
+					ready = false;
 				}
 			}
 		}
-		return new Resolution(at, null);
+		return ready ? new Resolution(at, null) : Resolution.waitFor(what);
 	}
 
 	private static void teleport(ServerLevel level, ServerPlayer player, BlockPos target) {
