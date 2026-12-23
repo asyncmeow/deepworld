@@ -763,9 +763,28 @@ The last three of item 20's biomes.
 - [ ] **Golem store: make it a more complete storage room.** Waking and sorting work together (owner tried it). Now single chests stand round an open
   room and the golems wander all over it. Wanted (owner's screenshot, a corner they built): double chests turned side-on, so a short end faces the
   room with an item frame on it as a label, stacked at least two high, in a few sets; and a walkway behind the chests for the golems to work in.
-  Plan: banks of side-on double chests as a wall between the room and a golem aisle, frames on the room side (some empty, some still showing
-  what was kept there), the copper chest set in the same wall so it's filled from the room and emptied from the aisle, the statues in the aisle,
-  and a gate or door into it. Probably needs more than the present 11x11 room.
-  Check first in 26.4: how high up a stack golems reach, whether they can use a chest from the aisle side only, and that they stay in the aisle (they
-  must find no way round to the room side, and their 32 block search mustn't pull them to chests elsewhere, such as the smelter's).
+  **The owner built a draft (22 Dec; item frames left out on purpose, wanted on the room-side ends). Use it as the design.** In their world, x -487..-477,
+  z -263..-253, floor Y -99: the present 11x11 room, no bigger. Read from the save, layer by layer (`>` = the room's door, to the shaft, east):
+```
+        x -487       -477
+  z-263  . . . . . . . . . . .     . aisle, 1 wide, round three sides (north, west, south)
+  z-262  . # c c c c c c c c c     c north bank: 9 double chests side by side, facing along the row (east), 2 high, short
+  z-261  . # c c c c c c c c c       ends to the room and the aisle; open above (glazed or filled above? it isn't)
+  z-260  . g . . . . . . . . .     g glass wall, 4 high (dark oak beam above), between aisle and room
+  z-259  . C . . . . . . . . . >   C copper chest set in the glass, facing the room, one at z -259 and one at -257
+  z-258  . g . . . . . . . . . >
+  z-257  . C . . . . . . . . . >
+  z-256  . g . . . . . . . . .     lever at x -478, Y -98
+  z-255  . # c c c c c c # P P     south bank: 6 double chests, 2 high
+  z-254  . # c c c c c c d # #     d = way into the aisle, shut by # at x -479, z -255: a 2 high hidden door on two sticky
+  z-253  . . . . . . . . . # #         pistons (P), worked by the lever
+```
+  That's 30 double chests (now: singles round an open floor). Golems walk only in the aisle and are seen through the glass.
+  Seen working in the save: both golems in the aisle, items in top and bottom chests of both banks. Things to sort out when building:
+  - Rails and dark oak planks were each in two chests, one in either bank (if golems did it): they use the first empty chest they come to, matching or
+    not. A golem also gives up on an item after 10 chests, and there are 30. Old stock in most chests would help both; test with a mixed load.
+  - Ruined look: some frames empty or fallen, chests missing from the banks, cracked glass gaps would let golems out, so keep the glass and the banks' rows whole.
+  - The piston door is a nice find; it has to survive being copied from the shadow (the head and base are separate blocks), so test it after a copy.
+    Statues go in the aisle, so the way in must be discoverable: the lever in plain sight does that. The axe stays outside the aisle.
+  - The smelter's chests are within the golems' 32 block search: check they give up on them, as the aisle has no way out while the door's shut.
 - Not answered yet: getting off at the other stations and mid-air, and everything after the lift on the checklist.
