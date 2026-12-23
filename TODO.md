@@ -811,4 +811,9 @@ The last three of item 20's biomes.
 - Fine: getting off at the other stations and mid-air; the rest of the top station's rooms (the store and smelter have their own items above);
   otherwise the lift's two mines ("mostly fine").
 - Fine: everything else about the mines ("rest of the mines look fine").
+- [ ] **Hook: clicking at the ground pulls you there, then bounces you back up** (owner). From the code: a floor should just end the pull once you're
+  close, but if you're judged stuck first (standing on the floor, not getting any nearer), it goes to `hang`, which gives every clicked pull the
+  wall's small hop unless it's a ceiling. Fix: no hop off a floor (`pull.out == UP`): just let go; the same for a held one, which would otherwise be held
+  against the ground. Test floors at several angles and distances, with a click and a hold, and check walls still hop. (Only walls, ceilings and
+  ledges were tried in the client before.)
 - Not answered yet: hook, skeleton cavern, bats, `hole info`.
