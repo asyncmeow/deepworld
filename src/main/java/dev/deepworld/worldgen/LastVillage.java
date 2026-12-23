@@ -175,20 +175,35 @@ public final class LastVillage implements AnchorSystem.Anchored {
 	/**
 	 * One chunk's share: carve its part of the caves, make everything else in the village's block of rock solid (every gap
 	 * and fluid, so no other cave opens into it), turn every fluid up to {@link #SEAL_ABOVE} blocks above that into rock (no
-	 * lava falls), then build its part of the village.
+	 * lava falls), then build its part of the village. A cave village or city that reaches into that rock is left as it is,
+	 * unless it's right by the village's own caves: filled in, it would bury everyone in it.
 	 */
 	private static void buildChunk(ServerLevel shadow, TownShape shape, CavernField.Cavern cavern, Direction entry, long seed, ChunkPos chunk) {
 		BlockState rock = Blocks.DEEPSLATE.defaultBlockState();
 		BlockState air = Blocks.AIR.defaultBlockState();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		List<CavernField.Cavern> neighbours = new ArrayList<>();
+		CavernField field = CavernField.current();
+		if (field != null) {
+			for (CavernField.Cavern other : field.cavernsIn(chunk.getMinBlockX(), cavern.minY(), chunk.getMinBlockZ(),
+				chunk.getMaxBlockX(), cavern.maxY() + SEAL_ABOVE, chunk.getMaxBlockZ())) {
+				if (CaveVillageStructure.hasVillage(other)) {
+					neighbours.add(other);
+				}
+			}
+		}
 		for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
 			for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
 				if (!shape.inside(x, z)) {
 					continue;
 				}
+				int own = neighbours.isEmpty() ? 0 : ownTop(shape, cavern, x, z);
 				for (int y = cavern.minY(); y <= cavern.maxY() + SEAL_ABOVE; y++) {
 					pos.set(x, y, z);
 					BlockState state = shadow.getBlockState(pos);
+					if (!neighbours.isEmpty() && y > own && inAny(neighbours, x, y, z)) {
+						continue;
+					}
 					// No neighbour updates: they'd pop clusters and drop gravel as the rock round them changes.
 					if (shape.open(x, y, z)) {
 						if (!state.isAir()) {
@@ -204,5 +219,31 @@ public final class LastVillage implements AnchorSystem.Anchored {
 		BoundingBox chunkBox = new BoundingBox(chunk.getMinBlockX(), cavern.minY() - 16, chunk.getMinBlockZ(),
 			chunk.getMaxBlockX(), cavern.maxY() + 8, chunk.getMaxBlockZ());
 		new TownBuilder(shadow, chunkBox, shape, entry, seed).build();
+	}
+
+	/** How far round and over its own caves the village needs the rock to itself, for its houses. */
+	private static final int OWN_ROUND = 12;
+	private static final int OWN_OVER = 6;
+
+	/** The highest the village's own space reaches at a column: over its caves near there, or nothing if there are none. */
+	private static int ownTop(TownShape shape, CavernField.Cavern cavern, int x, int z) {
+		int top = cavern.minY() - 1;
+		for (int dx = -OWN_ROUND; dx <= OWN_ROUND; dx += OWN_ROUND / 2) {
+			for (int dz = -OWN_ROUND; dz <= OWN_ROUND; dz += OWN_ROUND / 2) {
+				if (shape.open(x + dx, z + dz)) {
+					top = Math.max(top, shape.ceiling(x + dx, z + dz) + OWN_OVER);
+				}
+			}
+		}
+		return top;
+	}
+
+	private static boolean inAny(List<CavernField.Cavern> caverns, int x, int y, int z) {
+		for (CavernField.Cavern cavern : caverns) {
+			if (x >= cavern.minX() && x <= cavern.maxX() && y >= cavern.minY() && y <= cavern.maxY() && z >= cavern.minZ() && z <= cavern.maxZ()) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

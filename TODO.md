@@ -747,20 +747,24 @@ The last three of item 20's biomes.
 - **Hole zone size varies per hole** (owner asked, 18 Dec, needs a fresh world): 60-116 across, 80-128 long, 36-68 high (`MirrorZones.forHole`); `hole info` shows the size. Four test holes: 78x126x62, 70x80x40, 98x84x64, 60x122x64. They were 1-90% open (one nearly solid: the cave noise happened to be closed there), so every zone now also gets a **hall** in its middle (`MirrorDensityFunction.HALL`, out to 0.38 of the zone, roughened by the cave noise): now 11-90% open, all still mirrored (100.0% rounded; ores match except 2-10 per zone where the rock isn't mirrored). Screenshots of the four in `profiles/look-mirror-sizes/`. Seen: ore and blobs in the zone's outer part (where the terrain fades back to normal) aren't mirrored, as intended.
 - Client run with the screenshot agent (18 Dec, `profiles/look-agent/`): works, 28 shots, no crashes. The mirror reads clearly in-game with night vision (passage end, scattered zone); without it it's very dark, only the calcite shows faintly. The root cave looks right (roots, mangrove columns, patchy mud floor). Both village passages are natural caves now. The `51-mirror-middle-*` shots are useless: the zone's middle point is inside rock, so the spectator sees through to unloaded chunks.
 
-## Owner's notes, review of 22 Dec, fourth round (reviewing: DON'T fix until the owner says go)
+## Owner's notes, review of 22 Dec, fourth round (built 22 Dec, needs a fresh world; NOT yet tried in a client)
 
-- [ ] **Lift, top station: riding up stops "one block short" of getting off.** The owner put another column block on top to get out, which works but feels
+- [x] **Lift, top station: riding up stops "one block short" of getting off.** The owner put another column block on top to get out, which works but feels
   wrong. Very likely from this round's easing at column ends (`Updraft.arrive`): it closes in on the floor's height (feet Y -99) from below and
   never quite gets there, so they hover a hair under it, and with no ground under them they can't step up over the floor's edge. Our own client test
   shows it and was misread: holding jump and forward at Y -99.0, the player stopped dead at z 55.3, right against the edge of the doorway.
   Before the easing, overshooting hid it. Fix: carry riders clearly above the last block (about half a block?) and hold them there without
   bobbing. Test by walking out of the top station with jump held, let go, and with forward held all the way up. Also a free-standing column's top.
-- [ ] **Going down, the missing column isn't noticeable:** the owner fell right through the gap and only noticed it going up. Going up it's clear now.
+  - **Built, not tried in a client:** riders are carried 0.6 over the last block and held there (`Updraft.OVER_TOP`). To try: walking out at the top with jump held, let go, and with
+    forward held all the way; a free-standing column's top.
+- [x] **Going down, the missing column isn't noticeable:** the owner fell right through the gap and only noticed it going up. Going up it's clear now.
   Ideas, none agreed: a snapped chain and bits of a broken column at the gap, the dark ring made to stand out from above (sparks, a flickering
   bulb), or something at the upper mine's station, which is just above it.
+  - **Built, not tried in a client (Claude's pick from the ideas):** the chain is snapped off for 4 blocks over the gap, leaving a bare seat; sparks there, and the ring's lights flicker
+    (`Updraft.sputter`, any column with one block missing). Mending it lights the ring for good.
 - Fine: column look without a restart, wind near columns, the drift on letting go, no bobbing at the top, seeing the way on from below the gap,
   a column in the gap joining the halves (first time tried), nothing foreign in the shaft.
-- [ ] **Golem store: make it a more complete storage room.** Waking and sorting work together (owner tried it). Now single chests stand round an open
+- [x] **Golem store: make it a more complete storage room.** Waking and sorting work together (owner tried it). Now single chests stand round an open
   room and the golems wander all over it. Wanted (owner's screenshot, a corner they built): double chests turned side-on, so a short end faces the
   room with an item frame on it as a label, stacked at least two high, in a few sets; and a walkway behind the chests for the golems to work in.
   **The owner built a draft (22 Dec; item frames left out on purpose, wanted on the room-side ends). Use it as the design.** In their world, x -487..-477,
@@ -791,36 +795,47 @@ The last three of item 20's biomes.
   - The piston door is a nice find; it has to survive being copied from the shadow (the head and base are separate blocks), so test it after a copy.
     Statues go in the aisle, so the way in must be discoverable: the lever in plain sight does that. The axe stays outside the aisle.
   - The smelter's chests are within the golems' 32 block search: check they give up on them, as the aisle has no way out while the door's shut.
-- [ ] **Smelter: feed the furnaces with a minecart that shares items out evenly** (owner's idea). Now a chain of hoppers runs along each bank, so the
+  - **Built to the draft, tested on a server:** 13 along by 12 across, aisle 2 wide, 30 double chests: 9 columns on one side and 6 on the other, two high; frames on the room-side ends (a few fallen).
+    The hidden door is at the back of a one-block niche with the lever beside it; it opened and shut after the shadow copy. Two golems sorted a mixed load onto matching stock, the rest into
+    empty chests. They look in the ten nearest chests only, so common mining items are stocked in both banks nearest the copper chests. Not tried: pulling the lever by hand, waking them there.
+- [x] **Smelter: feed the furnaces with a minecart that shares items out evenly** (owner's idea). Now a chain of hoppers runs along each bank, so the
   first furnaces fill up before the last get anything. Plan: a hopper minecart shuttling on rails over a row of hoppers, one above each furnace,
   each taking about an item a pass; loaded from the input chest at one end, where it waits until it has a load. Same for fuel, on a second track
   behind (owner agreed: fuel by cart too). Output stays hoppers into one chest. A lever stops it.
   The repair puzzle could be the track instead of a hopper: a gap in the rails and the cart standing dead, spare rails in the store.
   Check when building: how even it really is with 1, 16 and 64 items and a cart that's nearly empty; that it restarts by itself after the chunk
   unloads and after a server restart; that carts (entities) come over from the shadow once, without doubles; and the cost of it running for ever.
-- [ ] **Mine staircases are one block too low** (owner's screenshot, upper mine, bottom of the stairs at -435, -228, -298). Confirmed in the owner's save:
+  - **Built, tested on a server:** two hopper minecarts a bank, on tracks all of powered rails, so one lever starts and stops both. 64 items went 12/13/13/13/13 and 40 coal 8 each; the blast
+    bank smelted 16 gold once its missing rail was in (spare in the store's barrel). The chests are double as one rail's worth of loading was too little for a round trip. The carts came over from the
+    shadow once each. A restart in mid-run lost nothing (128 items, 25/25/26/26/26). Not measured: the running cost. Found switched off, so it costs next to nothing until used.
+- [x] **Mine staircases are one block too low** (owner's screenshot, upper mine, bottom of the stairs at -435, -228, -298). Confirmed in the owner's save:
   the first stair is a whole block below the floor above it (floor block Y -218, stair Y -219), so you drop off the top and have to jump to get
   back up; and the last one is sunk into the floor below (stair and floor both Y -228), leaving a notch. Stairs face the right way.
   Cause: `DeepMine.each` sets a staircase's floor to `part.y - (along + 1)`. Raise every stair by one: the first level with the upper floor, the
   last on top of the lower one. Mind headroom, `box()`'s drop, and what follows on at `end.y - length`. All deep mines, random ones too.
   Check by scanning every staircase of a few mines for steps over half a block, and by walking one up in a client without jumping.
-- [ ] **Most mine barrels are empty** (owner: "chests have loot but barrels don't"). Not a loot bug: `DeepMine.stock` only gives loot to some, the rest are
+  - **Done:** 136 columns of stairs scanned in one world: level with the upper floor but for snow, or another flight, in the way. Not walked in a client.
+    Seen: some stairs lead only into solid rock at the bottom (the mine had no room to go on there). As before; not changed.
+- [x] **Most mine barrels are empty** (owner: "chests have loot but barrels don't"). Not a loot bug: `DeepMine.stock` only gives loot to some, the rest are
   scenery. In the owner's save round the lift: 29 barrels empty, 11 with loot not yet rolled; none of the chests was empty.
   Plan: every mine barrel gets something, from a small table of its own (supplies: coal, rails, torches, bread, string, planks, bits of raw ore;
   no treasure), so chests stay the better find and the total doesn't balloon. The lift stations' barrels (`LiftShaft`) too.
+  - **Done:** `chests/mine_supplies`; no empty barrels in a scan (61 supplies, 33 loot).
 - Fine: getting off at the other stations and mid-air; the rest of the top station's rooms (the store and smelter have their own items above);
   otherwise the lift's two mines ("mostly fine").
 - Fine: everything else about the mines ("rest of the mines look fine").
-- [ ] **Hook: clicking at the ground pulls you there, then bounces you back up** (owner). From the code: a floor should just end the pull once you're
+- [x] **Hook: clicking at the ground pulls you there, then bounces you back up** (owner). From the code: a floor should just end the pull once you're
   close, but if you're judged stuck first (standing on the floor, not getting any nearer), it goes to `hang`, which gives every clicked pull the
   wall's small hop unless it's a ceiling. Fix: no hop off a floor (`pull.out == UP`): just let go; the same for a held one, which would otherwise be held
   against the ground. Test floors at several angles and distances, with a click and a hold, and check walls still hop. (Only walls, ceilings and
   ledges were tried in the client before.)
-- [ ] **Hanging lanterns under a ceiling that already glows** (owner's screenshot, -737, -2005, -153, biome `glass_strata`: "kinda redundant lol"). The
+  - **Built, not tried in a client:** on a floor the pull aims for the feet, and ends by letting go, never a hop.
+- [x] **Hanging lanterns under a ceiling that already glows** (owner's screenshot, -737, -2005, -153, biome `glass_strata`: "kinda redundant lol"). The
   glass strata there is glass over solid sea lanterns, and the villages' light passes (`TownBuilder.lights`, `GalleryVillage.lights`) hang lanterns on
   chains at set spots without looking at the ceiling. (Not checked which of the two villages this one is.) Fix in both: leave a lantern out when
   the ceiling round it already has sea lanterns or other bright blocks. Keep the glow berries, and check nothing goes dark (mobs) where the glow ends.
-- [ ] **Villagers in the deep shouldn't follow the day/night cycle**, as they can't see the sun (owner; taken to mean the villagers of the cave
+  - **Done, checked on the owner's seed:** the three under sea lanterns are gone, the others stay (`GalleryVillage.glows`; both kinds of village). It was a cave village.
+- [x] **Villagers in the deep shouldn't follow the day/night cycle**, as they can't see the sun (owner; taken to mean the villagers of the cave
   villages and the Last Village).
   Now they do: nothing in the mod changes it. In 26.4 the schedule is a timeline on the overworld's clock (`timeline/villager_schedule.json`) setting
   the environment attributes `gameplay/villager_activity` and `gameplay/baby_villager_activity`, which `Brain.updateActivityFromSchedule` reads.
@@ -829,11 +844,17 @@ The last three of item 20's biomes.
   everyone would do one thing for ever and never sleep or restock. Shifts need a small mixin, for villagers below the band only.
   Check: they still work, restock, meet (the ones on shift together), sleep and breed; children play; one brought up to the surface goes back to the sun;
   shared beds aren't fought over.
-- [ ] **A fossil hangs in mid-air in the scale fields** (owner's screenshot, x -309..-305, y -987..-983, z -225..-213; the vanilla kind with diamond ore,
+  - **Done, tested on a server:** `DeepShifts`, three shifts 8 hours apart. At three times of day only one shift slept each time; villagers on the surface kept to the sun.
+    Not checked: restocking, meeting, breeding.
+- [x] **A fossil hangs in mid-air in the scale fields** (owner's screenshot, x -309..-305, y -987..-983, z -225..-213; the vanilla kind with diamond ore,
   18+ blocks of air under it). It's in the shadow too, so worldgen put it there, not the copy. The scale fields' biome has no fossils: it comes from
   the `fossil_beds` biome next to or above the cavern (`deep/fossil_beds/fossil_lower`, three tries a chunk). The biome is checked at the spot tried,
   but a fossil goes in lower than that and spreads over blocks beside it, so one tried in the rock can end up in the cavern (likely, not traced).
   Fix: a placement check that keeps fossils clear of every special cavern (scale fields, skeleton cavern, low gravity, stopped time, lattice, shard fields),
   with a margin for how far they drop and spread, beside `away_from_lakes`. Check by counting bone and diamond ore with air all round in several
   scale fields over two or three seeds (the skeleton cavern's own bones don't count).
+  - **Done, checked on the owner's seed:** placement filter `clear_of_caverns`; no bone left at that spot. Fossils can still stick out into ordinary caves in the fossil beds, as in vanilla.
 - Not answered yet: hook, skeleton cavern, bats, `hole info`.
+- [x] **Found in the owner's log: two villagers "suffocated in a wall"** when the Last Village was built (a toolsmith and a fletcher, about -630, -1980, -308). The Last Village makes
+  the rock round itself solid, and filled in a cave village that reached into it, trees, houses, villagers and all. Same on that seed again.
+  - **Done, checked on the owner's seed:** it leaves a cave village or city alone unless it's right by its own caves (`LastVillage.ownTop`); the birch grove there is open again and nobody suffocated.
