@@ -924,3 +924,9 @@ The last three of item 20's biomes.
   `HoleDungeon` is only there to hold the template, so it goes: no more dungeon built at about -290 when a hole has none. Natural dungeons stay, with ordinary loot, and the hole's caves may cut into
   them again. Also remove it from `HoleInfo`, `DebugGoto`, `DebugCommands`, `PocketCave`, `UpdraftCave` and the notes. `/deepworld goto` and `hole info` should point at the store's barrel for the template.
   Check: a new world's store has exactly one, a second hole's has none, and it reaches the overworld copy.
+- [ ] **Light some of the mineshaft instead of leaving it all dark** (owner). Now:
+  - Deep mines (`DeepMine`: the lift's two and the random ones): 7 in 10 rooms have a lantern, but galleries get single ones at random, about one every 37 blocks, and stairs none. They read as dark.
+  - The mineshaft room at the first hole (`FirstHoleMineshaft`): no light at all, its lamps are unlit.
+  Plan: light whole stretches, not scattered lanterns. About a third of galleries and stairs are lit all along (a lantern every 12 blocks, which also keeps mobs from spawning there), more of them close to a
+  lift station, fewer further in; the rest go fully dark. Rooms on a lit stretch are always lit. Never the caved-in galleries or the spider dens. The mineshaft room gets one or two working lights, the
+  rest stay dead (a lit redstone lamp goes out without power, so lanterns or copper bulbs). Owner to say whether they meant the deep mines, the mineshaft room, or both.
