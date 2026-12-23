@@ -48,6 +48,7 @@ world unless `keep`), feeds it console commands from the file, stops it, and wai
   Timings from a sprinted run mean nothing, so performance (mspt, profiles; 15-30 min) is a separate run at normal
   speed, done while waiting on the owner or after a big set of changes that already passes the fast tests.
 - A test seed goes in `run-test/server.properties` (`level-seed`); put it back afterwards.
+- Don't run Gradle for anything else while a test server is starting: its classes can vanish under it (NoClassDefFoundError).
 - Write command files with a script (`printf` or Python), not a heredoc pasted into the terminal:
   the terminal has injected escape codes into them before.
 

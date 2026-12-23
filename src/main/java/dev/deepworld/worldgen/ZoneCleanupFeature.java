@@ -89,18 +89,25 @@ public record ZoneCleanupFeature() implements Feature {
 	/** Caverns kept dry: the biomes round them put springs in their walls. */
 	private static final CavernZones[] DRY = {CavernZones.SCALE_FIELDS, CavernZones.SKELETONS};
 
+	/** Out to this distance, springs in the caves round a dry cavern are capped: their streams would find a way in. */
+	private static final double SPRINGS = 1.5;
+
 	/** Takes the water and lava out of a cavern and the rock just round it, in this chunk (springs only go in their own chunk). */
 	private static void dry(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = minX; x <= maxX; x++) {
 			for (int z = minZ; z <= maxZ; z++) {
-				for (int y = Math.max(zone.minY() - 3, level.getMinY() + 1); y <= zone.maxY() + 3; y++) {
+				for (int y = Math.max(zone.minY() - 3, level.getMinY() + 1); y <= zone.maxY() + zone.up() / 2; y++) {
 					if (level.getFluidState(pos.set(x, y, z)).isEmpty()) {
 						continue;
 					}
 					double distance = zone.distance(x, y, z);
 					if (distance < SkeletonCavernFeature.SEALED) {
 						level.setBlock(pos, (distance < 1.0 ? Blocks.AIR : Blocks.DEEPSLATE).defaultBlockState(), 2);
+					} else if (distance < SPRINGS && level.getFluidState(pos).isSource() && level.getBlockState(pos.set(x, y + 1, z)).isSolid()
+						&& level.getBlockState(pos.set(x, y - 1, z)).isSolid()) {
+						// Rock above and below: a spring, not a lake.
+						level.setBlock(pos.set(x, y, z), Blocks.DEEPSLATE.defaultBlockState(), 2);
 					}
 				}
 			}
