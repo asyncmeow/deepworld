@@ -351,6 +351,12 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - Proposed: each of the lift's mines always gets one of the two (storage in one, smelter in the other), random mines by chance.
   - The bigger lift mines also have to keep clear of the hole's caves (see the snow blocks item).
 
+- [ ] **Column blocks looked like plain chiseled deepslate to the owner**, so they didn't recognise them. That block is the column's stand-in
+  for clients without the pack; the real model is an item display over it (`DisplayedBlock`), only for players with the pack and only within
+  about 64 blocks. Drew correctly in our test client. Find out which it was: `/deepworld pack` for their pack state. If it's loaded, suspect
+  `startWatching`: it's refused before the pack has loaded, and nothing seen in our code tries again once it has. Test: be near columns, then load
+  the pack. Either way, consider a stand-in that stands out among deepslate, and a longer view range for the lift.
+
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
 - [x] Hook: speed is good, but it feels weird not to have to hold right-click to stay latched on.
