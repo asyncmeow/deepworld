@@ -314,6 +314,13 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - Check: leaves near logs so they don't decay, trees not growing into houses or lamps, and the passage and paths staying clear.
   - **Done:** Last Village: 10 trees, spruce and dark oak. Cave villages: 6 (one species). They can grow: lit by lanterns, dark oak planted 2x2. Checked with fast random ticks: all 8 saplings of a village grew.
 
+## Owner's notes, next review (started 22 Dec, evening; not started, wait for the owner's go)
+
+- Snow cave: the packed and blue ice mix is fine, nothing to do.
+- [ ] `hole info`: owner asked whether it shows the custom mines by the hole. Only in part: clicking the lift shaft row lists its
+  five stations, all just called "station". Name each one (hole passage, mine, store), and maybe give the two mines (Y -207, -435)
+  rows of their own.
+
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
 - [x] Hook: speed is good, but it feels weird not to have to hold right-click to stay latched on.
