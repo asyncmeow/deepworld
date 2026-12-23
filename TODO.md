@@ -944,3 +944,14 @@ The last three of item 20's biomes.
   meant to meet a path. The ground floor has paths (`trail`), the terraces have none, so up there each strip just crosses the walkway and stops at the railing.
   **Owner: drop the strips on the terraces altogether**, the walkways are too narrow for paths. Plan: `doorPath` only for doors on the ground floor; terraces keep their plain floor.
   Check on a top-down map of a new village: no paving on the terraces, and the ground floor's paths unchanged.
+
+### Recording the event with ServerReplay (owner's question, 23 Dec; read from the code of the mods, nothing tried yet)
+
+- Versions for 26.4: ServerReplay 3.7.0 (beta, Flashback format only, ReplayMod's is taken out for now), Simple Voice Chat 2.6.28 (beta), Flashback 0.50.0.
+- Settings it needs: `/replay encoding default set flashback` (the default is still `replay_mod`), `record_voice_chat: true` (off by default). Leave `include_resource_packs` on.
+- Record players, not a chunk area: an area's recorder has no resource pack, so our blocks show as their vanilla stand-ins, and it misses what's sent to single players.
+- Should work: the recorder takes packets after Polymer; it notices our pack and stores it again in each 5-minute snapshot; masked chunks are recorded masked; it has fixes for Krypton and C2ME.
+- Probably wrong: column and cushion blocks are drawn by display entities that Polymer sends itself, and snapshots don't have them. After skipping in a replay they'd show as their stand-ins.
+- To measure: every 5 minutes each recorded player's whole view is packed again on the server thread, and our chunks are 6 times as tall as vanilla's. Possible hitch, once per player.
+- The recorder downloads our pack from the address players get, so the server has to reach its own address. **For the event `resource_pack_host` must be set anyway:** with it and `server-ip` empty,
+  players are sent to 127.0.0.1 and only those on the server's own machine get the pack.
