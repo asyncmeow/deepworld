@@ -936,3 +936,7 @@ The last three of item 20's biomes.
   In the owner's save, the part of the Last Village looked at has 293 magma blocks open to walk on, on two floors (Y -1994 and -2001). Vanilla magma hurts anything that walks on it, villagers and players too.
   Plan: when a village is built (`LastVillage`, `GalleryVillage`), swap the magma in its walkable floors, and a block or two round them, for netherrack, before the lights are worked out (magma gives off a little).
   Magma out in the caves, in walls and in lava shores stays. Check by scanning both kinds of village in a nether seep for magma with air above: none.
+- [ ] **Last Village: the steps up to the terraces end in a full-block jump** (owner's screenshot, -102, -1995, 45). Confirmed in the save: a terrace is 7 blocks up (`TownShape.STEP`), but `TownBuilder.steps`
+  only places 6 stairs and then a full brick block for the seventh, so the last rise has no step. Every flight in the village has it (6 of them).
+  Plan: make the seventh a stair too, level with the terrace, with the brick landing behind it. Same kind of slip as the mine stairs last round, so look at every other place that builds stairs as well.
+  Check by scanning each flight in a new world for rises over half a block, and by walking one up in a client without jumping.
