@@ -898,9 +898,15 @@ The last three of item 20's biomes.
   Plan: keep them out of the special caverns (`clear_of_caverns`), require the floor itself to be in the fossil beds, and check the ground under the ribs and skull, not only the middle:
   skip the place if it's too uneven, or lower the feet to meet the ground where it's only a little lower. Check by scanning a few worlds for bones with nothing under them.
   **Done:** all bones are worked out first; it turns (12 ways) or sinks up to 2 blocks until the ribs, tail and skull all rest on fossil beds ground (feet up to 3 blocks longer), or isn't
-  placed; and it keeps clear of the special caverns. None hanging of 107 in four fresh worlds (52 of 87 in the owner's old one). They're rarer: about 7 per 1,000 fossil bed sections, was 27
+  placed; and it keeps clear of the special caverns. None hanging of 92 in two fresh worlds (52 of 87 in the owner's old one). They're rarer: about 7 per 1,000 fossil bed sections, was 27
   (hanging ones included). Raise `count` in `placed_feature/fossil_beds/giant_skeleton.json` if that's too few.
 - [x] **Test no mobs can spawn in the villages on hard, over a few seeds** (owner's idea).
   **Done** by working out the light at every floor that can be walked to from the bell, in saved worlds (no waiting for mobs). `VillageLights` hangs a lantern wherever a village still has a
-  floor at light 0. Last Village: 0 dark spots on three seeds (20 to 35 more lanterns; the owner's old one had 725). Cave villages: none inside; what's left is in natural caves that join
-  them, and the passage from the hole (from 48 steps off the bell). Sculk cities stay dark on purpose.
+  floor at light 0. Last Village: 0 dark spots on three seeds (20 to 35 more lanterns; the owner's old one had 725). Cave villages, final build: three of four natural ones and
+  the inside of the hole's have none; two single blocks in crannies at the fourth's edge, and the cave leading in from the hole (from 48 steps off the bell). Sculk cities stay dark on purpose.
+- [x] **Performance pass (23 Dec, `profiles/run6` plain, `run7` with the owner's Lithium, Krypton and C2ME; client, seed 5261103622562487696).** Like for like, no slower: plain 13.5 ms a tick going
+  down and 18.1 at the villages (15 and 32 on 18 Dec); with the mods 6.6 and 6.5 (6.2 and 7.4). About 59 fps. Tonight's mixins (`ServerStopMixin`, `LightEngineMixin`) load and run with those mods.
+  Compare runs with the same mods only: `run5` had them, `run1` to `run4` didn't.
+  - **Stalls just after the reveal, fixed:** up to 1.06 s, from several of a hole's structures being placed in one tick. `AnchorSystem` now places one at a time, 5 ticks apart: worst 172 ms (no client).
+    The lift's first chunk (the whole shaft) still takes one 0.47 s tick, once per lift.
+  - Two Fletchers suffocated under a Last Village house once, when a test command built the village a second time on top of the first. Not seen in runs that build it once.

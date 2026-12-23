@@ -15,7 +15,7 @@ nohup tools/test/run-test-server.sh $NAME ${DW_COMMANDS:-tools/test/profile-clie
 LOG=/tmp/deepworld-$NAME.log
 for i in $(seq 1 300); do [ -f $LOG ] && grep -q "Done (" $LOG && break; [ -f /tmp/dw-$NAME.done ] && break; sleep 1; done
 rm -rf run-client/debug
-python3 tools/client/vanilla_client.py launch --name Profiler --jfr $OUT/client-jvm.jfr
+python3 tools/client/vanilla_client.py launch --name Profiler --shots --jfr $OUT/client-jvm.jfr
 CPID=$(cat run-client/client.pid)
 while [ ! -f /tmp/dw-$NAME.done ]; do sleep 5; kill -0 $CPID 2>/dev/null || { echo "client exited early" >> $OUT/notes.txt; break; }; done
 kill -TERM $CPID 2>/dev/null

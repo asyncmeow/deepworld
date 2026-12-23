@@ -64,10 +64,15 @@ public final class AnchorSystem {
 	private AnchorSystem() {
 	}
 
+	/** Ticks between two structures placed one after the other: placing several in one tick stalled the server for a second. */
+	private static final long APART = 5L;
+	private static boolean more;
+
 	public static void tick(ServerLevel level) {
-		if (level.dimension() != Level.OVERWORLD || level.getGameTime() % 40L != 0L) {
+		if (level.dimension() != Level.OVERWORLD || level.getGameTime() % (more ? APART : 40L) != 0L) {
 			return;
 		}
+		more = false;
 		ServerLevel shadow = level.getServer().getLevel(FillManager.SHADOW_DIMENSION);
 		if (shadow == null) {
 			return;
@@ -91,7 +96,11 @@ public final class AnchorSystem {
 				if (structure.isPlacedFor(state, hole)) {
 					continue;
 				}
-				place(level, shadow, state, structure, hole);
+				if (place(level, shadow, state, structure, hole)) {
+					// The next one waits its turn.
+					more = true;
+					return;
+				}
 			}
 		}
 	}
@@ -145,12 +154,14 @@ public final class AnchorSystem {
 			return false;
 		}
 		RandomSource random = RandomSource.create(level.getSeed() ^ hole.pack() ^ structure.id().hashCode());
+		long start = System.nanoTime();
 		BlockPos origin = structure.place(level, shadow, hole, random);
 		if (origin == null) {
 			return false;
 		}
 		state.addAnchorPlacement(structure.id(), origin.asLong());
-		dev.deepworld.DeepWorld.LOGGER.info("Deep World: placed anchored structure {} at {} (hole {})", structure.id(), origin.toShortString(), hole);
+		dev.deepworld.DeepWorld.LOGGER.info("Deep World: placed anchored structure {} at {} (hole {}) in {} ms", structure.id(), origin.toShortString(), hole,
+			(System.nanoTime() - start) / 1_000_000L);
 		return true;
 	}
 
