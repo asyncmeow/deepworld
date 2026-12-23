@@ -37,8 +37,9 @@ import java.util.UUID;
  *
  * <p>Columns: column blocks in the same block column (give or take one block sideways), at
  * most {@link #COLUMN_SPAN} apart, are joined. Anyone in the 3x3 around a joined pair, between
- * the two, rides it: holding jump goes up to the next block, holding sneak down to the one
- * below, neither hovers. Gravity is off while riding. The speed is set by the spacing of the
+ * the two, rides it: holding jump goes up, holding sneak goes down, and with neither they drift
+ * to a stop and hover. They steer sideways as they would walking, and keep their speed when they
+ * leave. Gravity is off while riding. The speed is set by the spacing of the
  * first pair entered (closer is faster) and kept until leaving. Columns are free.
  */
 public final class Updraft {
@@ -50,8 +51,27 @@ public final class Updraft {
 	private static final Identifier COLUMN_GRAVITY = DeepWorld.id("column_ride");
 
 	private static final Map<UUID, Integer> RESERVE = new HashMap<>();
-	/** Riders' speed (blocks a tick), set on entering a column. */
-	private static final Map<UUID, Double> RIDING = new HashMap<>();
+	/** Someone riding a column: the speed it carries them at (blocks a tick), set on entering it, and how fast they're rising now. */
+	private static final class Ride {
+		private final double speed;
+		private double rise;
+
+		private Ride(double speed, double rise) {
+			this.speed = speed;
+			this.rise = rise;
+		}
+	}
+
+	private static final Map<UUID, Ride> RIDING = new HashMap<>();
+	/** How much of the way to the speed wanted a rider gets each tick, and the least change (blocks a tick), up to speed and slowing. */
+	private static final double RIDE_START = 0.3;
+	private static final double RIDE_EASE = 0.16;
+	private static final double RIDE_LEAST = 0.03;
+	/** How fast riders steer sideways (blocks a tick; a walk is 0.216), and the same shares for that. */
+	private static final double STEER = 0.23;
+	private static final double STEER_EASE = 0.35;
+	/** The fastest anyone falling into a column still goes in it. */
+	private static final double FALL_IN = 1.6;
 
 	private Updraft() {
 	}
@@ -171,7 +191,7 @@ public final class Updraft {
 
 	// Grappling hook ----------------------------------------------------------------------------
 
-	/** A pull under way, for as long as the hook is held: where to, ticks so far, and the closest they've come and when. */
+	/** A pull under way, for as long as the hook is held, or all the way if it was only clicked: where to, ticks so far, and the closest they've come and when. */
 	private static final class Pull {
 		private final Vec3 to;
 		/** Out from the face they hooked. */
@@ -184,10 +204,16 @@ public final class Updraft {
 		private int closestAt;
 		/** Where they hang once there's no further to go, or null. */
 		private Vec3 hang;
+		/** Server tick it began on, whether they let go so soon that it was a click, and whether they were already sneaking. */
+		private final int began;
+		private boolean clicked;
+		private boolean sneaking;
 		/** When it was last carried on, in real time (ns). */
 		private long steppedAt;
 
-		private Pull(Vec3 to, Direction out, Vec3 stand) {
+		private Pull(ServerPlayer player, Vec3 to, Direction out, Vec3 stand) {
+			this.began = player.level().getServer().getTickCount();
+			this.sneaking = player.getLastClientInput().shift();
 			this.to = to;
 			this.out = out;
 			this.stand = stand;
@@ -209,6 +235,8 @@ public final class Updraft {
 	/** Ticks closer together than this are the server catching up after a stall; a gap longer than this was a stall (ns). */
 	private static final long CATCHING_UP = 20_000_000L;
 	private static final long STALLED = 250_000_000L;
+	/** Let go of within this many ticks, the hook was clicked, not held. */
+	private static final int CLICK = 5;
 	/** After a pull, how long the glider doesn't nudge, and how long the speed check stays off, in ticks. */
 	private static final int NO_NUDGE = 15;
 	private static final int FAST_TICKS = 40;
@@ -226,9 +254,14 @@ public final class Updraft {
 		if (pull == null) {
 			Direction out = hit.getDirection();
 			// Their eyes end up just off the face, so there's room for the rest of them.
-			pull = new Pull(hit.getLocation().add(out.getStepX() * 0.35, out.getStepY() * 0.35, out.getStepZ() * 0.35), out, null);
+			pull = new Pull(player, hit.getLocation().add(out.getStepX() * 0.35, out.getStepY() * 0.35, out.getStepZ() * 0.35), out, null);
 		}
 		PULLS.put(player.getUUID(), pull);
+	}
+
+	/** Lets go of a clicked pull (they clicked again, at nothing in reach). */
+	static void letGo(ServerPlayer player) {
+		stopPull(player);
 	}
 
 	private static void stopPull(ServerPlayer player) {
@@ -264,7 +297,7 @@ public final class Updraft {
 			Vec3 feet = new Vec3(on.getX() + 0.5 + out.getStepX() * 0.95, top + 0.3, on.getZ() + 0.5 + out.getStepZ() * 0.95);
 			Vec3 stand = new Vec3(on.getX() + 0.5, top + 0.01, on.getZ() + 0.5);
 			if (fits(player, stand) && fits(player, feet)) {
-				return new Pull(feet.add(0.0, player.getEyeHeight(), 0.0), out, stand);
+				return new Pull(player, feet.add(0.0, player.getEyeHeight(), 0.0), out, stand);
 			}
 		}
 		return null;
@@ -275,7 +308,8 @@ public final class Updraft {
 	}
 
 	/**
-	 * Carries on a player's pull while they hold the hook; letting go leaves them their speed. Their speed is set outright
+	 * Carries on a player's pull while they hold the hook; letting go leaves them their speed. If they only clicked, it goes
+	 * on by itself until they're there, sneak, or click again. Their speed is set outright
 	 * each tick rather than added to what their client last said, which is out of date by their connection's delay.
 	 */
 	private static void pull(ServerPlayer player) {
@@ -284,10 +318,23 @@ public final class Updraft {
 			return;
 		}
 		FAST_UNTIL.put(player.getUUID(), player.level().getServer().getTickCount() + FAST_TICKS);
-		if (player.isDeadOrDying() || player.isPassenger() || !player.isUsingItem() || !player.getUseItem().is(DeepContent.GRAPPLING_HOOK)) {
+		if (player.isDeadOrDying() || player.isPassenger()) {
 			stopPull(player);
 			return;
 		}
+		boolean sneak = player.getLastClientInput().shift();
+		if (!pull.clicked && !(player.isUsingItem() && player.getUseItem().is(DeepContent.GRAPPLING_HOOK))) {
+			pull.clicked = player.level().getServer().getTickCount() - pull.began <= CLICK;
+			if (!pull.clicked) {
+				stopPull(player);
+				return;
+			}
+		}
+		if (pull.clicked && sneak && !pull.sneaking) {
+			stopPull(player);
+			return;
+		}
+		pull.sneaking = sneak;
 		player.resetFallDistance();
 		long now = System.nanoTime();
 		long since = pull.steppedAt == 0L ? 0L : now - pull.steppedAt;
@@ -348,8 +395,13 @@ public final class Updraft {
 		pull.ticks++;
 	}
 
-	/** Holds them where the line brought them, against gravity, until they let go. */
+	/** Holds them where the line brought them, against gravity, until they let go. If they only clicked, a small hop, and they drop. */
 	private static void hang(ServerPlayer player, Pull pull) {
+		if (pull.clicked) {
+			stopPull(player);
+			push(player, new Vec3(pull.out.getStepX() * 0.08, pull.out == Direction.DOWN ? 0.0 : 0.36, pull.out.getStepZ() * 0.08));
+			return;
+		}
 		gravity(player, HANG_GRAVITY, -1.0);
 		Vec3 back = pull.hang.subtract(player.position());
 		double off = back.length();
@@ -453,29 +505,99 @@ public final class Updraft {
 			}
 			return;
 		}
-		double speed = RIDING.computeIfAbsent(id, key -> Math.min(1.6, 0.5 * COLUMN_SPAN / Math.max(2, pair.span())));
+		Vec3 motion = motion(player);
+		Ride ride = RIDING.computeIfAbsent(id, key -> new Ride(Math.min(1.6, 0.5 * COLUMN_SPAN / Math.max(2, pair.span())),
+			Math.clamp(motion.y, -FALL_IN, FALL_IN)));
 		gravity(player, COLUMN_GRAVITY, -1.0);
 		player.resetFallDistance();
 		Input input = player.getLastClientInput();
-		double feet = player.getY();
-		double vy = 0.0;
-		if (input.jump() && !input.shift()) {
-			double top = pair.upper().getY() + 1.0;
-			vy = Math.min(speed, Math.max(0.0, top - feet));
-		} else if (input.shift() && !input.jump()) {
-			// On past the block to the next one down; at the last, out of the bottom of the column.
-			double bottom = pair.lower().getY();
-			if (feet - bottom < speed) {
-				BlockPos under = under((ServerLevel) player.level(), pair.lower());
-				bottom = under != null ? under.getY() : bottom - 0.2;
-			}
-			vy = -Math.min(speed, Math.max(0.0, feet - bottom));
+		boolean up = input.jump() && !input.shift();
+		boolean down = input.shift() && !input.jump();
+		if (player.onGround() && !up && !down) {
+			// Standing on something in the column: they walk as usual.
+			ride.rise = 0.0;
+			return;
 		}
-		Vec3 motion = motion(player);
-		push(player, new Vec3(motion.x, vy, motion.z));
-		if (player.tickCount % 3 == 0) {
-			ServerLevel level = (ServerLevel) player.level();
-			level.sendParticles(ParticleTypes.CLOUD, pair.lower().getX() + 0.5, feet + 0.5, pair.lower().getZ() + 0.5, 2, 0.6, 1.0, 0.6, 0.01);
+		double wanted = up ? ride.speed : down ? -ride.speed : 0.0;
+		double change = (wanted - ride.rise) * (wanted == 0.0 ? RIDE_EASE : RIDE_START);
+		change = Math.copySign(Math.min(Math.max(Math.abs(change), RIDE_LEAST), Math.abs(wanted - ride.rise)), change);
+		ride.rise += change;
+		double feet = player.getY();
+		if (ride.rise > 0.0) {
+			// As far as the top of the last block.
+			ride.rise = Math.min(ride.rise, Math.max(0.0, pair.upper().getY() + 1.0 - feet));
+		} else if (ride.rise < 0.0) {
+			// On past the block to the next one down; at the last, out of the bottom of the column, if that's what they want.
+			double bottom = pair.lower().getY();
+			if (feet - bottom < -ride.rise) {
+				BlockPos under = under((ServerLevel) player.level(), pair.lower());
+				bottom = under != null ? under.getY() : down ? bottom - 0.2 : bottom;
+			}
+			ride.rise = -Math.min(-ride.rise, Math.max(0.0, feet - bottom));
+		}
+		// Sideways too the speed is worked towards, not added to: what their client last said is out of date by their connection's delay.
+		Vec3 steer = steer(player, input);
+		push(player, new Vec3(motion.x + (steer.x - motion.x) * STEER_EASE, ride.rise, motion.z + (steer.z - motion.z) * STEER_EASE));
+	}
+
+	/** Which way the movement keys point, for where they're looking, at the speed riders steer; nothing with none held. */
+	private static Vec3 steer(ServerPlayer player, Input input) {
+		double ahead = (input.forward() ? 1.0 : 0.0) - (input.backward() ? 1.0 : 0.0);
+		double left = (input.left() ? 1.0 : 0.0) - (input.right() ? 1.0 : 0.0);
+		double length = Math.hypot(ahead, left);
+		if (length == 0.0) {
+			return Vec3.ZERO;
+		}
+		double yaw = Math.toRadians(player.getYRot());
+		double x = -Math.sin(yaw) * ahead + Math.cos(yaw) * left;
+		double z = Math.cos(yaw) * ahead + Math.sin(yaw) * left;
+		return new Vec3(x * STEER / length, 0.0, z * STEER / length);
+	}
+
+	/** How near a column players see its wind from, and ticks between gusts. */
+	private static final double WIND_NEAR = 28.0;
+	private static final int WIND_EVERY = 4;
+
+	/**
+	 * The wind in the part of a column between a block and the next one below it: wisps rising through everywhere it carries
+	 * people, for players near it. Called every tick for each column block in loaded chunks.
+	 */
+	static void wind(ServerLevel level, BlockPos upper) {
+		if (Math.floorMod(level.getGameTime() + upper.getY() * 7L + upper.getX(), WIND_EVERY) != 0) {
+			return;
+		}
+		List<ServerPlayer> near = null;
+		for (ServerPlayer player : level.players()) {
+			double dx = player.getX() - upper.getX() - 0.5;
+			double dz = player.getZ() - upper.getZ() - 0.5;
+			double dy = Math.max(0.0, Math.max(player.getY() - upper.getY() - 1.0, upper.getY() - COLUMN_SPAN - player.getY()));
+			if (dx * dx + dy * dy + dz * dz < WIND_NEAR * WIND_NEAR) {
+				if (near == null) {
+					near = new ArrayList<>();
+				}
+				near.add(player);
+			}
+		}
+		BlockPos lower = near == null ? null : under(level, upper);
+		if (lower == null) {
+			return;
+		}
+		int span = upper.getY() - lower.getY();
+		var random = level.getRandom();
+		int wisps = 1 + span / 6;
+		for (int i = 0; i < wisps; i++) {
+			double x = lower.getX() - 1.0 + random.nextDouble() * 3.0;
+			double y = lower.getY() + random.nextDouble() * span;
+			double z = lower.getZ() - 1.0 + random.nextDouble() * 3.0;
+			boolean gust = random.nextInt(4) == 0;
+			for (ServerPlayer player : near) {
+				if (gust) {
+					level.sendParticles(player, ParticleTypes.SMALL_GUST, false, false, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+				} else {
+					// None, with a speed: one particle going that way.
+					level.sendParticles(player, ParticleTypes.CLOUD, false, false, x, y, z, 0, 0.0, 1.0, 0.0, 0.22);
+				}
+			}
 		}
 	}
 

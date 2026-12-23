@@ -109,6 +109,7 @@ public final class UpdraftItems {
 			}
 			HitResult hit = player.pick(RANGE, 0.0F, false);
 			if (hit.getType() != HitResult.Type.BLOCK || !(hit instanceof BlockHitResult block)) {
+				Updraft.letGo(serverPlayer);
 				return InteractionResult.FAIL;
 			}
 			if (!Updraft.spend(serverPlayer, Updraft.HOOK_COST)) {
@@ -117,7 +118,7 @@ public final class UpdraftItems {
 			}
 			Vec3 eye = player.getEyePosition();
 			Updraft.reel(serverPlayer, block);
-			// Until they let go ({@link Updraft} stops the pull when they're no longer using it).
+			// Until they let go ({@link Updraft} stops the pull when they're no longer using it, unless it was only a click).
 			player.startUsingItem(hand);
 			player.getCooldowns().addCooldown(player.getItemInHand(hand), COOLDOWN_TICKS);
 			player.resetFallDistance();

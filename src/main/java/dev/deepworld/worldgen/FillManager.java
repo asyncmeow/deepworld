@@ -4,6 +4,8 @@ import dev.deepworld.DeepWorld;
 import dev.deepworld.world.DeepWorldState;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import eu.pb4.polymer.virtualentity.api.BlockWithElementHolder;
+import eu.pb4.polymer.virtualentity.api.attachment.BlockBoundAttachment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
@@ -772,6 +774,7 @@ public final class FillManager {
 		target.getSections()[targetIndex] = newSection;
 
 		copyBlockEntities(target, shadow, sectionY, state);
+		attachDisplays(level, target, oldSection, newSection, baseX, baseY, baseZ);
 		// POIs (workstations, beds, bells) come from the copied blocks themselves.
 		level.getPoiManager().checkConsistencyWithBlocks(SectionPos.of(target.getPos(), sectionY), newSection);
 		shadow.scheduleTicks(sectionY, target, level.getGameTime());
@@ -799,6 +802,40 @@ public final class FillManager {
 					boolean onFace = x == 0 || x == 15 || y == 0 || y == 15 || z == 0 || z == 15;
 					if (onFace || newState.getLightEmission() > 0 || oldState.getLightEmission() > 0) {
 						lightEngine.checkBlock(pos.set(baseX + x, baseY + y, baseZ + z));
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Deep World's blocks are drawn by display entities that Polymer adds when one is placed or its chunk is loaded. Swapping
+	 * in a whole section is neither, so without this a copied one shows as its plain stand-in until the chunk is next loaded.
+	 */
+	private static void attachDisplays(ServerLevel level, LevelChunk target, LevelChunkSection before, LevelChunkSection after, int baseX, int baseY, int baseZ) {
+		java.util.function.Predicate<BlockState> drawn = state -> BlockWithElementHolder.get(state) != null;
+		if (!before.maybeHas(drawn) && !after.maybeHas(drawn)) {
+			return;
+		}
+		for (int x = 0; x < 16; x++) {
+			for (int y = 0; y < 16; y++) {
+				for (int z = 0; z < 16; z++) {
+					BlockState now = after.getBlockState(x, y, z);
+					BlockWithElementHolder block = BlockWithElementHolder.get(now);
+					if (block == null && BlockWithElementHolder.get(before.getBlockState(x, y, z)) == null) {
+						continue;
+					}
+					BlockPos pos = new BlockPos(baseX + x, baseY + y, baseZ + z);
+					BlockBoundAttachment old = BlockBoundAttachment.get(target, pos);
+					if (old != null) {
+						if (old.getBlockState() == now) {
+							continue;
+						}
+						old.destroy();
+					}
+					var holder = block == null ? null : block.createElementHolder(level, pos, now);
+					if (holder != null) {
+						BlockBoundAttachment.of(holder, level, target, pos, now);
 					}
 				}
 			}

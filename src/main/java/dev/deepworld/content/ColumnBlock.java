@@ -35,6 +35,17 @@ public final class ColumnBlock extends DisplayedBlock {
 		ring(level, pos, false);
 	}
 
+	@Override
+	protected void tickNear(ServerLevel level, BlockPos pos) {
+		Updraft.wind(level, pos);
+	}
+
+	@Override
+	protected float viewRange() {
+		// Seen from far up or down the shaft.
+		return 3.0F;
+	}
+
 	private static void ring(ServerLevel level, BlockPos pos, boolean lit) {
 		java.util.List<BlockPos> bulbs = new java.util.ArrayList<>();
 		for (int dx = -2; dx <= 2; dx++) {

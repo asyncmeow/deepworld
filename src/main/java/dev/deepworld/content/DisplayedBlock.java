@@ -52,6 +52,7 @@ public class DisplayedBlock extends Block implements PolymerBlock, BlockWithElem
 			@Override
 			protected void onTick() {
 				tickDisplay(this, level, pos);
+				DisplayedBlock.this.tickNear(level, pos);
 			}
 		};
 		ItemDisplayElement display = new ItemDisplayElement(new ItemStack(this.asItem()));
@@ -59,10 +60,19 @@ public class DisplayedBlock extends Block implements PolymerBlock, BlockWithElem
 		display.setScale(new Vector3f(SCALE));
 		display.setDisplayWidth(1.0F);
 		display.setDisplayHeight(1.0F);
-		display.setViewRange(1.0F);
+		display.setViewRange(this.viewRange());
 		display.setBrightness(light(level, pos));
 		holder.addElement(display);
 		return holder;
+	}
+
+	/** Every tick, for each of these in a loaded chunk. */
+	protected void tickNear(ServerLevel level, BlockPos pos) {
+	}
+
+	/** How far off the display is drawn, in 64 blocks (at the usual entity distance). */
+	protected float viewRange() {
+		return 1.0F;
 	}
 
 	/** Ticked by Polymer, so the brightness can follow the light. */

@@ -75,10 +75,10 @@ public final class DeepContent {
 		UPDRAFT_CUSHION = block("updraft_cushion", "Updraft Cushion", Items.WOOL.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE),
 			BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.8F).sound(BlockSoundSets.WOOL),
 			properties -> new CushionBlock(properties, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE).defaultBlockState()));
-		// The same hardness as its stand-in (chiseled deepslate), so the client's mining matches.
-		UPDRAFT_COLUMN = block("updraft_column", "Updraft Column", Items.CHISELED_DEEPSLATE,
-			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_BRICKS),
-			properties -> new ColumnBlock(properties, Blocks.CHISELED_DEEPSLATE.defaultBlockState()));
+		// The same hardness as its stand-in, so the client's mining matches. Teal like the block itself, to stand out in deepslate.
+		UPDRAFT_COLUMN = block("updraft_column", "Updraft Column", Items.CHISELED_COPPER.waxed().oxidized(),
+			BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.COPPER),
+			properties -> new ColumnBlock(properties, Blocks.CHISELED_COPPER.waxed().oxidized().defaultBlockState()));
 
 		UPDRAFT_SHARD = item("updraft_shard", "Updraft Shard", UpdraftItems.Shard::new, new Item.Properties());
 		UPDRAFT_GLIDER = item("updraft_glider", "Updraft Glider", UpdraftItems.Glider::new, new Item.Properties()

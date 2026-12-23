@@ -29,7 +29,7 @@ public final class DeepSpawner {
 	private static final int MONSTER_CAP = 30;
 	private static final int AMBIENT_CAP = 3;
 	/** Bats are tried for once in this many attempts. */
-	private static final int AMBIENT_EVERY = 32;
+	private static final int AMBIENT_EVERY = 10;
 	private static final double CAP_RADIUS = 96.0;
 
 	private DeepSpawner() {

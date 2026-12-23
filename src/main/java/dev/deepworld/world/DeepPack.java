@@ -321,5 +321,13 @@ public final class DeepPack {
 			}
 		}
 		remove.forEach(Entity::discard);
+		// And the displays on Deep World's blocks, which are only sent to players with the pack.
+		if (LOADED.contains(player.getUUID())) {
+			player.getChunkTrackingView().forEach(at -> {
+				if (level.getChunkSource().getChunkNow(at.x(), at.z()) instanceof eu.pb4.polymer.virtualentity.impl.HolderAttachmentHolder chunk) {
+					chunk.polymerVE$getHolders().forEach(attachment -> attachment.holder().startWatching(player));
+				}
+			});
+		}
 	}
 }
