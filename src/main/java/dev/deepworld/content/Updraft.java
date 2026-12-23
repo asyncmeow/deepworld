@@ -1,6 +1,8 @@
 package dev.deepworld.content;
 
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CopperBulbBlock;
@@ -236,6 +238,8 @@ public final class Updraft {
 	private static final int PULL_STUCK = 12;
 	/** The same for a clicked pull, which has nothing to hold on for, once it's well under way. */
 	private static final int CLICK_STUCK = 5;
+	/** A pull to a floor is over once they stand on something this near the spot. */
+	private static final double LANDED = 2.5;
 	/** Gliding, the line lets go this far out, at full speed, and turns them to fly on. */
 	private static final double GLIDE_PAST = 7.0;
 	/** Ticks closer together than this are the server catching up after a stall; a gap longer than this was a stall (ns). */
@@ -373,6 +377,11 @@ public final class Updraft {
 				pull.hang = player.position();
 				hang(player, pull);
 			}
+			return;
+		}
+		if (pull.out == Direction.UP && distance < LANDED && player.onGround() && pull.ticks > 1) {
+			// Down by what they hooked, maybe slid a little past it: pulling them back would only make them hop.
+			stopPull(player);
 			return;
 		}
 		if (pull.stand != null) {
@@ -584,26 +593,31 @@ public final class Updraft {
 	/** Gaps in columns, one block missing, whose ring of lights is flickering, by the block over them. */
 	private static final Map<BlockPos, BlockPos> SPUTTERING = new HashMap<>();
 
-	/** Where one block is missing from a column: sparks, and the lights round it flicker, so it's seen by those falling past. */
+	/** Where one block is missing from a column: it crackles and sparks, and the lights round it flicker, so it's noticed by those falling past. */
 	private static void sputter(ServerLevel level, BlockPos upper, BlockPos gap, List<ServerPlayer> near) {
 		SPUTTERING.put(upper.immutable(), gap);
 		var random = level.getRandom();
-		boolean flash = random.nextInt(4) == 0;
-		ring(level, gap, flash);
-		if (flash || random.nextInt(3) == 0) {
-			for (ServerPlayer player : near) {
-				level.sendParticles(player, ParticleTypes.ELECTRIC_SPARK, true, false, gap.getX() + 0.5, gap.getY() + 0.5, gap.getZ() + 0.5, flash ? 14 : 4, 0.5, 0.4, 0.5, 0.25);
-			}
+		ring(level, gap, FLICKER);
+		boolean burst = random.nextInt(3) == 0;
+		for (ServerPlayer player : near) {
+			level.sendParticles(player, ParticleTypes.ELECTRIC_SPARK, true, false, gap.getX() + 0.5, gap.getY() + 0.5, gap.getZ() + 0.5, burst ? 30 : 6, 0.6, 0.6, 0.6, 0.4);
+		}
+		if (burst) {
+			level.playSound(null, gap, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.7F, 0.5F + random.nextFloat() * 0.4F);
 		}
 	}
 
-	/** Lights or darkens the copper bulbs of a lift's ring round a column block's place. */
-	private static void ring(ServerLevel level, BlockPos middle, boolean lit) {
+	/** The share of a broken ring's lights lit at any moment. */
+	private static final float FLICKER = 0.4F;
+
+	/** Lights this share of the copper bulbs of a lift's ring round a column block's place, picked anew each time. */
+	private static void ring(ServerLevel level, BlockPos middle, float share) {
 		for (int dx = -2; dx <= 2; dx++) {
 			for (int dz = -2; dz <= 2; dz++) {
 				BlockPos pos = middle.offset(dx, 0, dz);
 				if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && level.isLoaded(pos)) {
 					BlockState state = level.getBlockState(pos);
+					boolean lit = level.getRandom().nextFloat() < share;
 					if (state.is(Blocks.COPPER_BULB.waxed().exposed()) && !state.getValue(CopperBulbBlock.POWERED) && state.getValue(CopperBulbBlock.LIT) != lit) {
 						level.setBlock(pos, state.setValue(CopperBulbBlock.LIT, lit), Block.UPDATE_CLIENTS);
 					}
@@ -647,7 +661,7 @@ public final class Updraft {
 		}
 		BlockPos mended = SPUTTERING.remove(upper);
 		if (mended != null) {
-			ring(level, mended, true);
+			ring(level, mended, 1.0F);
 		}
 		int span = upper.getY() - lower.getY();
 		var random = level.getRandom();

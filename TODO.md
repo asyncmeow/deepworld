@@ -747,7 +747,7 @@ The last three of item 20's biomes.
 - **Hole zone size varies per hole** (owner asked, 18 Dec, needs a fresh world): 60-116 across, 80-128 long, 36-68 high (`MirrorZones.forHole`); `hole info` shows the size. Four test holes: 78x126x62, 70x80x40, 98x84x64, 60x122x64. They were 1-90% open (one nearly solid: the cave noise happened to be closed there), so every zone now also gets a **hall** in its middle (`MirrorDensityFunction.HALL`, out to 0.38 of the zone, roughened by the cave noise): now 11-90% open, all still mirrored (100.0% rounded; ores match except 2-10 per zone where the rock isn't mirrored). Screenshots of the four in `profiles/look-mirror-sizes/`. Seen: ore and blobs in the zone's outer part (where the terrain fades back to normal) aren't mirrored, as intended.
 - Client run with the screenshot agent (18 Dec, `profiles/look-agent/`): works, 28 shots, no crashes. The mirror reads clearly in-game with night vision (passage end, scattered zone); without it it's very dark, only the calcite shows faintly. The root cave looks right (roots, mangrove columns, patchy mud floor). Both village passages are natural caves now. The `51-mirror-middle-*` shots are useless: the zone's middle point is inside rock, so the spectator sees through to unloaded chunks.
 
-## Owner's notes, review of 22 Dec, fourth round (built 22 Dec, needs a fresh world; NOT yet tried in a client)
+## Owner's notes, review of 22 Dec, fourth round (built 22 Dec, needs a fresh world; tried in a client the same night)
 
 - [x] **Lift, top station: riding up stops "one block short" of getting off.** The owner put another column block on top to get out, which works but feels
   wrong. Very likely from this round's easing at column ends (`Updraft.arrive`): it closes in on the floor's height (feet Y -99) from below and
@@ -755,12 +755,12 @@ The last three of item 20's biomes.
   shows it and was misread: holding jump and forward at Y -99.0, the player stopped dead at z 55.3, right against the edge of the doorway.
   Before the easing, overshooting hid it. Fix: carry riders clearly above the last block (about half a block?) and hold them there without
   bobbing. Test by walking out of the top station with jump held, let go, and with forward held all the way up. Also a free-standing column's top.
-  - **Built, not tried in a client:** riders are carried 0.6 over the last block and held there (`Updraft.OVER_TOP`). To try: walking out at the top with jump held, let go, and with
-    forward held all the way; a free-standing column's top.
+  - **Done, tried in a client:** riders are carried 0.6 over the last block and held there (`Updraft.OVER_TOP`). Walking out worked with jump held, let go, and with
+    forward held all the way; so did stepping off a free-standing column's top.
 - [x] **Going down, the missing column isn't noticeable:** the owner fell right through the gap and only noticed it going up. Going up it's clear now.
   Ideas, none agreed: a snapped chain and bits of a broken column at the gap, the dark ring made to stand out from above (sparks, a flickering
   bulb), or something at the upper mine's station, which is just above it.
-  - **Built, not tried in a client (Claude's pick from the ideas):** the chain is snapped off for 4 blocks over the gap, leaving a bare seat; sparks there, and the ring's lights flicker
+  - **Done, seen in a client (Claude's pick from the ideas; the first version was too faint to notice from above, so it has more sparks, a crackle and each light flickers by itself):** the chain is snapped off for 4 blocks over the gap, leaving a bare seat; sparks there, and the ring's lights flicker
     (`Updraft.sputter`, any column with one block missing). Mending it lights the ring for good.
 - Fine: column look without a restart, wind near columns, the drift on letting go, no bobbing at the top, seeing the way on from below the gap,
   a column in the gap joining the halves (first time tried), nothing foreign in the shaft.
@@ -797,7 +797,7 @@ The last three of item 20's biomes.
   - The smelter's chests are within the golems' 32 block search: check they give up on them, as the aisle has no way out while the door's shut.
   - **Built to the draft, tested on a server:** 13 along by 12 across, aisle 2 wide, 30 double chests: 9 columns on one side and 6 on the other, two high; frames on the room-side ends (a few fallen).
     The hidden door is at the back of a one-block niche with the lever beside it; it opened and shut after the shadow copy. Two golems sorted a mixed load onto matching stock, the rest into
-    empty chests. They look in the ten nearest chests only, so common mining items are stocked in both banks nearest the copper chests. Not tried: pulling the lever by hand, waking them there.
+    empty chests. They look in the ten nearest chests only, so common mining items are stocked in both banks nearest the copper chests. The door's lever works by hand in a client, and the aisle can be walked. Not tried: waking them there.
 - [x] **Smelter: feed the furnaces with a minecart that shares items out evenly** (owner's idea). Now a chain of hoppers runs along each bank, so the
   first furnaces fill up before the last get anything. Plan: a hopper minecart shuttling on rails over a row of hoppers, one above each furnace,
   each taking about an item a pass; loaded from the input chest at one end, where it waits until it has a load. Same for fuel, on a second track
@@ -805,16 +805,19 @@ The last three of item 20's biomes.
   The repair puzzle could be the track instead of a hopper: a gap in the rails and the cart standing dead, spare rails in the store.
   Check when building: how even it really is with 1, 16 and 64 items and a cart that's nearly empty; that it restarts by itself after the chunk
   unloads and after a server restart; that carts (entities) come over from the shadow once, without doubles; and the cost of it running for ever.
-  - **Built, tested on a server:** two hopper minecarts a bank, on tracks all of powered rails, so one lever starts and stops both. 64 items went 12/13/13/13/13 and 40 coal 8 each; the blast
-    bank smelted 16 gold once its missing rail was in (spare in the store's barrel). The chests are double as one rail's worth of loading was too little for a round trip. The carts came over from the
-    shadow once each. A restart in mid-run lost nothing (128 items, 25/25/26/26/26). Not measured: the running cost. Found switched off, so it costs next to nothing until used.
+  - **Built, tested on a server:** two hopper minecarts a bank, on tracks started and stopped by one lever. 64 items went 12/13/13/13/13 and 40 coal 8 each; the blast
+    bank smelted 16 gold in an earlier version of the track. The chests are double as one rail's worth of loading was too little for a round trip. The carts came over from the
+    shadow once each. **Changed after the client run:** with powered rails all along, turning the lever off stopped the carts anywhere on the track and turning it on didn't start
+    them again. Now only the ends are powered rails (the chest end always, by a redstone block; the far end by the lever) and the carts park by the lever; activator rails between, as plain rails bend to join the track beside them. As a gap would derail a parked cart,
+    the blast bank lacks its cart for items instead of a rail (spare hopper minecart in the store's barrel). Tested on the generated track: 64 raw iron all came out, stopped and started again 3 times
+    out of 3, and both banks (the blast one with a cart put in) finished 64 of 64 after a server restart in mid-run. Not measured: the running cost. Found switched off, so it costs next to nothing until used.
 - [x] **Mine staircases are one block too low** (owner's screenshot, upper mine, bottom of the stairs at -435, -228, -298). Confirmed in the owner's save:
   the first stair is a whole block below the floor above it (floor block Y -218, stair Y -219), so you drop off the top and have to jump to get
   back up; and the last one is sunk into the floor below (stair and floor both Y -228), leaving a notch. Stairs face the right way.
   Cause: `DeepMine.each` sets a staircase's floor to `part.y - (along + 1)`. Raise every stair by one: the first level with the upper floor, the
   last on top of the lower one. Mind headroom, `box()`'s drop, and what follows on at `end.y - length`. All deep mines, random ones too.
   Check by scanning every staircase of a few mines for steps over half a block, and by walking one up in a client without jumping.
-  - **Done:** 136 columns of stairs scanned in one world: level with the upper floor but for snow, or another flight, in the way. Not walked in a client.
+  - **Done:** 136 columns of stairs scanned in one world: level with the upper floor but for snow, or another flight, in the way. One was walked in a client: up 10 blocks without jumping.
     Seen: some stairs lead only into solid rock at the bottom (the mine had no room to go on there). As before; not changed.
 - [x] **Most mine barrels are empty** (owner: "chests have loot but barrels don't"). Not a loot bug: `DeepMine.stock` only gives loot to some, the rest are
   scenery. In the owner's save round the lift: 29 barrels empty, 11 with loot not yet rolled; none of the chests was empty.
@@ -829,7 +832,8 @@ The last three of item 20's biomes.
   wall's small hop unless it's a ceiling. Fix: no hop off a floor (`pull.out == UP`): just let go; the same for a held one, which would otherwise be held
   against the ground. Test floors at several angles and distances, with a click and a hold, and check walls still hop. (Only walls, ceilings and
   ledges were tried in the client before.)
-  - **Built, not tried in a client:** on a floor the pull aims for the feet, and ends by letting go, never a hop.
+  - **Done, tried in a client:** on a floor the pull aims for the feet, and ends by letting go as soon as they've landed by the spot (`LANDED`; it hopped up to a block when they slid
+    past). Clicks and holds, level and 12 blocks down, at six distances. Ledges and walls still work, and walls still hop.
 - [x] **Hanging lanterns under a ceiling that already glows** (owner's screenshot, -737, -2005, -153, biome `glass_strata`: "kinda redundant lol"). The
   glass strata there is glass over solid sea lanterns, and the villages' light passes (`TownBuilder.lights`, `GalleryVillage.lights`) hang lanterns on
   chains at set spots without looking at the ceiling. (Not checked which of the two villages this one is.) Fix in both: leave a lantern out when

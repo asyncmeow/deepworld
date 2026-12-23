@@ -43,7 +43,7 @@ import java.util.List;
  *
  * <p>On the other a bulk smelter: a bank of furnaces and one of blast furnaces. Over each a hopper minecart runs to and fro, under
  * the chest for what's to be smelted and over a hopper for each furnace, so they all get the same; another does the same with
- * fuel behind them. One lever a bank starts both. One bank has lost a rail.
+ * fuel behind them. One lever a bank starts and stops both. One bank has lost a cart.
  *
  * <p>Places are {@code along} the station's side from the shaft's middle, {@code across} it (positive is the store's side),
  * and {@code up} from the floor's top.
@@ -218,7 +218,7 @@ final class LiftWorkshops {
 		for (int[] lantern : new int[][]{{0, 7}, {0, 15}, {12, 15}, {12, 9}}) {
 			this.set(clip, this.at(lantern[0], lantern[1], HIGH - 1), hanging());
 		}
-		// Tools of the trade by the door: an axe that has scraped off more than one coat of green, and a rail for next door.
+		// Tools of the trade by the door: an axe that has scraped off more than one coat of green, and a cart for next door.
 		BlockPos barrel = this.at(BANK_TWO - 1, 6, 0);
 		if (clip.isInside(barrel)) {
 			this.shadow.setBlock(barrel, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), QUIET);
@@ -226,7 +226,7 @@ final class LiftWorkshops {
 				ItemStack axe = new ItemStack(Items.IRON_AXE);
 				axe.setDamageValue(180);
 				container.setItem(4, axe);
-				container.setItem(12, new ItemStack(Items.POWERED_RAIL));
+				container.setItem(12, new ItemStack(Items.HOPPER_MINECART));
 				container.setItem(15, new ItemStack(Items.HONEYCOMB, 5));
 			}
 		}
@@ -281,8 +281,10 @@ final class LiftWorkshops {
 	/**
 	 * A bank of furnaces along a wall of the smelter, {@code along} from the shaft, the wall {@code wall} (1 or -1) further on.
 	 * A track runs over the furnaces' own hoppers, and a lower one behind over the hoppers that push fuel in. At the end by
-	 * the door each passes under its chest, which the cart empties as it stands there. Every rail is a powered one: a lever at the far
-	 * end powers both tracks through the block between them, and the carts are kicked back by the block at either end.
+	 * the door each passes under its chest, which the cart empties as it goes by. There a redstone block keeps the powered rails on, so
+	 * the carts are always kicked back; the one at the far end goes by the lever, and holds the carts while it's off. Between
+	 * them are activator rails, which do nothing without power: unpowered powered rails would stop a cart wherever it was, with
+	 * nothing to start it again, and plain rails bend to join the track beside them.
 	 * A line of hoppers in the floor carries what's done to the chest at the far end.
 	 */
 	private void bank(BoundingBox clip, int along, int wall, Block furnace, boolean whole) {
@@ -291,7 +293,9 @@ final class LiftWorkshops {
 		Direction towards = wall > 0 ? this.side.getOpposite() : this.side;
 		BlockState hopper = Blocks.HOPPER.defaultBlockState();
 		BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, towards);
-		BlockState rail = Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, on.getAxis() == Direction.Axis.X ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH);
+		RailShape shape = on.getAxis() == Direction.Axis.X ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH;
+		BlockState powered = Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, shape);
+		BlockState plain = Blocks.ACTIVATOR_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, shape);
 		int last = FIRST + FURNACES - 1;
 		int start = FIRST - 2;
 		int end = last + 2;
@@ -314,11 +318,11 @@ final class LiftWorkshops {
 			this.set(clip, this.at(along, -i, 1), hopper.setValue(HopperBlock.FACING, Direction.DOWN));
 			this.set(clip, this.at(behind, -i, 0), hopper.setValue(HopperBlock.FACING, towards));
 		}
+		// Under one track and beside the other.
+		this.set(clip, this.at(along, -start, 1), Blocks.REDSTONE_BLOCK.defaultBlockState());
 		for (int out = start; out <= end; out++) {
-			// The other bank has lost one, so the lever's power doesn't reach the cart.
-			if (whole || out != FIRST + 2) {
-				this.set(clip, this.at(along, -out, 2), rail);
-			}
+			BlockState rail = out <= start + 1 || out == end ? powered : plain;
+			this.set(clip, this.at(along, -out, 2), rail);
 			this.set(clip, this.at(behind, -out, 1), rail);
 		}
 		this.set(clip, this.at(along - wall, -end, 1), lever(towards, false));
@@ -331,8 +335,11 @@ final class LiftWorkshops {
 		}
 		this.fill(clip, this.at(along, -last - 1, -1), chest,
 			whole ? Items.IRON_INGOT : null, 7);
-		this.cart(clip, this.at(along, -start, 2));
-		this.cart(clip, this.at(behind, -start, 1));
+		// Parked by the lever. The other bank has lost the one for what's to be smelted.
+		if (whole) {
+			this.cart(clip, this.at(along, -end, 2));
+		}
+		this.cart(clip, this.at(behind, -end, 1));
 	}
 
 	private void cart(BoundingBox clip, BlockPos pos) {
