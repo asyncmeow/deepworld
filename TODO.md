@@ -829,4 +829,11 @@ The last three of item 20's biomes.
   everyone would do one thing for ever and never sleep or restock. Shifts need a small mixin, for villagers below the band only.
   Check: they still work, restock, meet (the ones on shift together), sleep and breed; children play; one brought up to the surface goes back to the sun;
   shared beds aren't fought over.
+- [ ] **A fossil hangs in mid-air in the scale fields** (owner's screenshot, x -309..-305, y -987..-983, z -225..-213; the vanilla kind with diamond ore,
+  18+ blocks of air under it). It's in the shadow too, so worldgen put it there, not the copy. The scale fields' biome has no fossils: it comes from
+  the `fossil_beds` biome next to or above the cavern (`deep/fossil_beds/fossil_lower`, three tries a chunk). The biome is checked at the spot tried,
+  but a fossil goes in lower than that and spreads over blocks beside it, so one tried in the rock can end up in the cavern (likely, not traced).
+  Fix: a placement check that keeps fossils clear of every special cavern (scale fields, skeleton cavern, low gravity, stopped time, lattice, shard fields),
+  with a margin for how far they drop and spread, beside `away_from_lakes`. Check by counting bone and diamond ore with air all round in several
+  scale fields over two or three seeds (the skeleton cavern's own bones don't count).
 - Not answered yet: hook, skeleton cavern, bats, `hole info`.
