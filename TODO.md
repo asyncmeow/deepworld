@@ -341,6 +341,16 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   cloud puffs round someone who's riding. Should rise the length of each joined pair, across the 3x3 that carries you; sent only to
   players close by, few enough not to cost frames in the 456-block lift.
 
+- [ ] **Deep mines bigger, with rooms players can take over.** Now: up to 44 parts for random ones, 22 for each of the lift's two.
+  Proposed (sizes not agreed): about twice that, more levels, and wider main galleries so it reads as one big works.
+  - [ ] **Disused copper golem storage room:** copper chest to drop things in, rows of ordinary chests to sort into, oxidised golem statues
+    standing about to wake up. Check in 26.4 how a statue is woken (axe?) and how far a golem looks for chests, and lay the room out to fit,
+    so it works once woken. Some old stock in the chests, plus the odd broken aisle to repair.
+  - [ ] **Bulk smelter:** a bank of furnaces (blast furnaces too) fed and emptied by hoppers from one input chest, one fuel chest and one
+    output chest. Works as found or with one or two pieces to put back; little or no fuel left. Mind the cost of many hoppers ticking.
+  - Proposed: each of the lift's mines always gets one of the two (storage in one, smelter in the other), random mines by chance.
+  - The bigger lift mines also have to keep clear of the hole's caves (see the snow blocks item).
+
 ## Owner's notes, review of 22 Dec, second round (built 22 Dec on branch `round-22-dec`, needs a fresh world; tried in a client)
 
 - [x] Hook: speed is good, but it feels weird not to have to hold right-click to stay latched on.
