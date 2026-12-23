@@ -816,4 +816,8 @@ The last three of item 20's biomes.
   wall's small hop unless it's a ceiling. Fix: no hop off a floor (`pull.out == UP`): just let go; the same for a held one, which would otherwise be held
   against the ground. Test floors at several angles and distances, with a click and a hold, and check walls still hop. (Only walls, ceilings and
   ledges were tried in the client before.)
+- [ ] **Hanging lanterns under a ceiling that already glows** (owner's screenshot, -737, -2005, -153, biome `glass_strata`: "kinda redundant lol"). The
+  glass strata there is glass over solid sea lanterns, and the villages' light passes (`TownBuilder.lights`, `GalleryVillage.lights`) hang lanterns on
+  chains at set spots without looking at the ceiling. (Not checked which of the two villages this one is.) Fix in both: leave a lantern out when
+  the ceiling round it already has sea lanterns or other bright blocks. Keep the glow berries, and check nothing goes dark (mobs) where the glow ends.
 - Not answered yet: hook, skeleton cavern, bats, `hole info`.
