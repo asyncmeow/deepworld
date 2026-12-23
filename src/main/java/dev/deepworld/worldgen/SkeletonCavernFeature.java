@@ -66,9 +66,9 @@ public record SkeletonCavernFeature() implements Feature {
 	}
 
 	/** How far the floor rises and dips, how deep the channels are, and how high silt lies against the walls and round bones. */
-	private static final double ROLL = 2.6;
-	private static final double CHANNEL = 1.7;
-	private static final double BANK = 3.5;
+	private static final double ROLL = 6.5;
+	private static final double CHANNEL = 2.6;
+	private static final double BANK = 5.0;
 	private static final double SILT = 1.6;
 
 	/** The top of the floor in a column, before rounding, without the silt round the skeletons. */
@@ -76,7 +76,7 @@ public record SkeletonCavernFeature() implements Feature {
 		// Broad noise: the walls' own, stretched to about 40 blocks, with a little at half that.
 		double broad = noise(zone, x / 3.4, z / 3.4, 300);
 		double fine = noise(zone, x / 1.5, z / 1.5, 700);
-		double height = broad * ROLL + fine * 0.7;
+		double height = broad * ROLL + fine * 1.3;
 		// Channels wander where another noise crosses zero.
 		double bed = Math.abs(noise(zone, x / 3.8, z / 3.8, 1100));
 		if (bed < 0.13) {

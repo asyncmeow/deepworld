@@ -130,7 +130,19 @@ public final class DeepMine {
 		List<Part> parts = new ArrayList<>();
 		List<End> ends = new ArrayList<>();
 		ends.add(new End(start.getX(), start.getY(), start.getZ(), dir, 0, null));
-		while (!ends.isEmpty() && parts.size() < most) {
+		int more = most;
+		while (parts.size() < most) {
+			if (ends.isEmpty()) {
+				// Everything has come to an end too soon: another way off a gallery there is already.
+				if (parts.isEmpty() || more-- <= 0) {
+					break;
+				}
+				Part from = parts.get(random.nextInt(parts.size()));
+				if (from.kind == GALLERY && from.length > 11) {
+					ends.add(branch(from, random, MAIN));
+				}
+				continue;
+			}
 			// Mostly the oldest end, so it spreads out evenly.
 			End end = ends.remove(random.nextInt(Math.min(3, ends.size())));
 			Part gallery = null;
@@ -147,39 +159,39 @@ public final class DeepMine {
 			}
 			// Side galleries, starting just outside this one's wall.
 			if (gallery.length > 14 && random.nextFloat() < 0.5F) {
-				Direction side = random.nextBoolean() ? end.dir.getClockWise() : end.dir.getCounterClockWise();
-				int at = 8 + SUPPORT_EVERY * random.nextInt((gallery.length - 12) / SUPPORT_EVERY + 1);
-				int out = gallery.half() + 1;
-				ends.add(new End(end.x + end.dir.getStepX() * at + side.getStepX() * out, end.y,
-					end.z + end.dir.getStepZ() * at + side.getStepZ() * out, side, end.depth + 1, gallery));
+				ends.add(branch(gallery, random, end.depth + 1));
 			}
 			int x = end.x + end.dir.getStepX() * gallery.length;
 			int z = end.z + end.dir.getStepZ() * gallery.length;
 			float roll = random.nextFloat();
 			boolean joined = false;
-			if (roll < 0.54F || end.depth == 0) {
-				Part room = new Part(ROOM, x + end.dir.getStepX() * ROOM_HALF, end.y, z + end.dir.getStepZ() * ROOM_HALF, end.dir, 0, 0, random.nextInt());
-				if (fits(room, gallery, parts, allowed)) {
-					parts.add(gallery);
-					parts.add(room);
-					joined = true;
-					// At most two ways on, so there's always a wall to put things against.
-					Direction[] ways = {end.dir, end.dir.getClockWise(), end.dir.getCounterClockWise()};
-					int none = random.nextInt(ways.length);
-					for (int i = 0; i < ways.length; i++) {
-						Direction way = ways[i];
-						if (i != none && random.nextFloat() < 0.88F) {
-							ends.add(new End(room.x + way.getStepX() * (ROOM_HALF + 1), end.y, room.z + way.getStepZ() * (ROOM_HALF + 1), way, end.depth + 1, room));
+			boolean roomFirst = roll < 0.54F || end.depth == 0;
+			// Whichever comes up, or the other if there's no space for it; now and then a dead end.
+			for (int attempt = 0; attempt < 2 && !joined && roll < 0.94F; attempt++) {
+				if (roomFirst == (attempt == 0)) {
+					Part room = new Part(ROOM, x + end.dir.getStepX() * ROOM_HALF, end.y, z + end.dir.getStepZ() * ROOM_HALF, end.dir, 0, 0, random.nextInt());
+					if (fits(room, gallery, parts, allowed)) {
+						parts.add(gallery);
+						parts.add(room);
+						joined = true;
+						// At most two ways on, so there's always a wall to put things against.
+						Direction[] ways = {end.dir, end.dir.getClockWise(), end.dir.getCounterClockWise()};
+						int none = random.nextInt(ways.length);
+						for (int i = 0; i < ways.length; i++) {
+							Direction way = ways[i];
+							if (i != none && random.nextFloat() < 0.88F) {
+								ends.add(new End(room.x + way.getStepX() * (ROOM_HALF + 1), end.y, room.z + way.getStepZ() * (ROOM_HALF + 1), way, end.depth + 1, room));
+							}
 						}
 					}
-				}
-			} else if (roll < 0.92F) {
-				Part stairs = new Part(STAIRS, x, end.y, z, end.dir, 8 + random.nextInt(7), 0, random.nextInt());
-				if (fits(stairs, gallery, parts, allowed)) {
-					parts.add(gallery);
-					parts.add(stairs);
-					joined = true;
-					ends.add(new End(x + end.dir.getStepX() * stairs.length, end.y - stairs.length, z + end.dir.getStepZ() * stairs.length, end.dir, end.depth + 1, stairs));
+				} else {
+					Part stairs = new Part(STAIRS, x, end.y, z, end.dir, 8 + random.nextInt(7), 0, random.nextInt());
+					if (fits(stairs, gallery, parts, allowed)) {
+						parts.add(gallery);
+						parts.add(stairs);
+						joined = true;
+						ends.add(new End(x + end.dir.getStepX() * stairs.length, end.y - stairs.length, z + end.dir.getStepZ() * stairs.length, end.dir, end.depth + 1, stairs));
+					}
 				}
 			}
 			if (!joined) {
@@ -187,6 +199,15 @@ public final class DeepMine {
 			}
 		}
 		return parts;
+	}
+
+	/** A way off one side of a gallery, starting just outside its wall. */
+	private static End branch(Part gallery, RandomSource random, int depth) {
+		Direction side = random.nextBoolean() ? gallery.dir.getClockWise() : gallery.dir.getCounterClockWise();
+		int at = 6 + SUPPORT_EVERY * random.nextInt(Math.max(1, (gallery.length - 8) / SUPPORT_EVERY));
+		int out = gallery.half() + 1;
+		return new End(gallery.x + gallery.dir.getStepX() * at + side.getStepX() * out, gallery.y,
+			gallery.z + gallery.dir.getStepZ() * at + side.getStepZ() * out, side, depth, gallery);
 	}
 
 	private static boolean fits(Part part, Part from, List<Part> parts, Predicate<BoundingBox> allowed) {

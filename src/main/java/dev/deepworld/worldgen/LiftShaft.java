@@ -65,6 +65,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 	/** How far the mines reach from the shaft. */
 	private static final int MINE_REACH = 80;
 	private static final int MINE_PARTS = 46;
+	private static final int MINE_DEEP = 75;
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
 	@Override
@@ -252,7 +253,8 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 			}
 			for (int station : new int[]{UPPER_MINE, LOWER_MINE}) {
 				Direction side = this.side(station);
-				List<DeepMine.Part> mine = DeepMine.planTight(Hashing.hash(this.seed, station, 2, 0), this.at(side, ROOM_END + 2, 0, level(station) + 1), side, MINE_PARTS, this::allowed);
+				List<DeepMine.Part> mine = DeepMine.planTight(Hashing.hash(this.seed, station, 2, 0), this.at(side, ROOM_END + 2, 0, level(station) + 1), side, MINE_PARTS,
+					box -> box.minY() > level(station) - MINE_DEEP && this.allowed(box));
 				this.parts.addAll(mine);
 				this.mines.put(station, mine);
 			}

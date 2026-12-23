@@ -437,6 +437,13 @@ public final class HoleInfo {
 		LatticeZones.Zone lattice = LatticeZones.forHole(hole);
 		zone(rows, hole, LatticePassage.ID, "lattice", LatticePassage.near(state, hole), new BlockPos(lattice.cx(), lattice.cy(), lattice.cz()),
 			"pool at Y " + lattice.poolTop());
+		CavernZones.Zone bones = CavernZones.SKELETONS.forHole(hole);
+		if (bones != null) {
+			rows.add(new Row("skeleton_cavern", bones.cy(), bones.cy(), "skeleton cavern (off the scale fields)", true, null, out -> {
+				out.at("middle", new BlockPos(bones.cx(), bones.cy(), bones.cz()));
+				out.text(bones.rx() * 2 + " across");
+			}));
+		}
 		for (CavernPassage passage : List.of(CavernPassage.LOW_GRAVITY, CavernPassage.SCALE_FIELDS, CavernPassage.STOPPED_TIME)) {
 			CavernZones.Zone cavern = passage.zones().forHole(hole);
 			zone(rows, hole, passage.id(), passage.zones().name.replace('_', ' ') + " cavern", passage.near(state, hole),
