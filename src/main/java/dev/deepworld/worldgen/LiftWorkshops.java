@@ -3,6 +3,7 @@ package dev.deepworld.worldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -188,6 +189,16 @@ final class LiftWorkshops {
 		{null, Items.BUCKET, null, null}};
 	private static final int[][] LEFT = {{74, 19, 38, 7}, {52, 14, 21, 5}, {37, 11, 6, 23}, {0, 5, 31, 0}, {41, 17, 12, 9}, {26, 0, 8, 33}, {7, 3, 0, 0}, {9, 0, 0, 0}, {0, 1, 0, 0}};
 
+	/** The store's barrel by the door. */
+	private BlockPos barrel() {
+		return this.at(BANK_TWO - 1, 6, 0);
+	}
+
+	/** Somewhere to stand in the store, by its barrel. */
+	BlockPos storeDoor() {
+		return this.at(6, 6, 0);
+	}
+
 	private void store(BoundingBox clip) {
 		for (int i = 0; i < STOCK.length; i++) {
 			int out = GLASS - 1 - i;
@@ -219,7 +230,7 @@ final class LiftWorkshops {
 			this.set(clip, this.at(lantern[0], lantern[1], HIGH - 1), hanging());
 		}
 		// Tools of the trade by the door: an axe that has scraped off more than one coat of green, and a cart for next door.
-		BlockPos barrel = this.at(BANK_TWO - 1, 6, 0);
+		BlockPos barrel = this.barrel();
 		if (clip.isInside(barrel)) {
 			this.shadow.setBlock(barrel, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP), QUIET);
 			if (this.shadow.getBlockEntity(barrel) instanceof Container container) {
@@ -229,6 +240,8 @@ final class LiftWorkshops {
 				container.setItem(12, new ItemStack(Items.HOPPER_MINECART));
 				container.setItem(15, new ItemStack(Items.HONEYCOMB, 5));
 			}
+			// And in the world's first store, its one netherite upgrade template.
+			NetheriteTemplate.put(this.shadow.getServer().overworld(), this.shadow, barrel, RandomSource.create(this.seed));
 		}
 	}
 

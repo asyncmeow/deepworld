@@ -19,15 +19,17 @@ import java.util.function.Predicate;
  */
 public final class ProtectedAreas {
 	/** How far each reaches from its recorded middle: {sideways, down, up}. */
-	private static final Map<String, int[]> REACH = Map.of(
-		HoleInfo.MINESHAFT_ID, new int[]{8, 5, 6},
-		UpdraftCave.ID, new int[]{17, 6, 10},
-		RootCave.ID, new int[]{22, 8, 14},
-		SnowCave.ID, new int[]{22, 8, 14},
-		CandleWarren.ID, new int[]{24, 8, 14},
-		OvergrowthCave.ID, new int[]{26, 10, 18},
-		"other_hole", new int[]{24, 16, 24},
-		HoleVillageAnchor.ID, new int[]{CaveGallery.REACH, CaveGallery.REACH_DOWN, CaveGallery.REACH_UP});
+	private static final Map<String, int[]> REACH = Map.ofEntries(
+		Map.entry(HoleInfo.MINESHAFT_ID, new int[]{8, 5, 6}),
+		Map.entry(UpdraftCave.ID, new int[]{17, 6, 10}),
+		Map.entry(RootCave.ID, new int[]{22, 8, 14}),
+		Map.entry(SnowCave.ID, new int[]{22, 8, 14}),
+		Map.entry(CandleWarren.ID, new int[]{24, 8, 14}),
+		Map.entry(OvergrowthCave.ID, new int[]{26, 10, 18}),
+		Map.entry(SulfurCave.ID, new int[]{24, 9, 16}),
+		Map.entry(SulfurCave.DEEP_ID, new int[]{24, 9, 16}),
+		Map.entry("other_hole", new int[]{24, 16, 24}),
+		Map.entry(HoleVillageAnchor.ID, new int[]{CaveGallery.REACH, CaveGallery.REACH_DOWN, CaveGallery.REACH_UP}));
 
 	/** A special cavern's shape reaches 1.0 at its walls; this takes in some of the rock behind them. */
 	private static final double CAVERN_EDGE = 1.2;

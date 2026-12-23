@@ -1164,7 +1164,7 @@ public final class DebugCommands {
 	 * whose simulated dig outruns generation (tick sprint), where the normal trigger never gets to place them. */
 	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> anchoredPlaceCommands() {
 		var anchored = Commands.literal("anchored");
-		for (String id : java.util.List.of(HoleDungeon.ID, UpdraftCave.ID, RootCave.ID, SnowCave.ID, CandleWarren.ID, OvergrowthCave.ID, MirrorPassage.ID, ShardPassage.ID, LatticePassage.ID,
+		for (String id : java.util.List.of(UpdraftCave.ID, RootCave.ID, SnowCave.ID, CandleWarren.ID, OvergrowthCave.ID, SulfurCave.ID, SulfurCave.DEEP_ID, MirrorPassage.ID, ShardPassage.ID, LatticePassage.ID,
 			LiftShaft.ID, CavernPassage.LOW_GRAVITY.id(), CavernPassage.SCALE_FIELDS.id(), CavernPassage.STOPPED_TIME.id())) {
 			anchored.then(Commands.literal(id).executes(context -> {
 				var source = context.getSource();

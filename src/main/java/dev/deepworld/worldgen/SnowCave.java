@@ -72,7 +72,7 @@ public final class SnowCave extends PocketCave {
 	}
 
 	/** Smooth 2D value noise in 0..1 over the floor. */
-	private static double floorNoise(long seed, int x, int z) {
+	static double floorNoise(long seed, int x, int z) {
 		int gx = Math.floorDiv(x, PATCH_CELL);
 		int gz = Math.floorDiv(z, PATCH_CELL);
 		double fx = (x - gx * PATCH_CELL) / (double) PATCH_CELL;

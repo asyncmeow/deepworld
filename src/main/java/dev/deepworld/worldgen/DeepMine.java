@@ -47,6 +47,8 @@ public final class DeepMine {
 	static final int BLOCKED = 4;
 	/** A main gallery: wider and higher. */
 	static final int WIDE = 8;
+	/** Its lanterns still burn: all along a gallery or stairs, and in the room it leads to. The rest is dark. */
+	static final int LIT = 16;
 	/** A gallery reaches this far to each side of its middle, a room to each side of its. */
 	private static final int HALF = 2;
 	private static final int ROOM_HALF = 4;
@@ -57,6 +59,8 @@ public final class DeepMine {
 	/** Rock kept between parts that aren't joined. */
 	private static final int APART = 3;
 	private static final int SUPPORT_EVERY = 6;
+	/** Blocks between the lanterns of a lit gallery. */
+	private static final int LANTERN_EVERY = 2 * SUPPORT_EVERY;
 	/** Trestles reach down this far for ground to stand on. */
 	private static final int TRESTLE = 30;
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -92,6 +96,10 @@ public final class DeepMine {
 				Math.max(this.x, endX) + wideX, this.y + this.high() - 1, Math.max(this.z, endZ) + wideZ);
 		}
 
+		private Part with(int flag) {
+			return new Part(this.kind, this.x, this.y, this.z, this.dir, this.length, this.flags | flag, this.seed);
+		}
+
 		public int[] pack() {
 			return new int[]{this.kind, this.x, this.y, this.z, this.dir.get2DDataValue(), this.length, this.flags, this.seed};
 		}
@@ -112,7 +120,7 @@ public final class DeepMine {
 	 * where {@code allowed} (asked of each part's box).
 	 */
 	public static List<Part> plan(long seed, BlockPos start, Direction dir, int most, Predicate<BoundingBox> allowed) {
-		return plan(seed, start, dir, most, 38, allowed);
+		return lit(plan(seed, start, dir, most, 38, allowed), 0.5);
 	}
 
 	/** The biggest of several mines tried in a tight space, with shorter galleries. */
@@ -124,7 +132,33 @@ public final class DeepMine {
 				best = parts;
 			}
 		}
-		return best;
+		// Whoever kept the lift kept the lights on near it.
+		return lit(best, 0.95);
+	}
+
+	/**
+	 * Lights stretches of a mine: its first gallery with this chance, and then mostly whatever leads on from a lit part, so it's
+	 * lit all along for a while and then dark for good (or nearly). A lit part's rooms are lit from every side.
+	 */
+	private static List<Part> lit(List<Part> parts, double first) {
+		List<Part> lit = new ArrayList<>();
+		for (Part part : parts) {
+			// What it leads on from is always before it, and the only part there that touches it.
+			Part from = null;
+			for (Part other : lit) {
+				if (other.box().inflatedBy(1).intersects(part.box())) {
+					from = other;
+					break;
+				}
+			}
+			double chance = from == null ? first : (from.flags & LIT) != 0 ? part.kind == GALLERY ? 0.86 : 1.0 : part.kind == GALLERY ? 0.14 : 0.0;
+			boolean on = (part.flags & (SPIDERS | BLOCKED)) == 0 && Hashing.unit(Hashing.hash(part.seed, 0x117, 0, 0)) < chance;
+			lit.add(on ? part.with(LIT) : part);
+			if (on && from != null && from.kind == ROOM && (from.flags & LIT) == 0) {
+				lit.set(lit.indexOf(from), from.with(LIT));
+			}
+		}
+		return lit;
 	}
 
 	private static List<Part> plan(long seed, BlockPos start, Direction dir, int most, int longest, Predicate<BoundingBox> allowed) {
@@ -306,6 +340,12 @@ public final class DeepMine {
 				room(level, clip, part, parts, pos);
 			} else if (part.kind == GALLERY) {
 				gallery(level, clip, part, pos);
+			} else if ((part.flags & LIT) != 0) {
+				// One lantern from the roof halfway down, if there's a roof there.
+				BlockPos lantern = at(part, part.length / 2, 0, GALLERY_HIGH - part.length / 2);
+				if (clip.isInside(lantern) && level.getBlockState(pos.setWithOffset(lantern, Direction.UP)).isSolid()) {
+					put(level, clip, lantern, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+				}
 			}
 		}
 	}
@@ -439,7 +479,7 @@ public final class DeepMine {
 					level.setBlock(beam, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, across), QUIET);
 				}
 			}
-			if (roll(part, along, 0, 0, 6) < 0.16) {
+			if ((part.flags & LIT) != 0 && along % LANTERN_EVERY == SUPPORT_EVERY / 2) {
 				put(level, clip, at(part, along, 0, posts - 1), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
 			}
 		}
@@ -501,7 +541,7 @@ public final class DeepMine {
 			}
 		}
 		// A lantern on a chain from the middle of the roof.
-		if (roll(part, 0, 0, 0, 5) < 0.7) {
+		if ((part.flags & LIT) != 0) {
 			put(level, clip, at(part, 0, 0, top), Blocks.IRON_CHAIN.defaultBlockState());
 			put(level, clip, at(part, 0, 0, top - 1), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
 		}

@@ -372,16 +372,6 @@ public final class HoleInfo {
 			rows.add(new Row("mineshaft", 0, 0, "mineshaft room", false, null, out -> out.text("not placed (first hole only)")));
 		}
 
-		BlockPos dungeon = nearest(state.anchorPlacements(HoleDungeon.ID), hole, 2);
-		if (dungeon != null) {
-			rows.add(new Row(HoleDungeon.ID, dungeon.getY(), dungeon.getY(), "template dungeon", true, null, out -> {
-				out.at("spawner", dungeon);
-				out.text("the netherite upgrade template is in a chest here");
-			}));
-		} else if (NetheriteTemplate.missing(state)) {
-			AnchorSystem.Anchored anchor = AnchorSystem.find(HoleDungeon.ID);
-			rows.add(new Row(HoleDungeon.ID, anchor.depth(), anchor.depth(), "template dungeon", false, HoleDungeon.ID, out -> unplaced(out, anchor, hole)));
-		}
 		BlockPos lift = LiftShaft.near(state, hole);
 		rows.add(new Row(LiftShaft.ID, LiftShaft.TOP, LiftShaft.BOTTOM, "lift shaft", lift != null, LiftShaft.ID, out -> {
 			if (lift == null) {
@@ -390,6 +380,11 @@ public final class HoleInfo {
 			}
 			LiftShaft.stations().forEach((name, floor) -> out.at(name, lift.atY(floor + 1)));
 			out.at("missing column", lift.atY(LiftShaft.missingY()));
+			out.at("golem store", LiftShaft.store(level, hole));
+			BlockPos template = NetheriteTemplate.placed(state);
+			if (template != null && LiftWorkshops.around(lift).isInside(template)) {
+				out.at("netherite template's barrel", template);
+			}
 		}));
 		LiftShaft.mines(level, hole).forEach((name, at) -> rows.add(new Row(LiftShaft.ID + ":" + name, at.getY(), at.getY(), name, true, null, out -> {
 			out.at("first room", at);
@@ -411,6 +406,10 @@ public final class HoleInfo {
 		cave(rows, state, hole, SnowCave.ID, "snowfall cave", SnowCave.near(state, hole));
 		cave(rows, state, hole, CandleWarren.ID, "candle warren", CandleWarren.near(state, hole));
 		cave(rows, state, hole, OvergrowthCave.ID, "overgrowth cave", OvergrowthCave.near(state, hole));
+		cave(rows, state, hole, SulfurCave.ID, "sulfur cave", PocketCave.near(state, SulfurCave.ID, hole));
+		if (HoleLayout.places(hole, HoleLayout.SULFUR_TWO)) {
+			cave(rows, state, hole, SulfurCave.DEEP_ID, "deep sulfur cave", PocketCave.near(state, SulfurCave.DEEP_ID, hole));
+		}
 
 		BlockPos village = nearest(state.anchorPlacements(HoleVillageAnchor.ID), hole, 8);
 		AnchorSystem.Anchored villageAnchor = AnchorSystem.find(HoleVillageAnchor.ID);

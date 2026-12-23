@@ -213,6 +213,9 @@ public final class LastVillage implements AnchorSystem.Anchored {
 					} else if (!state.getFluidState().isEmpty()
 						|| (y <= cavern.maxY() && (!state.isSolid() || state.getBlock() instanceof net.minecraft.world.level.block.FallingBlock))) {
 						shadow.setBlock(pos, rock, QUIET);
+					} else if (state.is(Blocks.MAGMA_BLOCK)) {
+						// It burns the golems that walk over it.
+						shadow.setBlock(pos, Blocks.NETHERRACK.defaultBlockState(), QUIET);
 					}
 				}
 			}

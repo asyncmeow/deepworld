@@ -28,13 +28,13 @@ import java.util.UUID;
  */
 public final class DebugGoto {
 	public static final List<String> TARGETS = List.of(
-		"last_village", "hole_village", "hole_dungeon", "lift_shaft", "deep_mineshaft", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
+		"last_village", "hole_village", "golem_store", "lift_shaft", "deep_mineshaft", "updraft_cave", "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "sulfur_cave", "sulfur_cave_deep", "mirror_caves", "shard_fields", "lattice", "low_gravity", "scale_fields", "skeleton_cavern", "stopped_time", "other_hole_a", "other_hole_b", "showcase", "showcase_tunnel", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette",
 		"mineshaft", "hole_bottom", "sculk_city", "cave_village");
 
 	/** Deep biomes, for suggestions (any biome path works). */
 	public static final List<String> BIOMES = List.of(
 		"scorched_band", "deep_caves", "quiet_strata", "fossil_beds", "rust_caves", "nether_seep", "glass_strata",
-		"lush_caves", "dripstone_caves", "deep_dark", "root_seam", "candle_warrens", "snowfall_caves", "mirror_caves", "shard_fields", "lattice", "low_gravity_caverns", "stopped_time", "scale_fields", "skeleton_cavern", "overgrowth", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette");
+		"lush_caves", "dripstone_caves", "sulfur_caves", "deep_dark", "root_seam", "candle_warrens", "snowfall_caves", "mirror_caves", "shard_fields", "lattice", "low_gravity_caverns", "stopped_time", "scale_fields", "skeleton_cavern", "overgrowth", "red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette");
 
 	private static final long TIMEOUT_TICKS = 20L * 600L;
 
@@ -178,22 +178,7 @@ public final class DebugGoto {
 				}
 				return new Resolution(placed, null);
 			}
-			case "hole_dungeon" -> {
-				BlockPos dungeon = nearestPlacement(state, HoleDungeon.ID, hole, 2);
-				if (dungeon == null) {
-					if (!NetheriteTemplate.missing(state)) {
-						throw new IllegalStateException("the world's template is already somewhere else");
-					}
-					AnchorSystem.forcePlace(level, HoleDungeon.ID, hole);
-					dungeon = nearestPlacement(state, HoleDungeon.ID, hole, 2);
-					if (dungeon == null) {
-						return Resolution.waitFor("the hole's area to generate");
-					}
-				}
-				// Beside the spawner, not in it.
-				return new Resolution(dungeon.east(), null);
-			}
-			case "lift_shaft" -> {
+			case "lift_shaft", "golem_store" -> {
 				BlockPos lift = LiftShaft.near(state, hole);
 				if (lift == null) {
 					AnchorSystem.forcePlace(level, LiftShaft.ID, hole);
@@ -204,6 +189,9 @@ public final class DebugGoto {
 				}
 				if (ShadowBuild.busy()) {
 					return Resolution.waitFor("the lift shaft to finish building");
+				}
+				if (task.target().equals("golem_store")) {
+					return new Resolution(LiftShaft.store(level, hole), null);
 				}
 				// In the draft at the top, beside the chain.
 				return new Resolution(lift.east(), null);
@@ -283,7 +271,10 @@ public final class DebugGoto {
 				int[] centre = showcase.districtCentre(index);
 				return generated(state, new BlockPos(centre[0], showcase.floorAt(centre[0], centre[1]), centre[1]), "the showcase's area to generate");
 			}
-			case "root_cave", "snow_cave", "candle_warren", "overgrowth_cave" -> {
+			case "root_cave", "snow_cave", "candle_warren", "overgrowth_cave", "sulfur_cave", "sulfur_cave_deep" -> {
+				if (task.target().equals(SulfurCave.DEEP_ID) && !HoleLayout.places(hole, HoleLayout.SULFUR_TWO)) {
+					throw new IllegalStateException("this hole has no second sulfur cave");
+				}
 				BlockPos middle = PocketCave.near(state, task.target(), hole);
 				if (middle == null) {
 					AnchorSystem.forcePlace(level, task.target(), hole);

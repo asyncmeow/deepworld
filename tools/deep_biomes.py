@@ -74,9 +74,11 @@ def _scale_frequency(modifier, factor):
 
 
 # Features that carve air or add fluid: kept away from cavern lakes so they can't hole them.
-AWAY_FROM_LAKES = {"amethyst_geode", "monster_room_deep", "spring_water", "spring_lava", "fossil_lower"}
+AWAY_FROM_LAKES = {"sulfur_pool", "amethyst_geode", "monster_room_deep", "spring_water", "spring_lava", "fossil_lower"}
 # Placed lower than the spot tried, and wide: kept out of the special caverns, where they would hang in the air.
 CLEAR_OF_CAVERNS = {"fossil_lower"}
+# Tried very often: the biome is checked first, not last, so chunks with a corner of it don't look for caves all the way down.
+BIOME_FIRST = {"sulfur_pool", "sulfur_spike", "sulfur_spike_cluster"}
 
 
 def deep_placed_feature(vanilla_placed, min_y, max_y, scale=1.0, depth_weight=None, away_from_lakes=False, clear_of_caverns=False):
@@ -272,6 +274,25 @@ BIOMES = {
         "features": {
             LOCAL_MODIFICATIONS: [("large_dripstone", 1.0)],
             UNDERGROUND_DECORATION: [("dripstone_cluster", 1.0), ("pointed_dripstone", 1.0)],
+            FLUID_SPRINGS: [("spring_water", 1.0), ("spring_lava", 0.3)],
+            VEGETAL_DECORATION: [("glow_lichen", 1.0)],
+        },
+    },
+    # Vanilla's sulfur caves: rare out in the deep, but every hole goes through one, and about half of them through a second
+    # (SulfurCave, at the pockets' centres; DeepBiomeSource keeps any others away from holes). Without vanilla's rooted
+    # springs, whose shafts reach up to 184 blocks above.
+    "sulfur_caves": {
+        "min_y": -1800,
+        "max_y": DEEP_MAX_Y,
+        "weights": [(-64, 0.4), (-1500, 0.4), (-1800, 0.0)],
+        "vanilla_attributes": "sulfur_caves",
+        "vanilla_effects": True,
+        "rule": "minecraft:overworld/sulfur_cave_bands",
+        "hole_pocket": {"min_y": -736, "max_y": -720, "radius": 110, "height": 26},
+        "second_pocket": {"min_y": -1887, "max_y": -1153, "radius": 110, "height": 26, "layout": "sulfur_caves_two"},
+        "features": {
+            RAW_GENERATION + 1: [("sulfur_pool", 1.0)],
+            UNDERGROUND_DECORATION: [("sulfur_spike_cluster", 1.0), ("sulfur_spike", 1.0)],
             FLUID_SPRINGS: [("spring_water", 1.0), ("spring_lava", 0.3)],
             VEGETAL_DECORATION: [("glow_lichen", 1.0)],
         },
@@ -910,6 +931,8 @@ def build(vanilla_biomes, load_placed, deep_ore_ids):
             attributes["minecraft:audio/ambient_sounds"] = vanilla_biomes(spec["ambient_sounds"])["attributes"]["minecraft:audio/ambient_sounds"]
         biome["attributes"] = attributes
         biome["effects"] = {"water_color": spec.get("water_color", "#3f76e4")}
+        if spec.get("vanilla_effects"):
+            biome["effects"] = copy.deepcopy(vanilla_biomes(spec["vanilla_attributes"])["effects"])
         biome["carvers"] = []
 
         steps = [[] for _ in range(STEP_COUNT)]
@@ -930,6 +953,10 @@ def build(vanilla_biomes, load_placed, deep_ore_ids):
                     load_placed(vanilla_name), max(spec["min_y"], DEEP_MIN_Y + 6), spec["max_y"], scale,
                     DEPTH_WEIGHTED.get(vanilla_name), vanilla_name in AWAY_FROM_LAKES, vanilla_name in CLEAR_OF_CAVERNS,
                 )
+                if vanilla_name in BIOME_FIRST:
+                    placement = placed[feature_id]["placement"]
+                    height = next(i for i, m in enumerate(placement) if m["type"] == "minecraft:height_range")
+                    placement.insert(height + 1, {"type": "minecraft:biome"})
                 steps[step].append(f"deepworld:{feature_id}")
         for step, ids in spec.get("custom_features", {}).items():
             steps[step].extend(ids)
@@ -944,12 +971,16 @@ def build(vanilla_biomes, load_placed, deep_ore_ids):
         biome["features"] = steps
         biomes[name] = biome
 
+        if "rule" in spec:
+            strata[name] = spec["rule"]
         if "strata" in spec:
             layers, thickness, warp = spec["strata"]
             strata[name] = _strata(name, layers, thickness, warp, spec.get("strata_top_fade"))
 
         if "hole_pocket" in spec:
             pockets.append({"biome": f"deepworld:{name}", **spec["hole_pocket"]})
+        if "second_pocket" in spec:
+            pockets.append({"biome": f"deepworld:{name}", **spec["second_pocket"]})
         if "top_band" in spec:
             top_band = {"biome": f"deepworld:{name}", **spec["top_band"]}
             continue

@@ -147,6 +147,12 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 		return rooms;
 	}
 
+	/** Somewhere to stand in the golem store of this hole's lift, or null if it has no lift. */
+	static BlockPos store(ServerLevel overworld, ChunkPos hole) {
+		BlockPos shaft = near(DeepWorldState.get(overworld), hole);
+		return shaft == null ? null : plan(overworld, hole, shaft).workshops.storeDoor();
+	}
+
 	/** The lifts' own space, walls included, that touches a box: shafts, stations, workshops, mines and passages. */
 	static List<BoundingBox> kept(ServerLevel overworld, BoundingBox near) {
 		List<BoundingBox> kept = new ArrayList<>();

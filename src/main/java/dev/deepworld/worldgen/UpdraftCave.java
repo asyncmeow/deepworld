@@ -135,15 +135,11 @@ public final class UpdraftCave implements AnchorSystem.Anchored {
 		int quiet = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		List<BlockPos> walls = new ArrayList<>();
-		BoundingBox dungeon = HoleDungeon.kept(shadow);
 		for (int x = cavern.minX(); x <= cavern.maxX(); x++) {
 			for (int z = cavern.minZ(); z <= cavern.maxZ(); z++) {
 				for (int y = cavern.minY(); y <= cavern.maxY(); y++) {
 					double distance = field.distance(cavern, x, y, z);
 					pos.set(x, y, z);
-					if (dungeon != null && dungeon.isInside(pos)) {
-						continue;
-					}
 					if (distance < 1.0) {
 						shadow.setBlock(pos, air, quiet);
 					} else if (distance < 1.35) {

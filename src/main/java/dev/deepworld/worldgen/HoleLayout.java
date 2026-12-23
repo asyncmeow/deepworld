@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>pocket caves (the biome pockets, by biome name): root seam, snowfall caves, candle warrens;
  * <li>middle zones: mirror caves, low gravity, scale fields;
  * <li>deep zones: shard field, stopped time, lattice;
+ * <li>sulfur caves: one near -728, and at about half the holes a second among the deep zones;
  * <li>colour bands: the five palettes as thin layers round the hole between -1120 and -1920, in a different order
  * per hole, kept out of the depths the zones use.
  * </ul>
@@ -34,6 +35,16 @@ public final class HoleLayout {
 	private static final Group DEEP = new Group(new String[]{"shard", "stopped_time", "lattice"},
 		new int[]{-1340, -1480, -1620}, 12);
 	private static final Group[] GROUPS = {POCKETS, MIDDLE, DEEP};
+
+	/** The sulfur caves: one at every hole between the mirror caves' slot and the overgrowth, and a second at about half, in the deep. */
+	public static final String SULFUR = "sulfur_caves";
+	public static final String SULFUR_TWO = "sulfur_caves_two";
+	static final int SULFUR_Y = -728;
+	private static final int SULFUR_JITTER = 8;
+	/** How often one is tried for: with the holes that have no room for it, about half end up with one. */
+	private static final double SECOND_SULFUR = 0.8;
+	/** How far the second reaches above and below its depth: its biome with the edge wobble. */
+	private static final int SULFUR_HALF = 33;
 
 	public static final String[] BANDS = {"red_palette", "blue_palette", "green_palette", "purple_palette", "mono_palette"};
 	public static final int BAND_TOP = -1120;
@@ -71,7 +82,12 @@ public final class HoleLayout {
 
 	/** Whether the layout places this key. */
 	public static boolean has(String key) {
-		return group(key) != null || isBand(key);
+		return group(key) != null || isBand(key) || key.equals(SULFUR) || key.equals(SULFUR_TWO);
+	}
+
+	/** Whether this hole has the thing (a second sulfur cave isn't at every hole). */
+	public static boolean places(ChunkPos hole, String key) {
+		return CACHE.computeIfAbsent(key(hole), packed -> plan(hole)).containsKey(key);
 	}
 
 	/** The depth of {@code key} at this hole, or {@code fallback} if the layout doesn't place it. */
@@ -82,7 +98,10 @@ public final class HoleLayout {
 
 	/** The highest depth the key can have at any hole. */
 	public static int highest(String key) {
-		if (isBand(key)) {
+		if (key.equals(SULFUR)) {
+			return SULFUR_Y + SULFUR_JITTER;
+		}
+		if (isBand(key) || key.equals(SULFUR_TWO)) {
 			return BAND_TOP;
 		}
 		Group group = group(key);
@@ -91,7 +110,10 @@ public final class HoleLayout {
 
 	/** The lowest depth the key can have at any hole. */
 	public static int lowest(String key) {
-		if (isBand(key)) {
+		if (key.equals(SULFUR)) {
+			return SULFUR_Y - SULFUR_JITTER;
+		}
+		if (isBand(key) || key.equals(SULFUR_TWO)) {
 			return BAND_BOTTOM;
 		}
 		Group group = group(key);
@@ -142,6 +164,32 @@ public final class HoleLayout {
 			int depth = plan.get(entry.getKey());
 			blocked.add(new int[]{depth - entry.getValue()[1] - BAND_HALF - BAND_GAP, depth + entry.getValue()[0] + BAND_HALF + BAND_GAP});
 		}
+		plan.put(SULFUR, SULFUR_Y + random.nextInt(2 * SULFUR_JITTER + 1) - SULFUR_JITTER);
+		List<int[]> clear = List.copyOf(blocked);
+		if (random.nextDouble() < SECOND_SULFUR) {
+			// Wherever between the zones there's room for it: from a random depth on, round again from the top.
+			int range = BAND_TOP - BAND_BOTTOM - 2 * SULFUR_HALF;
+			int from = random.nextInt(range + 1);
+			for (int i = 0; i <= range; i++) {
+				int y = BAND_TOP - SULFUR_HALF - (from + i) % (range + 1);
+				if (!isBlocked(clear, y + SULFUR_HALF - BAND_HALF) && !isBlocked(clear, y - SULFUR_HALF + BAND_HALF) && !isBlocked(clear, y)) {
+					plan.put(SULFUR_TWO, y);
+					blocked.add(new int[]{y - SULFUR_HALF - BAND_HALF - BAND_GAP, y + SULFUR_HALF + BAND_HALF + BAND_GAP});
+					break;
+				}
+			}
+		}
+		if (!bands(plan, blocked, random)) {
+			// No room for all five with it there.
+			plan.remove(SULFUR_TWO);
+			bands(plan, new ArrayList<>(clear), random);
+		}
+		return plan;
+	}
+
+	/** Places the bands, keeping out of {@code blocked}. False if one didn't fit. */
+	private static boolean bands(Map<String, Integer> plan, List<int[]> blocked, java.util.Random random) {
+		boolean all = true;
 		List<String> colours = new ArrayList<>(List.of(BANDS));
 		java.util.Collections.shuffle(colours, random);
 		int step = (BAND_TOP - BAND_BOTTOM - 2 * BAND_HALF) / (colours.size() - 1);
@@ -158,12 +206,14 @@ public final class HoleLayout {
 				}
 			}
 			if (best == null) {
+				all = false;
+				plan.remove(colours.get(i));
 				continue;
 			}
 			plan.put(colours.get(i), best);
 			blocked.add(new int[]{best - BAND_SPACING, best + BAND_SPACING});
 		}
-		return plan;
+		return all;
 	}
 
 	private static boolean isBlocked(List<int[]> blocked, int y) {

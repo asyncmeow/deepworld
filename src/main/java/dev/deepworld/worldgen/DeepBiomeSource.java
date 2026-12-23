@@ -43,16 +43,22 @@ public final class DeepBiomeSource extends BiomeSource {
 	 * picked per hole. The hole is dug straight through it, so nobody misses the biome. Holes come
 	 * from {@link HoleRegistry}, so this only applies to chunks generated after the hole is known.
 	 */
-	public record HolePocket(Holder<Biome> biome, int minY, int maxY, int radius, int height) {
+	public record HolePocket(Holder<Biome> biome, int minY, int maxY, int radius, int height, String layout) {
 		public static final Codec<HolePocket> CODEC = RecordCodecBuilder.create(
 			i -> i.group(
 				Biome.CODEC.fieldOf("biome").forGetter(HolePocket::biome),
 				Codec.INT.fieldOf("min_y").forGetter(HolePocket::minY),
 				Codec.INT.fieldOf("max_y").forGetter(HolePocket::maxY),
 				Codec.INT.optionalFieldOf("radius", 48).forGetter(HolePocket::radius),
-				Codec.INT.optionalFieldOf("height", 24).forGetter(HolePocket::height)
+				Codec.INT.optionalFieldOf("height", 24).forGetter(HolePocket::height),
+				Codec.STRING.optionalFieldOf("layout", "").forGetter(HolePocket::layout)
 			).apply(i, HolePocket::new)
 		);
+
+		/** Its key in the {@link HoleLayout}: the biome's name, unless it says otherwise (a biome's second pocket). */
+		public String key() {
+			return !this.layout.isEmpty() ? this.layout : this.biome.unwrapKey().map(key -> key.identifier().getPath()).orElse("");
+		}
 	}
 
 	/**
@@ -261,15 +267,18 @@ public final class DeepBiomeSource extends BiomeSource {
 		};
 	}
 
+	private static final int NOWHERE = 1 << 20;
+
 	/**
 	 * The depth of a hole's pocket centre: picked per hole (not per world), so anchored structures
 	 * that belong in the pocket (the root cave) can work it out too.
 	 */
 	public static int pocketCentreY(net.minecraft.world.level.ChunkPos hole, int index, HolePocket pocket) {
 		// The hole's layout places most pockets (so the order down a hole changes from world to world).
-		java.util.Optional<String> name = pocket.biome().unwrapKey().map(key -> key.identifier().getPath());
-		if (name.isPresent() && HoleLayout.has(name.get())) {
-			return HoleLayout.depth(hole, name.get(), (pocket.minY() + pocket.maxY()) / 2);
+		String key = pocket.key();
+		if (HoleLayout.has(key)) {
+			// Far out of the world for a pocket this hole doesn't have.
+			return HoleLayout.depth(hole, key, NOWHERE);
 		}
 		long hash = mix(hole.x(), hole.z(), 0x51ED + index) ^ HoleLayout.seed();
 		return pocket.minY() + (int) Math.round(((hash >>> 11) * 0x1.0p-53) * (pocket.maxY() - pocket.minY()));
@@ -356,9 +365,15 @@ public final class DeepBiomeSource extends BiomeSource {
 		if (biome != null && biome.is(DEEP_DARK) && this.nearOvergrowthPocket(x, y, z)) {
 			return this.pick(bestHash, (int) Math.round(bestCentreY), y, b -> b.is(OVERGROWTH) || b.is(DEEP_DARK));
 		}
+		// Rare, and a hole has its own one or two: no more of it by chance near one.
+		if (biome != null && biome.is(SULFUR) && !HoleRegistry.nearWithin(x, z, x, z, SULFUR_GAP).isEmpty()) {
+			return this.pick(bestHash, (int) Math.round(bestCentreY), y, b -> b.is(SULFUR) || b.is(OVERGROWTH) || b.is(DEEP_DARK));
+		}
 		return biome;
 	}
 
+	private static final net.minecraft.resources.Identifier SULFUR = dev.deepworld.DeepWorld.id("sulfur_caves");
+	private static final int SULFUR_GAP = 130;
 	private static final net.minecraft.resources.Identifier OVERGROWTH = dev.deepworld.DeepWorld.id("overgrowth");
 	private static final net.minecraft.resources.Identifier DEEP_DARK = dev.deepworld.DeepWorld.id("deep_dark");
 	/** How far round a hole's overgrowth pocket the deep dark is kept away, past the pocket's own wobble. */

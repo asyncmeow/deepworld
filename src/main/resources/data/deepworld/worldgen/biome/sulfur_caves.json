@@ -1,0 +1,137 @@
+{
+  "attributes": {
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.sulfur_caves"
+      }
+    },
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "count": 8,
+              "weight": 10
+            }
+          ],
+          "monster": [
+            {
+              "type": "minecraft:sulfur_cube",
+              "count": {
+                "type": "minecraft:uniform",
+                "max_inclusive": 4,
+                "min_inclusive": 2
+              },
+              "weight": 100
+            },
+            {
+              "type": "minecraft:creeper",
+              "count": 2,
+              "weight": 50
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": 2,
+              "weight": 50
+            },
+            {
+              "type": "minecraft:slime",
+              "count": 1,
+              "weight": 25
+            },
+            {
+              "type": "minecraft:cave_spider",
+              "count": 1,
+              "weight": 20
+            },
+            {
+              "type": "minecraft:zombie",
+              "count": 2,
+              "weight": 50
+            },
+            {
+              "type": "minecraft:enderman",
+              "count": 1,
+              "weight": 10
+            },
+            {
+              "type": "minecraft:witch",
+              "count": 1,
+              "weight": 1
+            },
+            {
+              "type": "minecraft:zombie_villager",
+              "count": 1,
+              "weight": 5
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/fog_color": "#8cb831",
+    "minecraft:visual/sky_color": "#78a7ff",
+    "minecraft:visual/water_fog_color": "#17543c"
+  },
+  "carvers": [],
+  "downfall": 0.4,
+  "effects": {
+    "grass_color": "#aba64f",
+    "water_color": "#34bf89"
+  },
+  "features": [
+    [],
+    [
+      "deepworld:deep/sulfur_caves/sulfur_pool"
+    ],
+    [
+      "deepworld:deep/sulfur_caves/amethyst_geode"
+    ],
+    [
+      "deepworld:deep/sulfur_caves/monster_room_deep"
+    ],
+    [],
+    [],
+    [
+      "deepworld:deep/ore_gravel",
+      "deepworld:deep/ore_tuff",
+      "deepworld:deep/ore_iron_small",
+      "deepworld:deep/ore_gold",
+      "deepworld:deep/ore_gold_lower",
+      "deepworld:deep/ore_redstone",
+      "deepworld:deep/ore_redstone_lower",
+      "deepworld:deep/ore_diamond",
+      "deepworld:deep/ore_diamond_medium",
+      "deepworld:deep/ore_diamond_large",
+      "deepworld:deep/ore_diamond_buried",
+      "deepworld:deep/ore_lapis_buried",
+      "deepworld:deep/ore_coal_deep",
+      "deepworld:deep/ore_copper_small_deep",
+      "deepworld:deep/ore_iron_deep",
+      "deepworld:deep/ore_updraft_upper",
+      "deepworld:deep/ore_updraft_middle",
+      "deepworld:deep/ore_updraft_lower"
+    ],
+    [
+      "deepworld:deep/sulfur_caves/sulfur_spike_cluster",
+      "deepworld:deep/sulfur_caves/sulfur_spike"
+    ],
+    [
+      "deepworld:deep/sulfur_caves/spring_water",
+      "deepworld:deep/sulfur_caves/spring_lava"
+    ],
+    [
+      "deepworld:deep/sulfur_caves/glow_lichen"
+    ],
+    [
+      "deepworld:zone_cleanup",
+      "deepworld:showcase_tunnel"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

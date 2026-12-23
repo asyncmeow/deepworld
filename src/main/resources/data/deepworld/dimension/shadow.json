@@ -69,6 +69,25 @@
           ]
         },
         {
+          "biome": "deepworld:sulfur_caves",
+          "min_y": -1800,
+          "max_y": -65,
+          "weights": [
+            {
+              "y": -64,
+              "weight": 0.4
+            },
+            {
+              "y": -1500,
+              "weight": 0.4
+            },
+            {
+              "y": -1800,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
           "biome": "deepworld:deep_dark",
           "min_y": -1800,
           "max_y": -200,
@@ -392,6 +411,21 @@
         "warp": 10
       },
       "hole_pockets": [
+        {
+          "biome": "deepworld:sulfur_caves",
+          "min_y": -736,
+          "max_y": -720,
+          "radius": 110,
+          "height": 26
+        },
+        {
+          "biome": "deepworld:sulfur_caves",
+          "min_y": -1887,
+          "max_y": -1153,
+          "radius": 110,
+          "height": 26,
+          "layout": "sulfur_caves_two"
+        },
         {
           "biome": "deepworld:root_seam",
           "min_y": -445,

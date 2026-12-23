@@ -59,7 +59,7 @@ public final class AnchorSystem {
 		BlockPos place(ServerLevel overworld, ServerLevel shadow, ChunkPos hole, RandomSource random);
 	}
 
-	private static final List<Anchored> STRUCTURES = List.of(new HoleDungeon(), new LiftShaft(), new UpdraftCave(), new RootCave(), new SnowCave(), new CandleWarren(), new OvergrowthCave(), new MirrorPassage(), new ShardPassage(), new LatticePassage(), CavernPassage.LOW_GRAVITY, CavernPassage.SCALE_FIELDS, CavernPassage.STOPPED_TIME, new OtherHole(), new HoleVillageAnchor(), new LastVillage());
+	private static final List<Anchored> STRUCTURES = List.of(new LiftShaft(), new UpdraftCave(), new RootCave(), new SnowCave(), new CandleWarren(), new OvergrowthCave(), SulfurCave.first(), SulfurCave.second(), new MirrorPassage(), new ShardPassage(), new LatticePassage(), CavernPassage.LOW_GRAVITY, CavernPassage.SCALE_FIELDS, CavernPassage.STOPPED_TIME, new OtherHole(), new HoleVillageAnchor(), new LastVillage());
 
 	private AnchorSystem() {
 	}

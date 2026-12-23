@@ -77,8 +77,8 @@ final class TownBuilder extends DugVillage {
 	private static final int[] BRIDGES = {TownShape.PLAZA + 3, TownShape.PLAZA + TownShape.TERRACE + 3};
 	private static final int PLAZA_RADIUS = 9;
 
-	/** One home, and the jobs of who lives there. */
-	private record Home(Plot plot, int[] jobs) {
+	/** One home, whether it's up on a terrace, and the jobs of who lives there. */
+	private record Home(Plot plot, boolean terrace, int[] jobs) {
 	}
 
 	private final TownShape shape;
@@ -167,7 +167,7 @@ final class TownBuilder extends DugVillage {
 				if (two) {
 					shared--;
 				}
-				this.homes.add(new Home(plot, two ? new int[]{job % 6, (job + 1) % 6} : new int[]{job % 6}));
+				this.homes.add(new Home(plot, group < 2, two ? new int[]{job % 6, (job + 1) % 6} : new int[]{job % 6}));
 				job += two ? 2 : 1;
 			}
 		}
@@ -277,7 +277,10 @@ final class TownBuilder extends DugVillage {
 			}
 		}
 		for (Home home : this.homes) {
-			this.doorPath(home.plot);
+			// The terraces are too narrow for paths.
+			if (!home.terrace) {
+				this.doorPath(home.plot);
+			}
 		}
 		for (Plot hall : this.halls) {
 			this.doorPath(hall);
@@ -510,10 +513,11 @@ final class TownBuilder extends DugVillage {
 					continue;
 				}
 				boolean drop = false;
-				for (Direction way : Direction.Plane.HORIZONTAL) {
-					int nx = x + way.getStepX();
-					int nz = z + way.getStepZ();
-					drop |= this.shape.open(nx, nz) && this.shape.floor(nx, nz) <= floor - 3;
+				// Corners too, or the railing breaks wherever the edge turns.
+				for (int dx = -1; dx <= 1; dx++) {
+					for (int dz = -1; dz <= 1; dz++) {
+						drop |= this.shape.open(x + dx, z + dz) && this.shape.floor(x + dx, z + dz) <= floor - 3;
+					}
 				}
 				BlockPos rail = new BlockPos(x, floor + 1, z);
 				if (drop && this.level.getBlockState(rail).isAir()) {
@@ -526,7 +530,7 @@ final class TownBuilder extends DugVillage {
 		}
 	}
 
-	/** Seven steps up into the edge of a terrace, three wide, looking for that edge from {@code from} blocks out. */
+	/** Seven steps up into the edge of a terrace, three wide, with a landing behind the last, looking for that edge from {@code from} blocks out. */
 	private void steps(Direction side, int aside, int y, int from) {
 		int edge = from;
 		while (edge < TownShape.CHAMBER && this.ground(side, edge, aside).getY() < y + TownShape.STEP) {
@@ -539,7 +543,7 @@ final class TownBuilder extends DugVillage {
 				this.ways.add(ChunkPos.pack(column.getX(), column.getZ()));
 				int top = y + Math.min(i, TownShape.STEP);
 				if (i > 0) {
-					this.set(column.atY(top), i < TownShape.STEP ? stair : Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+					this.set(column.atY(top), i <= TownShape.STEP ? stair : Blocks.DEEPSLATE_BRICKS.defaultBlockState());
 					for (int below = top - 1; below >= y; below--) {
 						this.set(column.atY(below), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
 					}

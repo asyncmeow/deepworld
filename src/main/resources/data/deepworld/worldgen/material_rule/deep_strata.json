@@ -51,6 +51,16 @@
         "if_true": {
           "type": "minecraft:biome",
           "biome_is": [
+            "deepworld:sulfur_caves"
+          ]
+        },
+        "then_run": "minecraft:overworld/sulfur_cave_bands"
+      },
+      {
+        "type": "minecraft:condition",
+        "if_true": {
+          "type": "minecraft:biome",
+          "biome_is": [
             "deepworld:quiet_strata"
           ]
         },

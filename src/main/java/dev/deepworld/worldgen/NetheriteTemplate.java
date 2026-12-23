@@ -11,8 +11,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * The one netherite upgrade template in the world. Vanilla's come from bastions, which this world never reaches, and one
- * is enough: it can be copied at a crafting table. It goes in a chest of a dungeon the first hole breaks into
- * ({@link HoleDungeon}).
+ * is enough: it can be copied at a crafting table. It goes in the barrel by the door of the copper golems'
+ * store at the top of the first hole's lift ({@link LiftWorkshops}).
  */
 public final class NetheriteTemplate {
 	private static final String ID = "netherite_template";
@@ -27,6 +27,11 @@ public final class NetheriteTemplate {
 
 	static boolean missing(DeepWorldState state) {
 		return state.anchorPlacements(ID).isEmpty();
+	}
+
+	/** Where it was put, or null. */
+	static BlockPos placed(DeepWorldState state) {
+		return missing(state) ? null : BlockPos.of(state.anchorPlacements(ID).iterator().next());
 	}
 
 	/** Puts it in an empty slot of the container at {@code pos}, and records it. False if there's no container or no room. */

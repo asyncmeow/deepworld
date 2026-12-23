@@ -1,0 +1,34 @@
+{
+  "feature": "minecraft:sulfur_spike_cluster",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 260,
+        "max_inclusive": 519
+      }
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -1800
+        },
+        "max_inclusive": {
+          "absolute": -65
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

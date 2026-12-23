@@ -45,7 +45,7 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 	protected abstract void decorate(ServerLevel shadow, List<BlockPos> open, RandomSource random, int flags);
 
 	/** The pocket caves in the order they take sides round a hole: each its own side, so they spread round it. */
-	private static final List<String> SLOTS = List.of("root_cave", "snow_cave", "overgrowth_cave", "candle_warren");
+	private static final List<String> SLOTS = List.of("root_cave", "snow_cave", "overgrowth_cave", "candle_warren", SulfurCave.ID, SulfurCave.DEEP_ID);
 
 	/**
 	 * Sides to try, best first. Each hole has its own order of the four sides (from the world seed and the hole),
@@ -82,7 +82,12 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 
 	@Override
 	public int depthFor(ChunkPos hole) {
-		return HoleLayout.depth(hole, this.biome.getPath(), this.depth);
+		return HoleLayout.depth(hole, this.layoutKey(), this.depth);
+	}
+
+	/** The key its depth goes by in {@link HoleLayout}. */
+	protected String layoutKey() {
+		return this.biome.getPath();
 	}
 
 	@Override
@@ -232,7 +237,7 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 		if (shadow.getChunkSource().getGenerator().getBiomeSource() instanceof DeepBiomeSource source) {
 			List<DeepBiomeSource.HolePocket> pockets = source.holePockets();
 			for (int i = 0; i < pockets.size(); i++) {
-				if (pockets.get(i).biome().is(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, this.biome))) {
+				if (pockets.get(i).key().equals(this.layoutKey()) && pockets.get(i).biome().is(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, this.biome))) {
 					return DeepBiomeSource.pocketCentreY(hole, i, pockets.get(i));
 				}
 			}
@@ -310,8 +315,7 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 				}
 			}
 		}
-		BoundingBox dungeon = HoleDungeon.kept(shadow);
-		// The lift and its mines too. What's in them is put back afterwards, as what grows in the cave can reach into them.
+		// The lift and its mines are left alone. What's in them is put back afterwards, as what grows in the cave can reach into them.
 		List<BoundingBox> lift = LiftShaft.kept(shadow.getServer().overworld(), new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]).inflatedBy(12));
 		java.util.Map<BlockPos, BlockState> before = new java.util.HashMap<>();
 		for (BoundingBox part : lift) {
@@ -324,7 +328,7 @@ public abstract class PocketCave implements AnchorSystem.Anchored {
 				for (int y = box[1]; y <= box[4]; y++) {
 					double distance = nearest[((x - box[0]) * sizeZ + (z - box[2])) * sizeY + (y - box[1])];
 					pos.set(x, y, z);
-					if (dungeon != null && dungeon.isInside(pos) || before.containsKey(pos)) {
+					if (before.containsKey(pos)) {
 						continue;
 					}
 					if (distance < 1.0) {

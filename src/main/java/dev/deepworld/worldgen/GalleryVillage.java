@@ -142,6 +142,12 @@ final class GalleryVillage extends DugVillage {
 		BoundingBox box = this.bounds();
 		for (int x = Math.max(this.chunkBB.minX(), box.minX()); x <= Math.min(this.chunkBB.maxX(), box.maxX()); x++) {
 			for (int z = Math.max(this.chunkBB.minZ(), box.minZ()); z <= Math.min(this.chunkBB.maxZ(), box.maxZ()); z++) {
+				// Magma burns the golems that walk over it, in the caves that join this one too.
+				for (int y = box.minY(); y <= box.maxY(); y++) {
+					if (this.level.getBlockState(pos.set(x, y, z)).is(Blocks.MAGMA_BLOCK)) {
+						this.level.setBlock(pos, Blocks.NETHERRACK.defaultBlockState(), 2);
+					}
+				}
 				int floor = cave.floor(x, z);
 				boolean over = cave.open(x, floor + 1, z);
 				for (int y = floor - 4; y <= box.maxY(); y++) {
