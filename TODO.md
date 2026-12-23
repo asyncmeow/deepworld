@@ -919,3 +919,8 @@ The last three of item 20's biomes.
   **Owner: add them, but rare: once or twice in a hole at most.** Plan: a `hole_pockets` entry gives every hole one (like the snowfall caves); a second, deeper pocket in about half of holes
   (pockets need a chance setting for that). Away from holes, a low weight in `deep_biomes` (about 0.4, others are 1.2 to 3), with those regions kept off the hole's column so the count can't
   go over two. Check by counting them down the hole on several seeds.
+- [ ] **Move the netherite upgrade template to the lift's golem store** (owner). Still one per world: the first lift's store, in the barrel by the door with the other tools (`LiftWorkshops.store`, through
+  `NetheriteTemplate.put`). If the first hole's lift can't be placed, the next hole's gets it.
+  `HoleDungeon` is only there to hold the template, so it goes: no more dungeon built at about -290 when a hole has none. Natural dungeons stay, with ordinary loot, and the hole's caves may cut into
+  them again. Also remove it from `HoleInfo`, `DebugGoto`, `DebugCommands`, `PocketCave`, `UpdraftCave` and the notes. `/deepworld goto` and `hole info` should point at the store's barrel for the template.
+  Check: a new world's store has exactly one, a second hole's has none, and it reaches the overworld copy.
