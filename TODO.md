@@ -794,7 +794,7 @@ The last three of item 20's biomes.
 - [ ] **Smelter: feed the furnaces with a minecart that shares items out evenly** (owner's idea). Now a chain of hoppers runs along each bank, so the
   first furnaces fill up before the last get anything. Plan: a hopper minecart shuttling on rails over a row of hoppers, one above each furnace,
   each taking about an item a pass; loaded from the input chest at one end, where it waits until it has a load. Same for fuel, on a second track
-  behind. Output stays hoppers into one chest. A lever stops it.
+  behind (owner agreed: fuel by cart too). Output stays hoppers into one chest. A lever stops it.
   The repair puzzle could be the track instead of a hopper: a gap in the rails and the cart standing dead, spare rails in the store.
   Check when building: how even it really is with 1, 16 and 64 items and a cart that's nearly empty; that it restarts by itself after the chunk
   unloads and after a server restart; that carts (entities) come over from the shadow once, without doubles; and the cost of it running for ever.
