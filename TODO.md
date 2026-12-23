@@ -879,3 +879,10 @@ The last three of item 20's biomes.
   Plan: the wind lets go of anyone on a ladder (`onClimbable`) who isn't holding jump or sneak to ride; and bring the ladder up to the station's floor, somewhere it can be stepped onto from the
   doorway. If the lift holds people at the gap, the ladder is the way down past it, so it has to work both ways. Test both in a client.
 - Fine (owner): the rest of the lift, the hook, the golem store, the smelter and the mines. Villages being looked at next.
+- Fine (owner): villager shifts, restocking, lanterns, and everything else on the checklist.
+- [ ] **Floating fossils near the scale fields** (owner's screenshots, overworld -326, -618, 47 and -319, -613, 75). Both are the fossil beds' giant skeletons (`GiantSkeletonFeature`), not the
+  vanilla fossils moved out of the way last round. It starts in the fossil beds biome, looks up to 24 blocks down for a floor, checks that one point, and builds level from there. Here the floor
+  it found was the slope at the edge of the scale field, a biome below, so the ribs hang up to 4 blocks over the lower ground at one and up to about 10 at the other.
+  Plan: keep them out of the special caverns (`clear_of_caverns`), require the floor itself to be in the fossil beds, and check the ground under the ribs and skull, not only the middle:
+  skip the place if it's too uneven, or lower the feet to meet the ground where it's only a little lower. Check by scanning a few worlds for bones with nothing under them.
+- [ ] **Test no mobs can spawn in the villages on hard, over a few seeds** (owner's idea).
