@@ -870,7 +870,7 @@ The last three of item 20's biomes.
   Now: sneaking carries you out of the bottom of a column (`Updraft.ride`: the easing at the lowest block is skipped when `down`), so at the upper mine (Y -208) you drop into the gap.
   Plan: take out `sputter`, `SPUTTERING`, `FLICKER` and the crackle; keep the dark ring and the snapped chain. At the lowest joined block, hold riders there even while sneaking if there's
   a long drop below; carry them on once the gap is mended. Still let them down onto a floor close under it (the lift's bottom).
-  Open: only in the lift, or for every column that ends over a long drop (Claude suggests every one).
+  **Every column that ends over a long drop, not only the lift (owner agreed).** Steering out sideways still works. How long a drop counts isn't settled.
 - [ ] **The ladder past the gap can't be got onto** (owner). From the code, not tried: rungs run from Y -209 to -231, on the wall across from the upper mine's doorway.
   - From below: the wind holds riders at about Y -230.4 and sets their speed every tick up to Y -230.1, ladder or not, so climbing is cancelled just where the ladder starts.
   - From above: the top rung is below the station's floor and across the shaft from the doorway, so you have to drop out of the wind and catch it in the fall.
