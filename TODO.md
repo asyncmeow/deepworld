@@ -878,3 +878,4 @@ The last three of item 20's biomes.
   - From above: the top rung is below the station's floor and across the shaft from the doorway, so you have to drop out of the wind and catch it in the fall.
   Plan: the wind lets go of anyone on a ladder (`onClimbable`) who isn't holding jump or sneak to ride; and bring the ladder up to the station's floor, somewhere it can be stepped onto from the
   doorway. If the lift holds people at the gap, the ladder is the way down past it, so it has to work both ways. Test both in a client.
+- Fine (owner): the rest of the lift, the hook, the golem store, the smelter and the mines. Villages being looked at next.
