@@ -954,6 +954,9 @@ The last three of item 20's biomes.
 - Last Village: about 680 railing fences in each, no gap at a corner; all 6 flights have 7 stairs and a landing; no paving on the terraces; every home, bed and workstation of its own reachable.
 - Magma: none with air above in the three Last Villages (two in nether rock) or 48 cave villages (two in it). The Last Village swaps all the magma in its own block of rock, walls too, not only near floors.
 - Not looked at in a client yet: the sulfur caves' look, sulfur cubes spawning, walking up the steps.
+- [x] Found while checking seed 63: a Last Village cave stood flooded, with water even inside solid rock. Every fluid update in the overworld counted as a player's change, so when the hole had
+  opened a flooded cave there before the village was built, the re-copy kept the old water. Older than this round, and possible for anything built after its ground was copied. Water and lava flowing
+  by themselves below the band aren't recorded now (`FluidFlow`). Same seed and dig again: the caves are dry. Placed blocks and poured water still survive a re-copy, and the water flows again.
 - [ ] Seen on the way, older than this round: a random cave village right by the Last Village's own caves gets partly filled with rock, and some of its people suffocate (seeds 61 and 303). Better to not
   generate a village there at all.
 

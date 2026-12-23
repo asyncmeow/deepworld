@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import dev.deepworld.world.DeepWorldState;
 import dev.deepworld.worldgen.FillManager;
+import dev.deepworld.worldgen.FluidFlow;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -45,7 +46,7 @@ public abstract class LevelMixin {
 		CallbackInfoReturnable<Boolean> cir,
 		@Share("wasSolid") LocalBooleanRef wasSolid
 	) {
-		if (!cir.getReturnValueZ() || FillManager.isCopying()) {
+		if (!cir.getReturnValueZ() || FillManager.isCopying() || FluidFlow.isFlow(pos, state)) {
 			return;
 		}
 		if ((Object) this instanceof ServerLevel level

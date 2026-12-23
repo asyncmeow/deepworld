@@ -28,6 +28,7 @@
 		"PortalForcerMixin",
 		"ResourcePackResponseMixin",
 		"ServerGamePacketListenerImplMixin",
+		"ServerLevelFluidMixin",
 		"ServerLevelRandomTickMixin",
 		"ServerStopMixin",
 		"RuinedPortalStructureMixin",
