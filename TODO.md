@@ -977,5 +977,11 @@ The last three of item 20's biomes.
 - Recorded 21 by 21 chunks round the hole (one player's view at distance 10) for 5 min 27 s: typical ticks unchanged (3.0 to 4.1 ms, 3.5 before). Starting it with the chunks loaded: 0.29 s; the 5-minute
   snapshot: 0.31 s; stopping: 0.2 s. The snapshots should come per recorder, so several players started together may add up to one longer freeze. File: 43 MB (312 MB while recording).
 - Starting an area recording where chunks aren't loaded froze the server for 8.2 s: it loads them all at once. One tick of 1.2 s in the middle has no known cause.
-- [ ] Not tried, needs a client: recording a player, voice in the replay, our pack and blocks in Flashback, columns and cushions after skipping.
+- **Recording a player (vanilla client, 23 Dec):** start 0.29 s, the 5-minute snapshot 0.40 s, 23 MB for 5 min 26 s. The resource pack is saved in the file. Played back with the pack, the column, cushion, both ores
+  and held items look as they do live.
+- [ ] The columns' and cushions' displays (Polymer's virtual entities) aren't in the recorder's snapshots, only in what's sent as a player arrives. So near them they show as dark prismarine and wool if the
+  recording started when the player was already there, and (read from the file, not seen in Flashback) after skipping past a 5-minute mark, until the player leaves and returns. Until fixed: start
+  recording before players get to the deep. Likely fix: send them again to the recorder on its `ReplayPlayerRecorderSnapshotEvent`.
+- ServerReplay's own viewer (`/replay view`) isn't good for judging our recordings: it never sends the pack (purple items, jigsaw blocks) and goes black after 5 minutes, though the file has the terrain. Use Flashback.
+- [ ] Not tried: opening a recording in Flashback itself, and voice (needs players with the Simple Voice Chat mod; the vanilla client can't speak).
 

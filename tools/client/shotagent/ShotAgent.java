@@ -135,7 +135,7 @@ public final class ShotAgent {
 
 	/**
 	 * One action: "shot name", "wait ms", "hud on|off", "slot 0-8", "down|up|click attack|use|shift|forward", "looking",
-	 * "count x y z x y z" (blocks the client sees in a box), "me", "menu", "move slot" (shift-click), "close", "respawn",
+	 * "count x y z x y z" (blocks the client sees in a box), "me", "menu", "move slot" (shift-click), "close", "respawn", "command <text>" (sent as if typed in chat, no slash),
 	 * "tab" (creative's own inventory tab), "mouse slot 1|3" (a real left (1) or right (3) mouse click, as SDL numbers them, on an inventory slot, 0-8 the hotbar,
 	 * for creative, whose screen handles clicks itself), "items" (cursor and inventory), "inventory" (opens it), "pick slot 0|1" (left or right click), "cursor" (what's on it), "lore slot", "bundle slot", "hover slot".
 	 */
@@ -271,6 +271,7 @@ public final class ShotAgent {
 			case "items" -> {
 				return items(mc);
 			}
+			case "command" -> mc.player.connection.sendCommand(String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
 			case "respawn" -> mc.player.respawn();
 			case "close" -> mc.player.closeContainer();
 			default -> throw new IllegalArgumentException(a[0]);
