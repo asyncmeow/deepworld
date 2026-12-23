@@ -932,3 +932,7 @@ The last three of item 20's biomes.
   so they don't join and leave a gap. `TownBuilder.terraces` only puts a fence where one of the four straight neighbours drops away. It happens all along both terraces, not just here.
   Plan: count the four diagonal neighbours too, which adds the inside corner block at each step, so the railing is one joined line. Still open at the steps and bridges.
   Check: in a new world, no two terrace fences touch only diagonally, except beside steps and bridges, and nothing walkable (doors, paths) gets blocked (`village_check.py town`).
+- [ ] **Iron golems get hurt on magma blocks in villages** (owner). The magma is natural rock: the nether seep's strata (`deep_strata.json`) have a magma layer 6 thick, and a village floor that isn't paved shows it.
+  In the owner's save, the part of the Last Village looked at has 293 magma blocks open to walk on, on two floors (Y -1994 and -2001). Vanilla magma hurts anything that walks on it, villagers and players too.
+  Plan: when a village is built (`LastVillage`, `GalleryVillage`), swap the magma in its walkable floors, and a block or two round them, for netherrack, before the lights are worked out (magma gives off a little).
+  Magma out in the caves, in walls and in lava shores stays. Check by scanning both kinds of village in a nether seep for magma with air above: none.
