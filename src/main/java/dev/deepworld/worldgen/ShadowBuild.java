@@ -10,10 +10,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Big anchored structures (like the Last Village) built into the shadow a chunk at a time, so
@@ -31,8 +33,24 @@ public final class ShadowBuild {
 		new TicketType(200L, TicketType.FLAG_LOADING | TicketType.FLAG_KEEP_DIMENSION_ACTIVE)
 	);
 
-	private record Job(String name, Deque<ChunkPos> chunks, Consumer<ChunkPos> perChunk, Runnable whenDone, int minY, int maxY,
-		LongOpenHashSet requested) {
+	private record Job(String name, Deque<ChunkPos> chunks, Predicate<ChunkPos> perChunk, Runnable whenDone, int minY, int maxY,
+		LongOpenHashSet requested, LongOpenHashSet needed) {
+		/** The chunks one step reads: its own, and those of the job's right round it if it looks at them. */
+		private List<ChunkPos> reads(ChunkPos chunk) {
+			if (this.needed.isEmpty()) {
+				return List.of(chunk);
+			}
+			List<ChunkPos> all = new ArrayList<>();
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					ChunkPos at = new ChunkPos(chunk.x() + dx, chunk.z() + dz);
+					if (this.needed.contains(at.pack())) {
+						all.add(at);
+					}
+				}
+			}
+			return all;
+		}
 	}
 
 	private static final Deque<Job> JOBS = new ArrayDeque<>();
@@ -46,8 +64,18 @@ public final class ShadowBuild {
 
 	/** Builds {@code perChunk} for each chunk in turn, then runs {@code whenDone}. Y range is for re-copying. */
 	public static void start(String name, List<ChunkPos> chunks, int minY, int maxY, Consumer<ChunkPos> perChunk, Runnable whenDone) {
-		JOBS.add(new Job(name, new ArrayDeque<>(chunks), perChunk, whenDone, minY, maxY, new LongOpenHashSet()));
+		JOBS.add(new Job(name, new ArrayDeque<>(chunks), chunk -> {
+			perChunk.accept(chunk);
+			return true;
+		}, whenDone, minY, maxY, new LongOpenHashSet(), new LongOpenHashSet()));
 		DeepWorld.LOGGER.info("Deep World: building {} ({} chunks)", name, chunks.size());
+	}
+
+	/** The same for steps that look into the chunks right round theirs (those of {@code chunks} only), and say whether they changed anything. */
+	public static void startLooking(String name, List<ChunkPos> chunks, int minY, int maxY, Predicate<ChunkPos> perChunk, Runnable whenDone) {
+		LongOpenHashSet needed = new LongOpenHashSet();
+		chunks.forEach(chunk -> needed.add(chunk.pack()));
+		JOBS.add(new Job(name, new ArrayDeque<>(chunks), perChunk, whenDone, minY, maxY, new LongOpenHashSet(), needed));
 	}
 
 	public static boolean busy() {
@@ -68,9 +96,10 @@ public final class ShadowBuild {
 			// Keep the next few chunks loading.
 			Iterator<ChunkPos> ahead = job.chunks().iterator();
 			for (int i = 0; i < LOAD_AHEAD && ahead.hasNext(); i++) {
-				ChunkPos next = ahead.next();
-				if (job.requested().add(next.pack())) {
-					shadow.getChunkSource().addTicketAndLoadWithRadius(BUILD_TICKET, next, 0);
+				for (ChunkPos next : job.reads(ahead.next())) {
+					if (job.requested().add(next.pack())) {
+						shadow.getChunkSource().addTicketAndLoadWithRadius(BUILD_TICKET, next, 0);
+					}
 				}
 			}
 			ChunkPos chunk = job.chunks().peekFirst();
@@ -80,12 +109,19 @@ public final class ShadowBuild {
 				DeepWorld.LOGGER.info("Deep World: finished building {}", job.name());
 				continue;
 			}
-			if (shadow.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null) {
-				// Still loading; try again next tick.
-				return;
+			for (ChunkPos read : job.reads(chunk)) {
+				if (shadow.getChunkSource().getChunkNow(read.x(), read.z()) == null) {
+					// Still loading (or let go of again since: ask once more); try again next tick.
+					job.requested().remove(read.pack());
+					return;
+				}
 			}
 			job.chunks().pollFirst();
-			FillManager.runUntracked(() -> job.perChunk().accept(chunk));
+			boolean[] changed = {false};
+			FillManager.runUntracked(() -> changed[0] = job.perChunk().test(chunk));
+			if (!changed[0]) {
+				continue;
+			}
 			FillManager.refill(overworld, chunk.getMinBlockX(), job.minY(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), job.maxY(), chunk.getMaxBlockZ());
 		}
 	}

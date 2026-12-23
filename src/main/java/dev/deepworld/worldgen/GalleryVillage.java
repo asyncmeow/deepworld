@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -126,6 +127,7 @@ final class GalleryVillage extends DugVillage {
 			this.house(house);
 		}
 		this.lights();
+		this.lightDark();
 	}
 
 	// The cave ----------------------------------------------------------------------------------
@@ -268,15 +270,58 @@ final class GalleryVillage extends DugVillage {
 		return false;
 	}
 
+	/** More lanterns wherever there's still a floor dark enough for monsters, in the gallery or a house. */
+	private void lightDark() {
+		BoundingBox all = this.bounds();
+		// Those of the chunks next to this one, which may not be there yet.
+		List<BlockPos> planned = new ArrayList<>();
+		for (int s = -CaveGallery.HALF; s <= CaveGallery.HALF; s += 6) {
+			BlockPos at = this.lanternAt(s);
+			if (!this.chunkBB.isInside(at)) {
+				planned.add(at);
+			}
+		}
+		List<BoundingBox> homes = houseBoxes(this.gallery);
+		int hung = 0;
+		for (int cx = Math.max(all.minX(), this.chunkBB.minX()) >> 4; cx <= Math.min(all.maxX(), this.chunkBB.maxX()) >> 4; cx++) {
+			for (int cz = Math.max(all.minZ(), this.chunkBB.minZ()) >> 4; cz <= Math.min(all.maxZ(), this.chunkBB.maxZ()) >> 4; cz++) {
+				hung += VillageLights.light(this.level, all, new ChunkPos(cx, cz), planned,
+					pos -> this.byGallery(pos) || homes.stream().anyMatch(home -> home.isInside(pos))).size();
+			}
+		}
+		if (hung > 0) {
+			dev.deepworld.DeepWorld.LOGGER.debug("Deep World: hung {} more lanterns in the cave village at {}, {}, {}", hung, this.gallery.cx, this.gallery.cy, this.gallery.cz);
+		}
+	}
+
+	/** In the gallery, or a few blocks into a cave that joins it. */
+	private boolean byGallery(BlockPos pos) {
+		for (int dx = -DOORSTEP; dx <= DOORSTEP; dx += DOORSTEP / 2) {
+			for (int dz = -DOORSTEP; dz <= DOORSTEP; dz += DOORSTEP / 2) {
+				if (this.gallery.open(pos.offset(dx, 1, dz))) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static final int DOORSTEP = 6;
+
+	/** Where the lantern over the path hangs at {@code s}. Over the farms only the edges are free. */
+	private BlockPos lanternAt(int s) {
+		int q = this.pathAt(s) + (Math.floorMod(s, 12) == 0 ? 1 : -1);
+		BlockPos at = this.gallery.at(s, q, 0);
+		return at.atY(Math.min(this.gallery.ceiling(at.getX(), at.getZ()) - 2, this.gallery.floor(at.getX(), at.getZ()) + 5));
+	}
+
 	/** Lanterns on chains down the gallery (but where its ceiling glows), and glow berries from its ceiling. */
 	private void lights() {
 		for (int s = -CaveGallery.HALF; s <= CaveGallery.HALF; s += 6) {
-			// Over the farms only the edges are free.
-			int q = this.pathAt(s) + (Math.floorMod(s, 12) == 0 ? 1 : -1);
-			BlockPos at = this.gallery.at(s, q, 0);
+			BlockPos at = this.lanternAt(s);
 			int floor = this.gallery.floor(at.getX(), at.getZ());
 			int ceiling = this.gallery.ceiling(at.getX(), at.getZ());
-			int lantern = Math.min(ceiling - 2, floor + 5);
+			int lantern = at.getY();
 			// Each column's own chunk hangs its lantern: from others the ceiling is too far off to look at.
 			if (lantern < floor + 3 || !this.chunkBB.isInside(at.atY(lantern)) || glows(this.level, at, floor, lantern, ceiling)) {
 				continue;

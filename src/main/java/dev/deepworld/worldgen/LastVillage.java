@@ -128,6 +128,7 @@ public final class LastVillage implements AnchorSystem.Anchored {
 				BlockPos edge = HoleWallTunnel.out(hole, side, DISTANCE - TownShape.JUNCTION - 5, plazaY);
 				int floorY = shape.floor(edge.getX(), edge.getZ());
 				fixChunkEdges(shadow, overworld, cavern, chunks);
+				light(shadow, shape, cavern, chunks);
 				var passage = HoleWallTunnel.carve(shadow, hole, side, edge.atY(floorY), floorY);
 				FillManager.refill(overworld, passage.minX() - 1, passage.minY() - 1, passage.minZ() - 1,
 					passage.maxX() + 1, passage.maxY() + 1, passage.maxZ() + 1);
@@ -219,6 +220,19 @@ public final class LastVillage implements AnchorSystem.Anchored {
 		BoundingBox chunkBox = new BoundingBox(chunk.getMinBlockX(), cavern.minY() - 16, chunk.getMinBlockZ(),
 			chunk.getMaxBlockX(), cavern.maxY() + 8, chunk.getMaxBlockZ());
 		new TownBuilder(shadow, chunkBox, shape, entry, seed).build();
+	}
+
+	/** Lanterns wherever the finished village still has a floor dark enough for monsters. */
+	private static void light(ServerLevel shadow, TownShape shape, CavernField.Cavern cavern, List<ChunkPos> chunks) {
+		BoundingBox all = new BoundingBox(cavern.minX(), cavern.minY(), cavern.minZ(), cavern.maxX(), cavern.maxY(), cavern.maxZ());
+		int[] hung = {0};
+		ShadowBuild.startLooking("the Last Village's lights", chunks, cavern.minY(), cavern.maxY(), chunk -> {
+			// Nothing but the village is open in its block of rock, up to a neighbour over it.
+			int more = VillageLights.light(shadow, all, chunk, List.of(),
+				pos -> shape.inside(pos.getX(), pos.getZ()) && pos.getY() <= ownTop(shape, cavern, pos.getX(), pos.getZ())).size();
+			hung[0] += more;
+			return more > 0;
+		}, () -> dev.deepworld.DeepWorld.LOGGER.info("Deep World: hung {} more lanterns in the Last Village's dark places", hung[0]));
 	}
 
 	/** How far round and over its own caves the village needs the rock to itself, for its houses. */

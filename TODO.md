@@ -407,11 +407,14 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   - **Done:** `goto deep_mineshaft`. It could land inside a rubble heap in the room; it now picks the nearest clear floor.
 - Seen while testing, not fixed: a second hole 300 blocks from the first, on ground already generated for the first, has no skeleton cavern
   though `hole info` and `goto skeleton_cavern` give a place for it (solid rock). Its other zones weren't checked.
-- [ ] **A test server took about 5 minutes to stop, once (22 Dec, 21:12); cause unknown, couldn't be repeated.** It sat at "Saving worlds" with the server
+- [x] **A test server took about 5 minutes to stop, once (22 Dec, 21:12); cause unknown, couldn't be repeated.** It sat at "Saving worlds" with the server
   thread using a whole core and everything else idle, then exited by itself; whether it finished saving isn't known (the world opened again fine).
   Tried since, all normal (10 to 19 s): twice without a client, five times with one that was killed at the stop (in the old cavern, during heavy
   generation, and 15 s after arriving in a new one). `SlowStop` now logs the server thread's stack when a stop passes 30 s, then every 20 s: if it
   happens again, look for "still stopping" in the log. Don't kill a server that's slow to stop.
+  **Found and fixed (23 Dec):** it happened again, over 7 minutes. The game's count of running tasks (`ReentrantBlockableEventLoop.reentrantCount`) was -1, so `haveTime` always said yes and
+  the wait between saving passes never ended; set back to 0, the server saved and exited in 4 s. What made it -1 isn't known (only spark was installed). `ServerStopMixin` goes by the clock alone
+  while stopping; with the count set to -1 on purpose, a server now exits in 13 s.
 - [x] `goto skeleton_cavern` never asked for its area to be generated, so at a new hole it could wait forever; and gotos asked for their 9 chunks one
   after the other, each at the back of the queue. Now all at once: about 2 minutes to a brand-new hole's cavern.
 - Fine as they are: number and size of skeletons, the opening, dryness, where shrinking ends, shard field size, stopped time's water.
@@ -863,9 +866,9 @@ The last three of item 20's biomes.
   the rock round itself solid, and filled in a cave village that reached into it, trees, houses, villagers and all. Same on that seed again.
   - **Done, checked on the owner's seed:** it leaves a cave village or city alone unless it's right by its own caves (`LastVillage.ownTop`); the birch grove there is open again and nobody suffocated.
 
-## Owner's notes, review of 23 Dec, fifth round (notes only until the owner says they're done)
+## Owner's notes, review of 23 Dec, fifth round (built and tested, not reviewed by the owner)
 
-- [ ] **Lift, missing column: no sparks or flashing; instead the lift shouldn't let you go down where you can't come back up** (owner: "the sparks/flashing on the lift probably
+- [x] **Lift, missing column: no sparks or flashing; instead the lift shouldn't let you go down where you can't come back up** (owner: "the sparks/flashing on the lift probably
   aren't needed, i was thinking just have it keep you from descending into an area you can't re-ascend from").
   Now: sneaking carries you out of the bottom of a column (`Updraft.ride`: the easing at the lowest block is skipped when `down`), so at the upper mine (Y -208) you drop into the gap.
   Plan: take out `sputter`, `SPUTTERING`, `FLICKER` and the crackle; keep the dark ring and the snapped chain. At the lowest joined block, hold riders there even while sneaking if there's
@@ -873,16 +876,27 @@ The last three of item 20's biomes.
   **Every column that ends over a long drop, not only the lift (owner agreed).** How long a drop counts isn't settled (starting point: over 3 blocks).
   **Must still work (owner):** getting out of a broken column by ladder, up or down, any ladder a player puts there too, not just the lift's; and going out sideways, out of its range.
   So the hold only stops sinking: it never pulls anyone back in, and lets go of anyone on a ladder. Test both in a client, in the lift and on a player-built column.
-- [ ] **The ladder past the gap can't be got onto** (owner). From the code, not tried: rungs run from Y -209 to -231, on the wall across from the upper mine's doorway.
+  **Done, tested in a client.** Every column: with more than 3 blocks of drop under its lowest block, sneaking stops level with that block (in the lift, at the upper mine's floor). A floor
+  within 3 blocks can still be sneaked down to. Leaving sideways, and any ladder up or down (the lift's, and one placed in a self-built column's wind), work. Stepping back off the lift's
+  ladder can leave you half a block under the doorway's floor: tap jump.
+- [x] **The ladder past the gap can't be got onto** (owner). From the code, not tried: rungs run from Y -209 to -231, on the wall across from the upper mine's doorway.
   - From below: the wind holds riders at about Y -230.4 and sets their speed every tick up to Y -230.1, ladder or not, so climbing is cancelled just where the ladder starts.
   - From above: the top rung is below the station's floor and across the shaft from the doorway, so you have to drop out of the wind and catch it in the fall.
   Plan: the wind lets go of anyone on a ladder (`onClimbable`) who isn't holding jump or sneak to ride; and bring the ladder up to the station's floor, somewhere it can be stepped onto from the
   doorway. If the lift holds people at the gap, the ladder is the way down past it, so it has to work both ways. Test both in a client.
+  **Done, tested in a client:** it's now beside the upper mine's doorway, from 2 blocks above the floor down to the wind below the gap. Tried: on from the doorway, on while held at the gap,
+  down, off the bottom, up from below the gap, off at the top.
 - Fine (owner): the rest of the lift, the hook, the golem store, the smelter and the mines. Villages being looked at next.
 - Fine (owner): villager shifts, restocking, lanterns, and everything else on the checklist.
-- [ ] **Floating fossils near the scale fields** (owner's screenshots, overworld -326, -618, 47 and -319, -613, 75). Both are the fossil beds' giant skeletons (`GiantSkeletonFeature`), not the
+- [x] **Floating fossils near the scale fields** (owner's screenshots, overworld -326, -618, 47 and -319, -613, 75). Both are the fossil beds' giant skeletons (`GiantSkeletonFeature`), not the
   vanilla fossils moved out of the way last round. It starts in the fossil beds biome, looks up to 24 blocks down for a floor, checks that one point, and builds level from there. Here the floor
   it found was the slope at the edge of the scale field, a biome below, so the ribs hang up to 4 blocks over the lower ground at one and up to about 10 at the other.
   Plan: keep them out of the special caverns (`clear_of_caverns`), require the floor itself to be in the fossil beds, and check the ground under the ribs and skull, not only the middle:
   skip the place if it's too uneven, or lower the feet to meet the ground where it's only a little lower. Check by scanning a few worlds for bones with nothing under them.
-- [ ] **Test no mobs can spawn in the villages on hard, over a few seeds** (owner's idea).
+  **Done:** all bones are worked out first; it turns (12 ways) or sinks up to 2 blocks until the ribs, tail and skull all rest on fossil beds ground (feet up to 3 blocks longer), or isn't
+  placed; and it keeps clear of the special caverns. None hanging of 107 in four fresh worlds (52 of 87 in the owner's old one). They're rarer: about 7 per 1,000 fossil bed sections, was 27
+  (hanging ones included). Raise `count` in `placed_feature/fossil_beds/giant_skeleton.json` if that's too few.
+- [x] **Test no mobs can spawn in the villages on hard, over a few seeds** (owner's idea).
+  **Done** by working out the light at every floor that can be walked to from the bell, in saved worlds (no waiting for mobs). `VillageLights` hangs a lantern wherever a village still has a
+  floor at light 0. Last Village: 0 dark spots on three seeds (20 to 35 more lanterns; the owner's old one had 725). Cave villages: none inside; what's left is in natural caves that join
+  them, and the passage from the hole (from 48 steps off the bell). Sculk cities stay dark on purpose.
