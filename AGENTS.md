@@ -12,8 +12,8 @@ Read these first:
   Add to it as you go (it's the shared record between sessions).
 - `COMMANDS.md`: every `/deepworld` debug command.
 
-It's a git repository (no remote) since 22 Dec: `main` is what the owner has reviewed, each round goes on a branch.
-Don't push anywhere, and only merge into `main` when the owner says so.
+It's a git repository (no remote) since 22 Dec: work directly on `main` (the owner is fine with that; a bad change
+can be undone by going back to an older commit). Commit in small, working steps so that stays easy. Don't push anywhere.
 
 ## Owner's preferences
 
