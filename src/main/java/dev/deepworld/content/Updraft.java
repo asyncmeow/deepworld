@@ -513,8 +513,10 @@ public final class Updraft {
 	}
 
 	private static void ride(ServerPlayer player) {
-		Pair pair = pairAt(player);
 		UUID id = player.getUUID();
+		// Someone on a ladder is climbing, not riding, unless they're being carried past it.
+		Ride going = RIDING.get(id);
+		Pair pair = player.onClimbable() && (going == null || Math.abs(going.rise) < PASSING) ? null : pairAt(player);
 		if (pair == null) {
 			if (RIDING.remove(id) != null) {
 				gravity(player, COLUMN_GRAVITY, 0.0);
@@ -547,10 +549,15 @@ public final class Updraft {
 				ride.rise = Math.min(ride.rise, arrive(left));
 			}
 		} else if (ride.rise < 0.0) {
-			// The same down; at the last, out of the bottom of the column, if that's what they want.
+			// The same down; at the last, out of the bottom of the column if that's what they want and there's a floor near under it.
+			// Over a drop they're held where they can step off, level with the block, as they couldn't ride back up from below.
 			double left = feet - pair.lower().getY();
-			if (!down && left < SLOWING && next(level, pair.lower(), -1) == null) {
-				ride.rise = -Math.min(-ride.rise, arrive(left));
+			if (left < SLOWING + 1.0 + OVER_TOP && next(level, pair.lower(), -1) == null) {
+				if (drops(player, pair.lower())) {
+					ride.rise = -Math.min(-ride.rise, arrive(left - 1.0 - OVER_TOP));
+				} else if (!down && left < SLOWING) {
+					ride.rise = -Math.min(-ride.rise, arrive(left));
+				}
 			}
 		}
 		// Sideways too the speed is worked towards, not added to: what their client last said is out of date by their connection's delay.
@@ -572,6 +579,22 @@ public final class Updraft {
 		return Math.max(0.0, left) * ARRIVE;
 	}
 
+	/** Whether it's further than a safe fall from a column's last block to whatever is under the player. */
+	private static boolean drops(ServerPlayer player, BlockPos lower) {
+		BlockPos feet = player.blockPosition();
+		for (int down = 1; down <= SAFE_DROP + 1; down++) {
+			BlockPos pos = feet.atY(lower.getY() - down);
+			if (!player.level().getBlockState(pos).getCollisionShape(player.level(), pos).isEmpty()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static final int SAFE_DROP = 3;
+	/** Riders going at least this fast are carried past a ladder; slower ones can take hold of it. */
+	private static final double PASSING = 0.3;
+
 	/** Which way the movement keys point, for where they're looking, at the speed riders steer; nothing with none held. */
 	private static Vec3 steer(ServerPlayer player, Input input) {
 		double ahead = (input.forward() ? 1.0 : 0.0) - (input.backward() ? 1.0 : 0.0);
@@ -589,42 +612,6 @@ public final class Updraft {
 	/** How near a column players see its wind from, and ticks between gusts. */
 	private static final double WIND_NEAR = 28.0;
 	private static final int WIND_EVERY = 4;
-
-	/** Gaps in columns, one block missing, whose ring of lights is flickering, by the block over them. */
-	private static final Map<BlockPos, BlockPos> SPUTTERING = new HashMap<>();
-
-	/** Where one block is missing from a column: it crackles and sparks, and the lights round it flicker, so it's noticed by those falling past. */
-	private static void sputter(ServerLevel level, BlockPos upper, BlockPos gap, List<ServerPlayer> near) {
-		SPUTTERING.put(upper.immutable(), gap);
-		var random = level.getRandom();
-		ring(level, gap, FLICKER);
-		boolean burst = random.nextInt(3) == 0;
-		for (ServerPlayer player : near) {
-			level.sendParticles(player, ParticleTypes.ELECTRIC_SPARK, true, false, gap.getX() + 0.5, gap.getY() + 0.5, gap.getZ() + 0.5, burst ? 30 : 6, 0.6, 0.6, 0.6, 0.4);
-		}
-		if (burst) {
-			level.playSound(null, gap, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.7F, 0.5F + random.nextFloat() * 0.4F);
-		}
-	}
-
-	/** The share of a broken ring's lights lit at any moment. */
-	private static final float FLICKER = 0.4F;
-
-	/** Lights this share of the copper bulbs of a lift's ring round a column block's place, picked anew each time. */
-	private static void ring(ServerLevel level, BlockPos middle, float share) {
-		for (int dx = -2; dx <= 2; dx++) {
-			for (int dz = -2; dz <= 2; dz++) {
-				BlockPos pos = middle.offset(dx, 0, dz);
-				if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && level.isLoaded(pos)) {
-					BlockState state = level.getBlockState(pos);
-					boolean lit = level.getRandom().nextFloat() < share;
-					if (state.is(Blocks.COPPER_BULB.waxed().exposed()) && !state.getValue(CopperBulbBlock.POWERED) && state.getValue(CopperBulbBlock.LIT) != lit) {
-						level.setBlock(pos, state.setValue(CopperBulbBlock.LIT, lit), Block.UPDATE_CLIENTS);
-					}
-				}
-			}
-		}
-	}
 
 	/**
 	 * The wind in the part of a column between a block and the next one below it: wisps rising through everywhere it carries
@@ -651,17 +638,7 @@ public final class Updraft {
 		}
 		BlockPos lower = next(level, upper, -1);
 		if (lower == null) {
-			for (int down = COLUMN_SPAN + 1; down <= 2 * COLUMN_SPAN; down++) {
-				if (level.getBlockState(upper.below(down)).is(DeepContent.UPDRAFT_COLUMN)) {
-					sputter(level, upper, upper.below(down / 2), near);
-					break;
-				}
-			}
 			return;
-		}
-		BlockPos mended = SPUTTERING.remove(upper);
-		if (mended != null) {
-			ring(level, mended, 1.0F);
 		}
 		int span = upper.getY() - lower.getY();
 		var random = level.getRandom();

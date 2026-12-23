@@ -394,10 +394,11 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 					}
 				}
 			}
-			// The ladder past the gap, on the side away from the station's doorway.
-			Direction wall = this.side(UPPER_MINE).getOpposite();
-			for (int y = level(UPPER_MINE) - 1; y > level(MISSING + 1); y--) {
-				this.set(clip, this.at(wall, 1, 0, y), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, wall.getOpposite()));
+			// The ladder past the gap, as the lift lets nobody down into it: beside the station's doorway, from over its floor.
+			Direction door = this.side(UPPER_MINE);
+			Direction wall = door.getClockWise();
+			for (int y = level(UPPER_MINE) + 2; y > level(MISSING + 1); y--) {
+				this.set(clip, this.shaft.relative(door).relative(wall).atY(y), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, wall.getOpposite()));
 			}
 		}
 
