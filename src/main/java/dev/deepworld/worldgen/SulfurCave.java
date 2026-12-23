@@ -64,6 +64,11 @@ public final class SulfurCave extends PocketCave {
 	}
 
 	@Override
+	public BlockPos place(ServerLevel overworld, ServerLevel shadow, ChunkPos hole, RandomSource random) {
+		return HoleLayout.places(hole, this.key) ? super.place(overworld, shadow, hole, random) : null;
+	}
+
+	@Override
 	protected int footprintRadius() {
 		return 7;
 	}

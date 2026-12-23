@@ -28,8 +28,8 @@
 Placed beside holes when a player gets near their depth. **Depths vary per hole** (`HoleLayout`, from the world seed
 and the hole): the root seam, snowfall and candle pockets (`RootCave`, `SnowCave`, `CandleWarren`) shuffle among
 about -230/-340/-435; the mirror zone, low gravity and scale fields among -630/-1000/-1160; the shard field, stopped
-time and lattice among -1340/-1480/-1620; each ±10-15. Fixed: `HoleDungeon` (the first hole's only: an existing dungeon, or one it builds; caves must leave `HoleDungeon.kept` alone), `UpdraftCave` (-162), `HoleVillageAnchor` (-500),
-`OvergrowthCave` (overgrowth pocket, -840..-800), `OtherHole`, `LastVillage` (near the floor, built by `ShadowBuild`).
+time and lattice among -1340/-1480/-1620; each ±10-15. Fixed: `LiftShaft` (caves must leave `LiftShaft.kept` alone; the world's netherite template is in the first one's golem store), `UpdraftCave` (-162), `HoleVillageAnchor` (-500),
+`OvergrowthCave` (overgrowth pocket, -840..-800), `SulfurCave` (about -728 at every hole, and a second among the deep zones at about half: `HoleLayout.places`), `OtherHole`, `LastVillage` (near the floor, built by `ShadowBuild`).
 The passages are `MirrorPassage`, `ShardPassage`, `LatticePassage` and `CavernPassage` (one per `CavernZones` kind).
 The five colour bands are hole pockets of the palette biomes, at depths `HoleLayout` picks between -1120 and -1920
 clear of the zones. Anything that places one of these must ask `HoleLayout.depth` (the zones' `depth(hole)`,
@@ -73,7 +73,7 @@ it's once per hole or per server. Placement positions are saved under the struct
   bare string is read as a reference to a named block_state_provider and fails to load.
 - A biome guaranteed at every hole: give it `"hole_pocket"` (`DeepBiomeSource.HolePocket`). The hole guard
   keeps the rock round a hole nearly solid, so pair it with an anchored cave at the pocket's centre
-  (`DeepBiomeSource.pocketCentreY`), as `RootCave`, `SnowCave` and `CandleWarren` do (all `PocketCave`s: give one
+  (`DeepBiomeSource.pocketCentreY`; a biome's second pocket has its own `"layout"` key), as `RootCave`, `SnowCave` and `CandleWarren` do (all `PocketCave`s: give one
   its caverns, shell and decorations), or nobody sees more than the shaft walls.
 - Things on cave floors or ceilings: use `deepworld:surface_scatter` (`_scatter` in the script), not count +
   environment_scan. Random attempts nearly all start in rock this deep, so they place almost nothing.
@@ -99,7 +99,8 @@ it's once per hole or per server. Placement positions are saved under the struct
   column is, and both features lay the bones (either may run last). `ZoneCleanupFeature.DRY` keeps both free of springs.
 - Deep mines: `DeepMine.plan` makes a list of parts, `DeepMine.build` builds a chunk's share from position alone, so the
   same code serves `DeepMineshaftStructure` (worldgen, parts saved in the piece) and `LiftShaft` (built later through
-  `ShadowBuild`). `DeepMine.clear` is what mines keep out of: add new special places there.
+  `ShadowBuild`). `DeepMine.clear` is what mines keep out of: add new special places there. `DeepMine.lit` picks the stretches
+  that are lit (`LIT`), about a third; it doesn't touch the plan's random numbers, so layouts stay the same.
 - `LiftShaft.kept` is the lift's space, mines included (planned again from the seed, not saved). Anything built by a hole after
   the lift must leave it alone, as `PocketCave.build` does. `LiftWorkshops` is the golem store and smelter off its top station:
   golems look in ten chests before they give up, so keep the store under that.
