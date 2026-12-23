@@ -804,6 +804,10 @@ The last three of item 20's biomes.
   Cause: `DeepMine.each` sets a staircase's floor to `part.y - (along + 1)`. Raise every stair by one: the first level with the upper floor, the
   last on top of the lower one. Mind headroom, `box()`'s drop, and what follows on at `end.y - length`. All deep mines, random ones too.
   Check by scanning every staircase of a few mines for steps over half a block, and by walking one up in a client without jumping.
+- [ ] **Most mine barrels are empty** (owner: "chests have loot but barrels don't"). Not a loot bug: `DeepMine.stock` only gives loot to some, the rest are
+  scenery. In the owner's save round the lift: 29 barrels empty, 11 with loot not yet rolled; none of the chests was empty.
+  Plan: every mine barrel gets something, from a small table of its own (supplies: coal, rails, torches, bread, string, planks, bits of raw ore;
+  no treasure), so chests stay the better find and the total doesn't balloon. The lift stations' barrels (`LiftShaft`) too.
 - Fine: getting off at the other stations and mid-air; the rest of the top station's rooms (the store and smelter have their own items above);
   otherwise the lift's two mines ("mostly fine").
 - Not answered yet: chests in hallways, `goto deep_mineshaft`, how common random mines are and their loot, hook, skeleton cavern, bats, `hole info`.
