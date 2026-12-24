@@ -5,10 +5,13 @@ import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.polymer.virtualentity.api.BlockWithElementHolder;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import eu.pb4.polymer.virtualentity.impl.HolderAttachmentHolder;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -17,6 +20,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
+
+import java.util.function.Consumer;
 
 /**
  * A custom full block shown to every client as a vanilla block (its stand-in: that block's
@@ -64,6 +69,20 @@ public class DisplayedBlock extends Block implements PolymerBlock, BlockWithElem
 		display.setBrightness(light(level, pos));
 		holder.addElement(display);
 		return holder;
+	}
+
+	/** Gives {@code out} the packets that spawn every block display {@code player} is being shown, for a recorder's snapshot. */
+	public static void resendDisplays(ServerPlayer player, Consumer<Packet<?>> out) {
+		ServerLevel level = player.level();
+		player.getChunkTrackingView().forEach(at -> {
+			if (level.getChunkSource().getChunkNow(at.x(), at.z()) instanceof HolderAttachmentHolder chunk) {
+				for (var attachment : chunk.polymerVE$getHolders()) {
+					if (attachment.holder().getWatchingPlayers().contains(player.connection)) {
+						attachment.holder().getElements().forEach(element -> element.startWatching(player, out::accept));
+					}
+				}
+			}
+		});
 	}
 
 	/** Every tick, for each of these in a loaded chunk. */

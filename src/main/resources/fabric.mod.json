@@ -15,7 +15,8 @@
 		]
 	},
 	"mixins": [
-		"deepworld.mixins.json"
+		"deepworld.mixins.json",
+		"deepworld.compat.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

@@ -979,9 +979,10 @@ The last three of item 20's biomes.
 - Starting an area recording where chunks aren't loaded froze the server for 8.2 s: it loads them all at once. One tick of 1.2 s in the middle has no known cause.
 - **Recording a player (vanilla client, 23 Dec):** start 0.29 s, the 5-minute snapshot 0.40 s, 23 MB for 5 min 26 s. The resource pack is saved in the file. Played back with the pack, the column, cushion, both ores
   and held items look as they do live.
-- [ ] The columns' and cushions' displays (Polymer's virtual entities) aren't in the recorder's snapshots, only in what's sent as a player arrives. So near them they show as dark prismarine and wool if the
-  recording started when the player was already there, and (read from the file, not seen in Flashback) after skipping past a 5-minute mark, until the player leaves and returns. Until fixed: start
-  recording before players get to the deep. Likely fix: send them again to the recorder on its `ReplayPlayerRecorderSnapshotEvent`.
+- [x] The columns' and cushions' displays (Polymer's virtual entities) weren't in the recorder's snapshots, so they showed as dark prismarine and wool if the recording started beside them, or after skipping past
+  a 5-minute mark. The mod now adds them (`ReplayPlayerRecorderMixin`, in the optional `deepworld.compat.mixins.json`; written for ServerReplay 3.7.0). Checked 23 Dec: both are in the starting and the 5-minute
+  snapshot, and show when a recording started beside them is played back. The server starts as before without the recorder. After updating ServerReplay, check this again: if its code moved, the fix
+  silently does nothing. Recordings of a chunk area (not a player) still show the stand-ins.
 - ServerReplay's own viewer (`/replay view`) isn't good for judging our recordings: it never sends the pack (purple items, jigsaw blocks) and goes black after 5 minutes, though the file has the terrain. Use Flashback.
 - [ ] Not tried: opening a recording in Flashback itself, and voice (needs players with the Simple Voice Chat mod; the vanilla client can't speak).
 
