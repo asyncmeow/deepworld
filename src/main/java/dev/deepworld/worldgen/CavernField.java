@@ -134,6 +134,11 @@ public final class CavernField {
 
 	/** Caverns whose bounding box intersects the given block box. */
 	public List<Cavern> cavernsIn(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+		return this.cavernsIn(minX, minY, minZ, maxX, maxY, maxZ, true);
+	}
+
+	/** As above, but with {@code clearSites} false also the villages that would be left out on a Last Village's site ({@link #onLastVillage}). */
+	List<Cavern> cavernsIn(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean clearSites) {
 		List<Cavern> result = new ArrayList<>(2);
 		if (maxY < BOTTOM_Y - CELL_Y || minY > TOP_Y + CELL_Y) {
 			return result;
@@ -152,7 +157,7 @@ public final class CavernField {
 						&& cavern.maxX >= minX && cavern.minX <= maxX
 						&& cavern.maxY >= minY && cavern.minY <= maxY
 						&& cavern.maxZ >= minZ && cavern.minZ <= maxZ
-						&& !this.excluded(cavern, cellKey(cx, cy, cz))) {
+						&& !(clearSites ? this.excluded(cavern, cellKey(cx, cy, cz)) : nearHole(cavern))) {
 						result.add(cavern);
 					}
 				}
@@ -170,7 +175,7 @@ public final class CavernField {
 		if (cached != null && (cached >> 1) == version) {
 			return (cached & 1L) != 0L;
 		}
-		boolean excluded = nearHole(cavern);
+		boolean excluded = nearHole(cavern) || onLastVillage(cavern);
 		this.exclusions.put(key, (version << 1) | (excluded ? 1L : 0L));
 		return excluded;
 	}
@@ -198,6 +203,24 @@ public final class CavernField {
 			|| !ShardZones.near(cavern.minX - ShardGuardDensityFunction.MARGIN, cavern.minY - ShardGuardDensityFunction.MARGIN,
 				cavern.minZ - ShardGuardDensityFunction.MARGIN, cavern.maxX + ShardGuardDensityFunction.MARGIN, cavern.maxY + ShardGuardDensityFunction.MARGIN,
 				cavern.maxZ + ShardGuardDensityFunction.MARGIN).isEmpty();
+	}
+
+	/**
+	 * True for a cave village or sculk city that would reach into the rock round a hole's Last Village, which fills in
+	 * everything near its own caves (and whoever lives there). Every hole's site counts: which hole gets it isn't known yet.
+	 */
+	private static boolean onLastVillage(Cavern cavern) {
+		if (!CaveVillageStructure.hasVillage(cavern)) {
+			return false;
+		}
+		for (net.minecraft.world.level.ChunkPos hole : HoleRegistry.all()) {
+			Cavern town = LastVillage.cavern(hole);
+			if (cavern.maxX >= town.minX && cavern.minX <= town.maxX && cavern.maxZ >= town.minZ && cavern.minZ <= town.maxZ
+				&& cavern.maxY >= town.minY && cavern.minY <= town.maxY + SPECIAL_ROCK) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private Cavern cell(int cellX, int cellY, int cellZ) {

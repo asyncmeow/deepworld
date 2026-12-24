@@ -962,6 +962,10 @@ The last three of item 20's biomes.
   by themselves below the band aren't recorded now (`FluidFlow`). Same seed and dig again: the caves are dry. Placed blocks and poured water still survive a re-copy, and the water flows again.
 - [ ] Seen on the way, older than this round: a random cave village right by the Last Village's own caves gets partly filled with rock, and some of its people suffocate (seeds 61 and 303). Better to not
   generate a village there at all.
+  - 23 Dec, in progress (paused for a shutdown): random cave villages and sculk cities no longer generate on any hole's Last Village site (`CavernField.onLastVillage`). Fresh world, seed 61, hole at 8, 8:
+    nobody suffocated (9 did before) and only the Last Village's own bells are there. Still to do: seed 303 with the hole at 1000, -696 (it was tested at 8, 8 by mistake, which shows nothing).
+    If the ground was generated before the hole (`forceload` in the shadow first), the cave village is still there and 13 suffocated; not known yet whether that's any worse than the old code:
+    run the commit before this one the same way. Copy region files for checks only after the test server has exited (a copy taken during the save was cut short).
 
 ### Recording the event with ServerReplay (owner's question, 23 Dec)
 

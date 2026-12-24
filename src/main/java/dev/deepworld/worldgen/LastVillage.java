@@ -185,9 +185,10 @@ public final class LastVillage implements AnchorSystem.Anchored {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		List<CavernField.Cavern> neighbours = new ArrayList<>();
 		CavernField field = CavernField.current();
-		if (field != null) {
+		// Cave villages keep off this site (CavernField), but one can be here from before the hole was.
+		if (field != null && hasCaveVillage(shadow, chunk)) {
 			for (CavernField.Cavern other : field.cavernsIn(chunk.getMinBlockX(), cavern.minY(), chunk.getMinBlockZ(),
-				chunk.getMaxBlockX(), cavern.maxY() + SEAL_ABOVE, chunk.getMaxBlockZ())) {
+				chunk.getMaxBlockX(), cavern.maxY() + SEAL_ABOVE, chunk.getMaxBlockZ(), false)) {
 				if (CaveVillageStructure.hasVillage(other)) {
 					neighbours.add(other);
 				}
@@ -223,6 +224,11 @@ public final class LastVillage implements AnchorSystem.Anchored {
 		BoundingBox chunkBox = new BoundingBox(chunk.getMinBlockX(), cavern.minY() - 16, chunk.getMinBlockZ(),
 			chunk.getMaxBlockX(), cavern.maxY() + 8, chunk.getMaxBlockZ());
 		new TownBuilder(shadow, chunkBox, shape, entry, seed).build();
+	}
+
+	private static boolean hasCaveVillage(ServerLevel shadow, ChunkPos chunk) {
+		return shadow.getChunk(chunk.x(), chunk.z()).getAllReferences().entrySet().stream()
+			.anyMatch(entry -> entry.getKey() instanceof CaveVillageStructure && !entry.getValue().isEmpty());
 	}
 
 	/** Lanterns wherever the finished village still has a floor dark enough for monsters. */
