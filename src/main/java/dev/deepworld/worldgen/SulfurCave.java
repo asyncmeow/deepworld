@@ -21,7 +21,7 @@ import java.util.Random;
 /**
  * A cave beside a hole in its sulfur caves pocket: vanilla's sulfur caves, deep down. Walls in bands of sulfur and
  * cinnabar, bubbling pools and spikes (vanilla's own features). Every hole has one between the mirror caves' and the
- * overgrowth's depths, and about half have a second far below ({@link HoleLayout}); the biome turns up nowhere else near
+ * overgrowth's depths, across the hole from where the first Other Hole passes, and about half have a second far below ({@link HoleLayout}); the biome turns up nowhere else near
  * a hole.
  */
 public final class SulfurCave extends PocketCave {
@@ -37,7 +37,13 @@ public final class SulfurCave extends PocketCave {
 	/** Pools keep this far from the hole's middle, so digging it doesn't drain them. */
 	private static final int POOL_CLEAR = 20;
 
+	/** A cave's shell reaches this many times its radius, and this much rock stays between it and an Other Hole's shaft. */
+	private static final double SHELL = 1.4;
+	private static final double SHAFT_GAP = 3.0;
+
 	private final String key;
+	/** The Other Holes go by the world's own seed; set before placing. */
+	private long worldSeed;
 
 	private SulfurCave(String id, String key, int depth) {
 		super(id, "sulfur_caves", depth);
@@ -65,6 +71,7 @@ public final class SulfurCave extends PocketCave {
 
 	@Override
 	public BlockPos place(ServerLevel overworld, ServerLevel shadow, ChunkPos hole, RandomSource random) {
+		this.worldSeed = overworld.getSeed();
 		return HoleLayout.places(hole, this.key) ? super.place(overworld, shadow, hole, random) : null;
 	}
 
@@ -76,19 +83,57 @@ public final class SulfurCave extends PocketCave {
 	@Override
 	protected List<CavernField.Cavern> caverns(ChunkPos hole, Direction side, int cy, long seed) {
 		Random random = new Random(seed ^ side.ordinal());
-		boolean alongZ = side.getAxis() == Direction.Axis.X;
-		double out = 20 + random.nextInt(5);
-		double along = 26 + random.nextInt(8);
-		BlockPos centre = HoleWallTunnel.out(hole, side, 3 + (int) out, cy);
-		CavernField.Cavern hall = cavern(centre.getX(), cy, centre.getZ(), alongZ ? out : along, 12 + random.nextInt(4), 4, alongZ ? along : out);
+		double angle = Math.atan2(side.getStepZ(), side.getStepX());
+		double rx;
+		double rz;
+		double distance;
+		List<OtherHole.Layout> shafts = OtherHole.layouts(hole, this.worldSeed);
+		if (this.key.equals(HoleLayout.SULFUR)) {
+			// The first Other Hole comes down past the hole at this depth, on one side of it: straight across from it.
+			OtherHole.Layout shaft = shafts.getFirst();
+			angle = Math.atan2(-shaft.sideZ(), -shaft.sideX());
+			rx = 20 + random.nextInt(4);
+			rz = 20 + random.nextInt(4);
+			distance = Math.max(rx, rz) + 2;
+		} else {
+			boolean alongZ = side.getAxis() == Direction.Axis.X;
+			double out = 20 + random.nextInt(5);
+			double along = 26 + random.nextInt(8);
+			rx = alongZ ? out : along;
+			rz = alongZ ? along : out;
+			distance = 3 + out;
+		}
+		CavernField.Cavern hall = cavern((int) Math.round(hole.getMiddleBlockX() + Math.cos(angle) * distance), cy,
+			(int) Math.round(hole.getMiddleBlockZ() + Math.sin(angle) * distance), rx, 12 + random.nextInt(4), 4, rz);
 		List<CavernField.Cavern> caverns = new ArrayList<>();
 		caverns.add(hall);
-		double away = Math.atan2(side.getStepZ(), side.getStepX());
-		system(caverns, random, hall.cx(), cy - 1, hall.cz(), away, 3.0, BRANCHES, SystemShape.CAVES, hole.getMiddleBlockX(),
+		system(caverns, random, hall.cx(), cy - 1, hall.cz(), angle, 3.0, BRANCHES, SystemShape.CAVES, hole.getMiddleBlockX(),
 			hole.getMiddleBlockZ(), footprintRadius() * 16 - 6, hole.getMiddleBlockX(), hole.getMiddleBlockZ(), 14);
 		caverns.replaceAll(c -> Math.abs(c.cy() - cy) <= RISE ? c
 			: cavern(c.cx(), Math.clamp(c.cy(), cy - RISE, cy + RISE), c.cz(), c.rx(), c.ryUp(), c.ryDown(), c.rz()));
-		return caverns;
+		caverns.removeIf(c -> c != hall && shafts.stream().anyMatch(shaft -> shaft.near(c.cx(), c.cy(), c.cz(),
+			Math.max(c.rx(), c.rz()) * SHELL + SHAFT_GAP, Math.max(c.ryUp(), c.ryDown()) * SHELL + SHAFT_GAP)));
+		return joined(caverns);
+	}
+
+	/** Those that can still be reached from the first, now that some between them may be gone. */
+	private static List<CavernField.Cavern> joined(List<CavernField.Cavern> caverns) {
+		List<CavernField.Cavern> left = new ArrayList<>(caverns.subList(1, caverns.size()));
+		List<CavernField.Cavern> kept = new ArrayList<>(List.of(caverns.getFirst()));
+		for (int i = 0; i < kept.size(); i++) {
+			CavernField.Cavern from = kept.get(i);
+			left.removeIf(c -> {
+				double dx = (c.cx() - from.cx()) / (from.rx() + c.rx());
+				double dy = (c.cy() - from.cy()) / (from.ryUp() + c.ryUp());
+				double dz = (c.cz() - from.cz()) / (from.rz() + c.rz());
+				boolean touches = dx * dx + dy * dy + dz * dz < 0.8;
+				if (touches) {
+					kept.add(c);
+				}
+				return touches;
+			});
+		}
+		return kept;
 	}
 
 	/** Wavy bands, mostly sulfur. */

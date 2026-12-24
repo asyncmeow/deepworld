@@ -144,6 +144,29 @@ public final class OtherHole implements AnchorSystem.Anchored {
 			return BlockPos.containing(this.pyramidBase().add(this.floorNormal().scale(2.5)));
 		}
 
+		/** Whether a pass or the landing comes within {@code across} (sideways) and {@code upDown} of a point. */
+		boolean near(double x, double y, double z, double across, double upDown) {
+			double rx = x - this.holeX;
+			double rz = z - this.holeZ;
+			double u = rx * this.dirX + rz * this.dirZ;
+			double lateral = rx * this.sideX + rz * this.sideZ;
+			for (int pass = 0; pass < PASSES; pass++) {
+				double lo = Math.min(uStart(pass), uEnd(pass)) - HALF_WIDTH - across;
+				double hi = Math.max(uStart(pass), uEnd(pass)) + HALF_WIDTH + across;
+				if (u < lo || u > hi) {
+					continue;
+				}
+				// The shaft slopes, so reaching along it reaches up and down it too.
+				boolean level = Math.abs(y - this.y(pass, u)) <= HALF_HEIGHT + upDown + SLOPE * across;
+				boolean landing = pass < PASSES - 1 && Math.abs(u - uEnd(pass)) <= HALF_WIDTH + across
+					&& Math.abs(lateral) <= SIDE_OFFSET + HALF_WIDTH + across;
+				if (level && (landing || Math.abs(lateral - offset(pass)) <= HALF_WIDTH + across)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		/** Inside a pass or the landing. */
 		boolean contains(Vec3 pos) {
 			double rx = pos.x - this.holeX;
