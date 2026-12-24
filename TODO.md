@@ -953,8 +953,10 @@ The last three of item 20's biomes.
 - Mine lights (6,000 simulated mines): about 30% of galleries lit, a bit more in the lift's mines and most near its stations; no lit spider den or caved-in end.
 - Last Village: about 680 railing fences in each, no gap at a corner; all 6 flights have 7 stairs and a landing; no paving on the terraces; every home, bed and workstation of its own reachable.
 - Magma: none with air above in the three Last Villages (two in nether rock) or 48 cave villages (two in it). The Last Village swaps all the magma in its own block of rock, walls too, not only near floors.
-- Looked at in the client (seed 63, 23 Dec): the first sulfur cave, both kinds of stairs, the railing corners, lit galleries. Six sulfur cubes spawned by themselves in 35 s. Not looked at: a deep (second) sulfur cave.
-- [ ] The first sulfur cave (Y -728 give or take 8) sits where the first Other Hole passes every hole (Y -740), so its slanted beam runs through the cave. Owner to say: keep, or move the cave.
+- Looked at in the client (seed 63, 23 Dec): the first sulfur cave, both kinds of stairs, the railing corners, lit galleries. Six sulfur cubes spawned by themselves in 35 s. The deep one too (seed 61).
+- [x] The first Other Hole passed right through the first sulfur cave at every hole, its beam in the middle of it. Owner: move the cave. No depth between -470 and -1100 is free of other things, so it keeps its
+  depth but now always lies straight across the shaft from where the Other Hole passes, and tunnels of both sulfur caves stop short of both Other Holes. Checked: 3,000 simulated holes for each cave, none
+  touching, all open to the shaft; seed 61 with the Other Holes placed (beam on the far side of the shaft); seeds 61 and 63 looked at in the client, the deep cave too.
 - [x] Found while checking seed 63: a Last Village cave stood flooded, with water even inside solid rock. Every fluid update in the overworld counted as a player's change, so when the hole had
   opened a flooded cave there before the village was built, the re-copy kept the old water. Older than this round, and possible for anything built after its ground was copied. Water and lava flowing
   by themselves below the band aren't recorded now (`FluidFlow`). Same seed and dig again: the caves are dry. Placed blocks and poured water still survive a re-copy, and the water flows again.
