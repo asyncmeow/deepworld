@@ -41,25 +41,32 @@ public final class ProtectedAreas {
 	private ProtectedAreas() {
 	}
 
+	/** What has been built so far, at every hole. */
+	static List<BoundingBox> placed(DeepWorldState state) {
+		List<BoundingBox> boxes = new ArrayList<>();
+		for (long packed : state.anchorPlacements(LiftShaft.ID)) {
+			// Its saved place is the top station's floor.
+			BlockPos top = BlockPos.of(packed);
+			boxes.add(new BoundingBox(top.getX() - 11, LiftShaft.BOTTOM - 2, top.getZ() - 11, top.getX() + 11, top.getY() + 7, top.getZ() + 11));
+			boxes.add(LiftWorkshops.around(top));
+		}
+		REACH.forEach((id, size) -> {
+			for (long packed : state.anchorPlacements(id)) {
+				boxes.add(box(BlockPos.of(packed), size));
+			}
+		});
+		if (state.isLastVillagePlaced()) {
+			boxes.add(box(BlockPos.of(state.lastVillagePos()), new int[]{LastVillage.REACH, 20, 50}));
+		}
+		return boxes;
+	}
+
 	/** A test for protected blocks, good within {@code reach} of the centre. */
 	public static Predicate<BlockPos> around(ServerLevel level, BlockPos centre, int reach) {
 		BoundingBox near = new BoundingBox(centre).inflatedBy(reach);
 		DeepWorldState state = DeepWorldState.get(level.getServer().overworld());
 		List<BoundingBox> boxes = new ArrayList<>();
-		for (long packed : state.anchorPlacements(LiftShaft.ID)) {
-			// Its saved place is the top station's floor.
-			BlockPos top = BlockPos.of(packed);
-			add(boxes, near, new BoundingBox(top.getX() - 11, LiftShaft.BOTTOM - 2, top.getZ() - 11, top.getX() + 11, top.getY() + 7, top.getZ() + 11));
-			add(boxes, near, LiftWorkshops.around(top));
-		}
-		REACH.forEach((id, size) -> {
-			for (long packed : state.anchorPlacements(id)) {
-				add(boxes, near, box(BlockPos.of(packed), size));
-			}
-		});
-		if (state.isLastVillagePlaced()) {
-			add(boxes, near, box(BlockPos.of(state.lastVillagePos()), new int[]{LastVillage.REACH, 20, 50}));
-		}
+		placed(state).forEach(box -> add(boxes, near, box));
 		CavernField field = CavernField.current();
 		if (field != null) {
 			for (CavernField.Cavern cavern : field.cavernsIn(near.minX(), near.minY(), near.minZ(), near.maxX(), near.maxY(), near.maxZ(), false)) {

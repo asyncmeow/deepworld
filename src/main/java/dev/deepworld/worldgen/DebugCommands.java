@@ -474,6 +474,13 @@ public final class DebugCommands {
 									return 1;
 								})))))
 				.then(Commands.literal("check")
+					.then(Commands.literal("zones")
+						.executes(context -> {
+							var source = context.getSource();
+							LateZones.check(source.getServer().overworld(), net.minecraft.world.level.ChunkPos.containing(BlockPos.containing(source.getPosition())));
+							source.sendSuccess(() -> DebugChat.auto("Checking this hole's caverns (see the console)"), false);
+							return 1;
+						}))
 					.then(Commands.literal("scale")
 						.executes(context -> {
 							var source = context.getSource();

@@ -238,10 +238,84 @@ public final class ShardZones {
 		return new Zone(cx, cy, cz, rx, up, down, rz);
 	}
 
-	/** The side of the hole its zone (and passage) is on. */
+	/** The side of the hole its zone (and passage) is on: by chance, but near an older hole one that keeps its caverns off that shaft. */
 	public static Direction holeSide(ChunkPos hole) {
+		long key = hole.pack() ^ seed;
+		Direction known = HOLE_SIDES.get(key);
+		if (known != null) {
+			return known;
+		}
 		long hash = Hashing.hash(seed, hole.x(), 0x5A72, hole.z());
-		return HoleWallTunnel.SIDES[(int) Math.floorMod(hash >>> 20, 4L)];
+		Direction side = HoleWallTunnel.SIDES[(int) Math.floorMod(hash >>> 20, 4L)];
+		// Those before it only: it mustn't turn round when another is dug.
+		List<ChunkPos> older = new ArrayList<>();
+		boolean registered = false;
+		for (ChunkPos other : HoleRegistry.all()) {
+			if (other.equals(hole)) {
+				registered = true;
+				break;
+			}
+			if (Math.max(Math.abs(other.x() - hole.x()), Math.abs(other.z() - hole.z())) <= 45) {
+				older.add(other);
+			}
+		}
+		if (!older.isEmpty()) {
+			Direction best = side;
+			int fewest = Integer.MAX_VALUE;
+			for (int turn = 0; turn < 4; turn++) {
+				int hits = inTheWay(hole, side, older);
+				if (hits < fewest) {
+					fewest = hits;
+					best = side;
+				}
+				side = side.getClockWise();
+			}
+			side = best;
+		}
+		if (registered) {
+			HOLE_SIDES.put(key, side);
+		}
+		return side;
+	}
+
+	private static final java.util.concurrent.ConcurrentHashMap<Long, Direction> HOLE_SIDES = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Where a hole's caverns are from its middle, with its shard field on this side (all the others are placed from that): x, z, radius. */
+	private static int[][] places(Direction side) {
+		Direction scale = side.getClockWise();
+		return new int[][]{
+			{side.getStepX() * HOLE_DISTANCE, side.getStepZ() * HOLE_DISTANCE, 110},
+			{-side.getStepX() * LatticeZones.HOLE_DISTANCE, -side.getStepZ() * LatticeZones.HOLE_DISTANCE, 95},
+			{scale.getStepX() * 140, scale.getStepZ() * 140, 100},
+			{-scale.getStepX() * 110, -scale.getStepZ() * 110, 52},
+			{scale.getStepX() * 205, scale.getStepZ() * 205, 135},
+			// The skeleton cavern, on either side of the scale field.
+			{scale.getStepX() * 205 + side.getStepX() * 145, scale.getStepZ() * 205 + side.getStepZ() * 145, 82},
+			{scale.getStepX() * 205 - side.getStepX() * 145, scale.getStepZ() * 205 - side.getStepZ() * 145, 82}};
+	}
+
+	/** How badly they'd run into an older hole's shaft, or (matters less) its cavern of the same kind, which is about as deep. */
+	private static int inTheWay(ChunkPos hole, Direction side, List<ChunkPos> older) {
+		int[][] places = places(side);
+		int hits = 0;
+		for (ChunkPos other : older) {
+			for (int[] place : places) {
+				double dx = other.getMiddleBlockX() - hole.getMiddleBlockX() - place[0];
+				double dz = other.getMiddleBlockZ() - hole.getMiddleBlockZ() - place[1];
+				if (Math.hypot(dx, dz) < place[2] + 40) {
+					hits += 100;
+				}
+			}
+			int[][] theirs = places(holeSide(other));
+			for (int i = 0; i < places.length; i++) {
+				double dx = other.getMiddleBlockX() + theirs[i][0] - hole.getMiddleBlockX() - places[i][0];
+				double dz = other.getMiddleBlockZ() + theirs[i][1] - hole.getMiddleBlockZ() - places[i][1];
+				if (Math.hypot(dx, dz) < places[i][2] + theirs[i][2] + 16) {
+					hits++;
+				}
+			}
+		}
+		return hits;
 	}
 
 	/** The depth of a hole's shard field ({@link HoleLayout}). */

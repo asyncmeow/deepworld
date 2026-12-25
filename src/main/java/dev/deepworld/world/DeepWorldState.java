@@ -306,6 +306,7 @@ public final class DeepWorldState extends SavedData {
 		}
 		this.setDirty();
 		dev.deepworld.worldgen.HoleRegistry.publish(this.holeChunks.toLongArray());
+		dev.deepworld.worldgen.LateZones.onHole(this, chunkKey);
 		return true;
 	}
 

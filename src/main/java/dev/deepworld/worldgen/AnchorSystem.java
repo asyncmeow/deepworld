@@ -150,7 +150,8 @@ public final class AnchorSystem {
 	}
 
 	private static boolean place(ServerLevel level, ServerLevel shadow, DeepWorldState state, Anchored structure, ChunkPos hole) {
-		if (!ready(level, state, structure, hole)) {
+		// A passage leads into a cavern that may still have to be made (LateZones).
+		if (!ready(level, state, structure, hole) || structure.id().endsWith("_passage") && LateZones.pending(state, hole)) {
 			return false;
 		}
 		RandomSource random = RandomSource.create(level.getSeed() ^ hole.pack() ^ structure.id().hashCode());

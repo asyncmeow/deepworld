@@ -63,6 +63,7 @@ public final class DeepWorld implements ModInitializer {
 			dev.deepworld.worldgen.SimDig.tick(server.overworld());
 			RevealManager.tick(server.overworld());
 			dev.deepworld.worldgen.AnchorSystem.tick(server.overworld());
+			dev.deepworld.worldgen.LateZones.tick(server.overworld());
 			dev.deepworld.worldgen.ShadowBuild.tick(server.overworld());
 			dev.deepworld.worldgen.DebugGoto.tick(server.overworld());
 			dev.deepworld.worldgen.OtherHole.tickEffects(server.overworld());
@@ -94,6 +95,12 @@ public final class DeepWorld implements ModInitializer {
 					.createUncachedResolver(world.getChunkSource().randomState()));
 			}
 		});
+		// However a shadow chunk came to be finished (its neighbours are asked for in other ways too), it's known to be there.
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((world, chunk, fresh) -> {
+			if (world.dimension() == FillManager.SHADOW_DIMENSION) {
+				dev.deepworld.world.DeepWorldState.get(world.getServer().overworld()).markPregenerated(chunk.getPos().pack());
+			}
+		});
 		// Before any world loads: old-world data written back into a fresh world folder.
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(dev.deepworld.world.StaleDataCheck::run);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.deepworld.world.DeepPack::start);
@@ -103,6 +110,7 @@ public final class DeepWorld implements ModInitializer {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.content.UpdraftCharge.clear());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			dev.deepworld.worldgen.LiftShaft.reset();
+			dev.deepworld.worldgen.LateZones.reset();
 			dev.deepworld.worldgen.HoleInfo.reset();
 		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
@@ -113,6 +121,7 @@ public final class DeepWorld implements ModInitializer {
 				dev.deepworld.content.Updraft.onLeave(handler.player);
 				dev.deepworld.content.UpdraftDrill.onLeave(handler.player);
 			});
+		dev.deepworld.worldgen.BuriedVillagers.register();
 		DebugCommands.register();
 		LOGGER.info("Deep World initialized");
 	}
