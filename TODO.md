@@ -998,5 +998,11 @@ The last three of item 20's biomes.
   snapshot, and show when a recording started beside them is played back. The server starts as before without the recorder. After updating ServerReplay, check this again: if its code moved, the fix
   silently does nothing. Recordings of a chunk area (not a player) still show the stand-ins.
 - ServerReplay's own viewer (`/replay view`) isn't good for judging our recordings: it never sends the pack (purple items, jigsaw blocks) and goes black after 5 minutes, though the file has the terrain. Use Flashback.
+- **Recording everybody, with voice (owner's question, 25 Dec; read from ServerReplay 3.7.0's code, not tried with several players):**
+  - Settings: `automatically_record: true`, `player_predicate: {"type": "all"}`, `default_encoding: flashback`, `record_voice_chat: true`. One file per player. Each has that player's own microphone and everything they heard.
+  - Let it start as people join, not with `/replay start players @a`: each recorder makes its 5-minute snapshot (0.4 s on the server thread here) counted from its own start, so a common start puts them all in one tick (20 players: about 8 s).
+  - Room: about 250 MB an hour per player, from one short, quiet recording; expect more in a crowd.
+  - A chunk area is one file with a free camera and the microphones of everyone inside it, but without our pack and displays (see above). Could be fixed in the mod.
+  - Merging players' files: the MultiView add-on for Flashback, whose README lists nothing newer than 26.1. Not needed to cut between players: export each view and line them up in the video editor.
 - [ ] Not tried: opening a recording in Flashback itself, and voice (needs players with the Simple Voice Chat mod; the vanilla client can't speak).
 
