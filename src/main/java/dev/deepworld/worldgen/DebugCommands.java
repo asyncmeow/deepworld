@@ -59,7 +59,7 @@ public final class DebugCommands {
 							source.sendSuccess(() -> DebugChat.auto(
 								(added ? "Marked chunk " + chunkPos + " as a hole" : "Chunk " + chunkPos + " was already a hole")
 									+ ". Shadow chunks generated from now on keep only ordinary caves around it."
-									+ " Already generated ones aren't changed."), true);
+									+ " Its own caverns are also built into ones already generated; nothing else there changes."), true);
 							return 1;
 						}))
 					.then(Commands.literal("info")

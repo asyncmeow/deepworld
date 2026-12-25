@@ -78,7 +78,7 @@ Loose ends:
 - **[DONE]** Lava lake shores: basalt, blackstone and some magma (rarer on the exposed shore); water lakes get clay and gravel.
 - **[DONE]** Item drops below Y 0 in the overworld merge from 2 blocks apart (100 dropped items became 4 entities).
 - **[DONE]** Guaranteed side chamber per hole (see 5b).
-- **[NOT DONE]** Regenerating shadow chunks generated before a hole was known. Still open; it needs a safe way to discard and regenerate a saved shadow chunk.
+- **[PARTLY DONE]** Shadow chunks generated before a hole was known: since 25 Dec the hole's own caverns are built into them (`LateZones`). The mirror cave and the showcase aren't: they'd need the chunk regenerated.
 - **[UNCHECKED]** Deep mob spawning (needs a player).
 
 Content:
@@ -405,7 +405,7 @@ The first of item 20's biomes, and the way every new biome is guaranteed at hole
   0, -23; the mine is in the shadow's save, x 7..92, z -365..-273). Add `goto deep_mineshaft` (nearest one, to its first room, at the right
   height). How common they are and their loot are still to be judged by the owner.
   - **Done:** `goto deep_mineshaft`. It could land inside a rubble heap in the room; it now picks the nearest clear floor.
-- Seen while testing, not fixed: a second hole 300 blocks from the first, on ground already generated for the first, has no skeleton cavern
+- [x] (Fixed 25 Dec, see `LateZones` at the end of round six.) Seen while testing: a second hole 300 blocks from the first, on ground already generated for the first, has no skeleton cavern
   though `hole info` and `goto skeleton_cavern` give a place for it (solid rock). Its other zones weren't checked.
 - [x] **A test server took about 5 minutes to stop, once (22 Dec, 21:12); cause unknown, couldn't be repeated.** It sat at "Saving worlds" with the server
   thread using a whole core and everything else idle, then exited by itself; whether it finished saving isn't known (the world opened again fine).
@@ -964,8 +964,15 @@ The last three of item 20's biomes.
   generate a village there at all.
   - Done 25 Dec: random cave villages and sculk cities no longer generate on any hole's Last Village site (`CavernField.onLastVillage`). Fresh worlds: seed 61 (hole 8, 8; 9 suffocated before) and seed 303
     (hole 1000, -696; 2 before) now have none, and only the Last Village's own bells. Test: `tools/test/last_village_neighbours.sh`.
-- [ ] Rare, and older than the above: if a cave village's ground was generated before the hole was dug (near a second hole, say), it's still there and still partly buried. One run each on seed 61: 7 villagers suffocated,
+- [x] Rare, and older than the above: if a cave village's ground was generated before the hole was dug (near a second hole, say), it's still there and still partly buried. One run each on seed 61: 7 villagers suffocated,
   4 with the old code. Could move the people out of the rock as it's filled in.
+  - Done 25 Dec: they're moved to the nearest open floor (`BuriedVillagers`). Same seed, ground first: 0 suffocated, 8 moves. Plain fresh world: 0 suffocated, 1 move. The village itself is still partly buried.
+    Not checked: two of the places they went (31, -1958, 58 and 43, -1976, 112) may be caves with no way to the Last Village.
+- [x] A second hole on ground already generated gets its caverns (scale fields, skeleton cavern, low gravity, stopped time, shard field, lattice): `LateZones`, checked with `check zones`. Seed 61:
+  - Hole at 3008, 3008, ground generated and partly copied first: all six open (one edge chunk of the shard field under the mark). Looked at in the client, the re-copied overworld too.
+  - Hole at 308, 8, 300 blocks from the one at 8, 8: all six fully open, turned to the side clear of the first hole's.
+  - Found by looking: a pillar left where another cave had already opened part of a chunk, and a spring above the roof running in. Both fixed; the spring fix is for every hole's scale fields and skeleton cavern.
+  - Left out where it would cut an older hole's shaft or caverns, a placed structure or a cave village. Still missing at such holes: the mirror cave and the showcase.
 
 ### Recording the event with ServerReplay (owner's question, 23 Dec)
 

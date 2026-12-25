@@ -97,7 +97,13 @@ it's once per hole or per server. Placement positions are saved under the struct
   round its void, so neighbouring caverns don't eat through the wall and leave fragments floating.
 - A `CavernZones` kind can sit beside another's zones instead of being placed on its own (`CavernZones(host, ...)`, `beside`):
   the skeleton caverns do, opening into their scale field. Where two meet, `SkeletonCavernFeature.owns` says whose floor a
-  column is, and both features lay the bones (either may run last). `ZoneCleanupFeature.DRY` keeps both free of springs.
+  column is, and both features lay the bones (either may run last). `ZoneCleanupFeature.DRY` keeps both free of springs
+  (out to `SPRINGS` at the sides, further right above).
+- Those caverns are features, so ground generated before a hole was known doesn't have them (a second hole near another).
+  `LateZones` runs them there afterwards, twice (at once and a minute later), and re-copies the overworld. It leaves a
+  cavern out if it would cut an older hole's shaft or caverns, a placed structure or a cave village. `ShardZones.holeSide` first turns
+  a later hole's layout to where that happens least. The mirror cave and the showcase are in the density, so they aren't built late.
+- `BuriedVillagers`: a villager suffocating in the Last Village's block is moved to the nearest open floor.
 - Deep mines: `DeepMine.plan` makes a list of parts, `DeepMine.build` builds a chunk's share from position alone, so the
   same code serves `DeepMineshaftStructure` (worldgen, parts saved in the piece) and `LiftShaft` (built later through
   `ShadowBuild`). `DeepMine.clear` is what mines keep out of: add new special places there. `DeepMine.lit` picks the stretches
