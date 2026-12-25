@@ -90,21 +90,21 @@ public record ZoneCleanupFeature() implements Feature {
 	private static final CavernZones[] DRY = {CavernZones.SCALE_FIELDS, CavernZones.SKELETONS};
 
 	/** Out to this distance, springs in the caves round a dry cavern are capped: their streams would find a way in. */
-	private static final double SPRINGS = 1.5;
+	static final double SPRINGS = 1.5;
 
 	/** Takes the water and lava out of a cavern and the rock just round it, in this chunk (springs only go in their own chunk). */
-	private static void dry(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ) {
+	static void dry(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = minX; x <= maxX; x++) {
 			for (int z = minZ; z <= maxZ; z++) {
-				for (int y = Math.max(zone.minY() - 3, level.getMinY() + 1); y <= zone.maxY() + zone.up() / 2; y++) {
+				for (int y = Math.max(zone.minY() - 3, level.getMinY() + 1); y <= zone.maxY() + springsAbove(zone); y++) {
 					if (level.getFluidState(pos.set(x, y, z)).isEmpty()) {
 						continue;
 					}
 					double distance = zone.distance(x, y, z);
 					if (distance < SkeletonCavernFeature.SEALED) {
 						level.setBlock(pos, (distance < 1.0 ? Blocks.AIR : Blocks.DEEPSLATE).defaultBlockState(), 2);
-					} else if (distance < SPRINGS && level.getFluidState(pos).isSource() && level.getBlockState(pos.set(x, y + 1, z)).isSolid()
+					} else if ((distance < SPRINGS || over(zone, x, y, z)) && level.getFluidState(pos).isSource() && level.getBlockState(pos.set(x, y + 1, z)).isSolid()
 						&& level.getBlockState(pos.set(x, y - 1, z)).isSolid()) {
 						// Rock above and below: a spring, not a lake.
 						level.setBlock(pos.set(x, y, z), Blocks.DEEPSLATE.defaultBlockState(), 2);
@@ -112,6 +112,18 @@ public record ZoneCleanupFeature() implements Feature {
 				}
 			}
 		}
+	}
+
+	/** How far above a dry cavern's top springs are capped. */
+	static int springsAbove(CavernZones.Zone zone) {
+		return zone.up();
+	}
+
+	/** Right above a cavern: a spring there runs down through any crack in the roof, from further off than from the sides. */
+	private static boolean over(CavernZones.Zone zone, int x, int y, int z) {
+		double dx = (x - zone.cx()) / (double) zone.rx();
+		double dz = (z - zone.cz()) / (double) zone.rz();
+		return y > zone.cy() && dx * dx + dz * dz < 1.2 * 1.2;
 	}
 
 	private static boolean latticeBlock(BlockState state) {

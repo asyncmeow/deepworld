@@ -19,6 +19,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -46,19 +48,24 @@ public final class LateZones {
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 	/** Fluids just behind the walls are turned to rock out to this distance. */
 	private static final double SEALED = 1.08;
-	/** Less of a chunk's share than this open above the middle: it isn't there. */
-	private static final double OPEN = 0.5;
+	/** More of a chunk's share than this open above the middle: it's there, whatever was known about the chunk. */
+	private static final double ALL_OPEN = 0.97;
 
 	private interface Shape {
 		double distance(int x, int y, int z);
 	}
 
-	/** One of a hole's caverns: its box, its shape and what builds it. */
-	private record Space(String name, Feature feature, BoundingBox box, int middle, Shape shape) {
+	/**
+	 * One of a hole's caverns: its box, its shape and what builds it. {@code open} is how much of its upper half is open at
+	 * least (islands, shards and beams take up some), and {@code dry} the zone if the rock round it is kept free of springs.
+	 */
+	private record Space(String name, Feature feature, BoundingBox box, int middle, Shape shape, double open, CavernZones.Zone dry) {
 	}
 
 	private static final class Progress {
 		private final Set<Long> looked = new HashSet<>();
+		/** Chunks finished when the hole was registered (not known after a restart). */
+		private final LongOpenHashSet before = new LongOpenHashSet();
 		private final Set<String> left = new HashSet<>();
 		private int running;
 		private long nextLook;
@@ -79,6 +86,15 @@ public final class LateZones {
 	/** A new hole: its caverns are looked at from the next tick on. */
 	public static void onHole(DeepWorldState state, long hole) {
 		state.addAnchorPlacement(TODO, key(hole));
+		Progress progress = new Progress();
+		for (Space space : spaces(ChunkPos.unpack(hole))) {
+			for (ChunkPos chunk : chunks(space)) {
+				if (state.isPregenerated(chunk.pack())) {
+					progress.before.add(chunk.pack());
+				}
+			}
+		}
+		PROGRESS.put(hole, progress);
 	}
 
 	private static long key(long hole) {
@@ -160,13 +176,20 @@ public final class LateZones {
 			chunks.forEach(chunk -> progress.looked.add(look(space, chunk)));
 			progress.running++;
 			int[] built = {0};
-			ShadowBuild.startLooking("hole " + hole + "'s " + space.name + " where it's missing", chunks, space.box.minY() - 4, space.box.maxY() + 4, chunk -> {
-				if (openShare(shadow, space, chunk) >= OPEN) {
-					return false;
+			ShadowBuild.startLooking("hole " + hole + "'s " + space.name + " where it's missing", chunks, space.box.minY() - 4, space.box.maxY() + (space.dry != null ? ZoneCleanupFeature.springsAbove(space.dry) : 4), chunk -> {
+				// Finished before the hole was there: it can't have its part, however open another cave makes it look.
+				boolean before = progress.before.contains(chunk.pack());
+				boolean changed = false;
+				if (touches(space, chunk, SEALED) && openShare(shadow, space, chunk) < (before ? ALL_OPEN : space.open)) {
+					build(shadow, space, chunk);
+					built[0]++;
+					changed = true;
 				}
-				build(shadow, space, chunk);
-				built[0]++;
-				return true;
+				if (space.dry != null) {
+					ZoneCleanupFeature.dry(quiet(shadow), space.dry, chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ());
+					changed = true;
+				}
+				return changed;
 			}, () -> {
 				progress.running--;
 				DeepWorld.LOGGER.info("Deep World: hole {}'s {}: {} of the {} chunks already there lacked it", hole, space.name, built[0], chunks.size());
@@ -205,10 +228,10 @@ public final class LateZones {
 		add(spaces, CavernZones.STOPPED_TIME, new StoppedTimeFeature(), hole);
 		ShardZones.Zone shards = ShardZones.forHole(hole);
 		spaces.add(new Space("shard field", new ShardFieldFeature(), new BoundingBox(shards.cx() - shards.rx() - 8, shards.minY(), shards.cz() - shards.rz() - 8,
-			shards.cx() + shards.rx() + 8, shards.maxY(), shards.cz() + shards.rz() + 8), shards.cy(), shards::distance));
+			shards.cx() + shards.rx() + 8, shards.maxY(), shards.cz() + shards.rz() + 8), shards.cy(), shards::distance, 0.5, null));
 		LatticeZones.Zone lattice = LatticeZones.forHole(hole);
 		spaces.add(new Space("lattice", new LatticeFeature(), new BoundingBox(lattice.cx() - lattice.rx() - 12, lattice.minY(), lattice.cz() - lattice.rz() - 12,
-			lattice.cx() + lattice.rx() + 12, lattice.maxY(), lattice.cz() + lattice.rz() + 12), lattice.cy(), lattice::distance));
+			lattice.cx() + lattice.rx() + 12, lattice.maxY(), lattice.cz() + lattice.rz() + 12), lattice.cy(), lattice::distance, 0.5, null));
 		return spaces;
 	}
 
@@ -216,7 +239,8 @@ public final class LateZones {
 		CavernZones.Zone zone = kind.forHole(hole);
 		if (zone != null) {
 			spaces.add(new Space(kind.name, feature, new BoundingBox(zone.cx() - zone.rx() - 8, zone.minY(), zone.cz() - zone.rz() - 8,
-				zone.cx() + zone.rx() + 8, zone.maxY(), zone.cz() + zone.rz() + 8), zone.cy(), zone::distance));
+				zone.cx() + zone.rx() + 8, zone.maxY(), zone.cz() + zone.rz() + 8), zone.cy(), zone::distance,
+				kind == CavernZones.LOW_GRAVITY ? 0.5 : 0.9, kind == CavernZones.SCALE_FIELDS || kind == CavernZones.SKELETONS ? zone : null));
 		}
 	}
 
@@ -224,10 +248,11 @@ public final class LateZones {
 		List<ChunkPos> chunks = new ArrayList<>();
 		int middleX = (space.box.minX() + space.box.maxX()) >> 5;
 		int middleZ = (space.box.minZ() + space.box.maxZ()) >> 5;
-		for (int cx = space.box.minX() >> 4; cx <= space.box.maxX() >> 4; cx++) {
-			for (int cz = space.box.minZ() >> 4; cz <= space.box.maxZ() >> 4; cz++) {
+		int past = space.dry != null ? (int) (Math.max(space.dry.rx(), space.dry.rz()) * (ZoneCleanupFeature.SPRINGS - 1.0)) + 16 : 0;
+		for (int cx = (space.box.minX() - past) >> 4; cx <= (space.box.maxX() + past) >> 4; cx++) {
+			for (int cz = (space.box.minZ() - past) >> 4; cz <= (space.box.maxZ() + past) >> 4; cz++) {
 				ChunkPos chunk = new ChunkPos(cx, cz);
-				if (touches(space, chunk)) {
+				if (touches(space, chunk, space.dry != null ? ZoneCleanupFeature.SPRINGS : SEALED)) {
 					chunks.add(chunk);
 				}
 			}
@@ -236,10 +261,10 @@ public final class LateZones {
 		return chunks;
 	}
 
-	private static boolean touches(Space space, ChunkPos chunk) {
+	private static boolean touches(Space space, ChunkPos chunk, double out) {
 		for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x += 3) {
 			for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z += 3) {
-				if (space.shape.distance(x, space.middle, z) < SEALED) {
+				if (space.shape.distance(x, space.middle, z) < out) {
 					return true;
 				}
 			}
@@ -324,6 +349,11 @@ public final class LateZones {
 					return write ? (Object) false : name.equals("getBlockState") ? Blocks.AIR.defaultBlockState() : Blocks.AIR.defaultBlockState().getFluidState();
 				}
 				if (write) {
+					if (shadow.getBlockState(pos).hasBlockEntity()) {
+						// Made first if it's still only saved data, which would be left behind.
+						shadow.getBlockEntity(pos);
+						shadow.removeBlockEntity(pos);
+					}
 					return shadow.setBlock(pos, (BlockState) args[1], QUIET);
 				}
 			}
@@ -418,11 +448,11 @@ public final class LateZones {
 	public static void check(ServerLevel overworld, ChunkPos hole) {
 		ServerLevel shadow = overworld.getServer().getLevel(FillManager.SHADOW_DIMENSION);
 		for (Space space : spaces(hole)) {
-			List<ChunkPos> chunks = chunks(space);
+			List<ChunkPos> chunks = chunks(space).stream().filter(chunk -> touches(space, chunk, SEALED)).toList();
 			int[] there = {0, 0};
 			ShadowBuild.startLooking("(checking " + space.name + ")", chunks, 0, 0, chunk -> {
 				there[0]++;
-				if (openShare(shadow, space, chunk) >= OPEN) {
+				if (openShare(shadow, space, chunk) >= space.open) {
 					there[1]++;
 				}
 				return false;
