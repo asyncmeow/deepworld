@@ -2,7 +2,7 @@
 
 ## The shadow and the fill
 
-- Deep terrain (below the band) is generated in `deepworld:shadow`; `FillManager` copies it into
+- Deep terrain (below the band) is generated in `deepworld:shadow`; `FillManager` (what and when) and `SectionCopier` (one section) copy it into
   the overworld a section at a time as players get near, and marks each section copied in
   `DeepWorldState`. Blocks players changed are recorded and never overwritten by a copy.
   Water and lava flowing by themselves below the band aren't recorded (`FluidFlow`).

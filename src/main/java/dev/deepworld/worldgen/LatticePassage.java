@@ -91,7 +91,7 @@ public final class LatticePassage implements AnchorSystem.Anchored {
 		BlockPos start = null;
 		for (int distance = LatticeZones.HOLE_DISTANCE - zone.rx() - 4; distance <= LatticeZones.HOLE_DISTANCE && start == null; distance++) {
 			BlockPos at = HoleWallTunnel.out(hole, side, distance, zone.cy() + 2);
-			if (zone.distance(at.getX(), at.getY(), at.getZ()) < 1.0 && standable(shadow, at)) {
+			if (zone.inside(at.getX(), at.getY(), at.getZ()) && standable(shadow, at)) {
 				start = at;
 			}
 		}

@@ -28,6 +28,7 @@ public final class CavernLakes {
 		private int regionZ = Integer.MIN_VALUE;
 		private int holesVersion = -1;
 		private List<CavernField.Cavern> flooded = List.of();
+		private List<CavernField.Cavern> cities = List.of();
 	}
 
 	public static BlockState fluidAt(int x, int y, int z) {
@@ -68,6 +69,26 @@ public final class CavernLakes {
 		return false;
 	}
 
+	/** True in or near a sculk city cavern, where aquifers stay dry (no fluid pockets in the city). */
+	public static boolean inCity(int x, int y, int z) {
+		CavernField field = CavernField.current();
+		if (field == null) {
+			return false;
+		}
+		for (CavernField.Cavern cavern : column(field, x, z).cities) {
+			if (x < cavern.minX() || x > cavern.maxX() || y < cavern.minY() || y > cavern.maxY() || z < cavern.minZ() || z > cavern.maxZ()) {
+				continue;
+			}
+			double dx = (x - cavern.cx()) / cavern.rx();
+			double dz = (z - cavern.cz()) / cavern.rz();
+			double dy = (y - cavern.cy()) / (y >= cavern.cy() ? cavern.ryUp() : cavern.ryDown());
+			if (dx * dx + dy * dy + dz * dz < 1.5 * 1.5) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static Column column(CavernField field, int x, int z) {
 		int regionX = x >> REGION_SHIFT;
 		int regionZ = z >> REGION_SHIFT;
@@ -89,8 +110,9 @@ public final class CavernLakes {
 		int minX = regionX << REGION_SHIFT;
 		int minZ = regionZ << REGION_SHIFT;
 		int size = 1 << REGION_SHIFT;
-		column.flooded = field.cavernsIn(minX - PAD, -2032, minZ - PAD, minX + size - 1 + PAD, -65, minZ + size - 1 + PAD)
-			.stream().filter(CavernField.Cavern::flooded).toList();
+		List<CavernField.Cavern> all = field.cavernsIn(minX - PAD, -2032, minZ - PAD, minX + size - 1 + PAD, -65, minZ + size - 1 + PAD);
+		column.flooded = all.stream().filter(CavernField.Cavern::flooded).toList();
+		column.cities = all.stream().filter(CavernField::isCity).toList();
 		return column;
 	}
 }

@@ -88,6 +88,8 @@ public final class DeepBiomeSource extends BiomeSource {
 	private final Holder<MultiNoiseBiomeSourceParameterList> vanillaPreset;
 	private final MultiNoiseBiomeSource vanilla;
 	private final List<DeepBiomeEntry> deepBiomes;
+	/** The highest any deep biome goes. */
+	private final int deepBiomesTop;
 	private final int deepTop;
 	private final java.util.Optional<TopBand> topBand;
 	private final List<HolePocket> holePockets;
@@ -104,10 +106,6 @@ public final class DeepBiomeSource extends BiomeSource {
 	private final int pocketReach;
 	private final int pocketMinY;
 	private final int pocketMaxY;
-
-	public DeepBiomeSource(Holder<MultiNoiseBiomeSourceParameterList> vanillaPreset, List<DeepBiomeEntry> deepBiomes) {
-		this(vanillaPreset, deepBiomes, -64, java.util.Optional.empty(), List.of(), java.util.Optional.empty(), java.util.Optional.empty(), List.of(), java.util.Optional.empty(), List.of(), List.of());
-	}
 
 	public DeepBiomeSource(Holder<MultiNoiseBiomeSourceParameterList> vanillaPreset, List<DeepBiomeEntry> deepBiomes, int deepTop,
 		java.util.Optional<TopBand> topBand, List<HolePocket> holePockets, java.util.Optional<Holder<Biome>> mirrorBiome,
@@ -134,6 +132,7 @@ public final class DeepBiomeSource extends BiomeSource {
 		this.vanillaPreset = vanillaPreset;
 		this.vanilla = MultiNoiseBiomeSource.createFromPreset(vanillaPreset);
 		this.deepBiomes = List.copyOf(deepBiomes);
+		this.deepBiomesTop = deepBiomes.stream().mapToInt(DeepBiomeEntry::maxY).max().orElse(Integer.MAX_VALUE);
 		this.deepTop = deepTop;
 		this.topBand = topBand;
 	}
@@ -425,10 +424,9 @@ public final class DeepBiomeSource extends BiomeSource {
 	private Holder<Biome> pick(long hash, int centreY, int y, java.util.function.Predicate<Holder<Biome>> excluded) {
 		// Between the entries' top and deep_top (the shadow's unused top slice), use the
 		// biomes found at the top of the deep range.
-		int top = this.deepBiomes.stream().mapToInt(DeepBiomeEntry::maxY).max().orElse(y);
-		if (y > top) {
-			y = top;
-			centreY = Math.min(centreY, top);
+		if (y > this.deepBiomesTop) {
+			y = this.deepBiomesTop;
+			centreY = Math.min(centreY, y);
 		}
 		double total = 0.0;
 		for (DeepBiomeEntry entry : this.deepBiomes) {

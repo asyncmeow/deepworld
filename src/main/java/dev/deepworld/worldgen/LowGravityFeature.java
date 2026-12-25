@@ -47,7 +47,7 @@ public record LowGravityFeature() implements Feature {
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= zone.maxY(); y++) {
-						if (zone.distance(x, y, z) < 1.0) {
+						if (zone.inside(x, y, z)) {
 							level.setBlock(pos.set(x, y, z), air, 2);
 						}
 					}

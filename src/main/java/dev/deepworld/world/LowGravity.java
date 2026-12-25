@@ -31,7 +31,9 @@ public final class LowGravity {
 		if (overworld.getGameTime() % INTERVAL != 0L) {
 			return;
 		}
-		for (ServerPlayer player : overworld.players()) {
+		// Everyone, not only the overworld's players: whoever leaves it inside a cavern (a portal) would keep it on.
+		for (ServerPlayer player : overworld.getServer().getPlayerList().getPlayers()) {
+			boolean away = player.level() != overworld;
 			AttributeInstance gravity = player.getAttribute(Attributes.GRAVITY);
 			AttributeInstance fall = player.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER);
 			if (gravity == null || fall == null) {
@@ -42,13 +44,13 @@ public final class LowGravity {
 			int z = player.getBlockZ();
 			// Not in a hole's shaft: a cavern placed for one hole can reach another hole dug nearby, and
 			// falling down a shaft shouldn't turn floaty above the cavern.
-			boolean inside = !player.isSpectator() && player.getBlockY() < -64
+			boolean inside = !away && !player.isSpectator() && player.getBlockY() < -64
 				&& HoleRegistry.nearWithin(x, z, x, z, 2).isEmpty()
 				&& CavernZones.LOW_GRAVITY.at(x, player.getBlockY(), z) != null;
 			if (inside && !has) {
 				gravity.addTransientModifier(GRAVITY);
 				fall.addOrUpdateTransientModifier(FALL_DAMAGE);
-			} else if (!inside && has && (player.onGround() || player.isInWater() || player.isSpectator() || player.getAbilities().flying)) {
+			} else if (!inside && has && (away || player.onGround() || player.isInWater() || player.isSpectator() || player.getAbilities().flying)) {
 				gravity.removeModifier(ID);
 				fall.removeModifier(ID);
 			}

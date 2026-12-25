@@ -911,6 +911,33 @@ The last three of item 20's biomes.
     The lift's first chunk (the whole shaft) still takes one 0.47 s tick, once per lift.
   - Two Fletchers suffocated under a Last Village house once, when a test command built the village a second time on top of the first. Not seen in runs that build it once.
 
+## Code pass (25 Dec, owner asked; needs a fresh world and a server rebuild)
+
+A read through all the code for mistakes, waste and dead parts.
+- Faster: cavern, lake, zone and strata lookups while generating; spawning scans once and pauses when full; masked chunks are found from a kept set, not a search; charges and drill blasts share one budget of blocks a tick.
+- Only players digging below Y 48 make the ground under them generate ahead (it was everybody, wherever they stood).
+- Fixed: a server stopped while the Last Village or lift shaft was being built never finished it (now it carries on after a restart); a chest somebody had used could be refilled when its section was copied again;
+  low gravity, the scale fields and a hole's layout were wrong after a restart until the first new chunk; the low gravity and size effects stayed on after leaving the overworld; the hook kept pulling after a teleport;
+  the drill ignored protected ground.
+- Fixed: a cavern's lake and village are decided from the biome in its middle, which a hole changes, but the answer was kept from before the hole. Caverns are now decided again when the holes change.
+  Tried 25 Dec: the cavern at -134, -807, -72 (seed 5261103622562487696) goes from a lava lake to dry when the hole at [0, 0] is made; before the fix it sometimes generated its lava in the hole's ice.
+- Compared with the old code on one seed: the terrain differs no more than two runs of the old code do, and ticks during a dig are the same (average 6.1 to 6.9 ms, 95th percentile 52 to 91 ms in four runs, old and new mixed).
+- Tried: stopping during the Last Village's building (finished after the restart, everything reachable), and copying a used chest again (kept its items; an unopened one kept its loot).
+- Split up: `SectionCopier` (from `FillManager`), `DebugChecks` (the `/deepworld check` commands), `GrapplingHook`. Removed: `AnchorManager` and other code nothing used.
+
+For the owner to choose:
+- [ ] The updraft drill holds 4 shards when new, but its recipe takes 3.
+- [ ] Leaves and plants count as dug blocks toward starting a hole.
+- [ ] Some caverns end in a flat cut at their edge.
+- [ ] A second hole near the first counts as having the first's structures.
+
+Seen, not changed:
+- The list of blocks players changed (`changedBlocks`) only ever grows.
+- After a crash (not a normal stop), the saved state and the saved chunks can be from different moments.
+- Loads that are waiting aren't dropped when their chunk unloads. Large pocket caves, Other Holes, the first mineshaft's layout tries and `LastVillage.fixChunkEdges` each run in one tick.
+- `PocketCave`'s kept boxes and `DeepMine.blankWall` don't look across chunk edges; overgrowth veins are saved with a chunk that unloads mid-growth.
+- A few constants and helpers exist twice (`SEALED`, hole distances, `smooth`, `HoleRegistry.nearest`).
+
 ## Owner's review, sixth round (23 Dec): built, needs a fresh world
 
 - [x] **Sulfur caves** (owner asked whether we generate them). Above Y -64, yes: the overworld keeps vanilla's biomes, sulfur caves included. Below, no: the deep has versions of the lush, dripstone and
@@ -1003,6 +1030,8 @@ The last three of item 20's biomes.
   - Let it start as people join, not with `/replay start players @a`: each recorder makes its 5-minute snapshot (0.4 s on the server thread here) counted from its own start, so a common start puts them all in one tick (20 players: about 8 s).
   - Room: about 250 MB an hour per player, from one short, quiet recording; expect more in a crowd.
   - A chunk area is one file with a free camera and the microphones of everyone inside it, but without our pack and displays (see above). Could be fixed in the mod.
+    - The owner would like this instead of a file per player (asked 25 Dec: one recording, one freeze for everybody). From the code: a fixed square of chunks in one dimension; only loaded chunks and who is in them; each microphone once, at its speaker; one snapshot every 5 minutes for the whole area, with chunks players share written once. Whoever leaves the square or the dimension isn't recorded, so the Nether needs a second one.
+    - [ ] Needed from the mod: `ReplayChunkRecorder` counts as having the pack (textured blocks, pack-only entities), and column and cushion displays go in at the start and at each snapshot, as `ReplayPlayerRecorderMixin` does for players. Then try it: how long the snapshot takes with the hole's surroundings loaded. Not started: waiting for the owner's go-ahead.
   - Merging players' files: the MultiView add-on for Flashback, whose README lists nothing newer than 26.1. Not needed to cut between players: export each view and line them up in the video editor.
 - [ ] Not tried: opening a recording in Flashback itself, and voice (needs players with the Simple Voice Chat mod; the vanilla client can't speak).
 

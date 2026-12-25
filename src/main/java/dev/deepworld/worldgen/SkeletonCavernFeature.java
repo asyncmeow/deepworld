@@ -167,7 +167,7 @@ public record SkeletonCavernFeature() implements Feature {
 					int top = Integer.MIN_VALUE;
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= Math.max(zone.maxY(), field == null ? 0 : field.maxY()); y++) {
 						// The scale field's own open space on this side of the line is this cavern's to hollow too.
-						if (zone.distance(x, y, z) < 1.0 || field != null && field.distance(x, y, z) < 1.0) {
+						if (zone.inside(x, y, z) || field != null && field.inside(x, y, z)) {
 							level.setBlock(pos.set(x, y, z), y <= floor ? ground(zone, x, y, z, floor) : air, 2);
 							any = true;
 							top = y;
@@ -176,7 +176,7 @@ public record SkeletonCavernFeature() implements Feature {
 					if (!any) {
 						continue;
 					}
-					if (zone.distance(x, floor + 1, z) < 1.0) {
+					if (zone.inside(x, floor + 1, z)) {
 						for (int y = floor; y > floor - 3; y--) {
 							if (!level.getBlockState(pos.set(x, y, z)).isSolid()) {
 								level.setBlock(pos, ground(zone, x, y, z, floor), 2);

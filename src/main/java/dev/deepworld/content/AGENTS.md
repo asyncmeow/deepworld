@@ -49,9 +49,9 @@ Polymer changes a player's pack status on the network thread. A chunk packet is 
 - The hook is held to stay on: it has a long-use `CONSUMABLE` (Polymer passes it on), since clients only report right-click
   as held while the item is being used, and `USE_EFFECTS` without the slowdown. Tests must hold the key (`down use`).
 - Whatever takes a player's gravity away must call `connection.resetFlyingTicks()` when it gives it back, or they're kicked for flying.
-- Let go of within `Updraft.CLICK` ticks, the hook was clicked: the pull carries on by itself.
+- Let go of within `GrapplingHook.CLICK` ticks, the hook was clicked: the pull carries on by itself.
 - Polymer only adds a block's display when it's placed or its chunk loads. Anything that swaps in sections must do it itself
-  (`FillManager.attachDisplays`). The display also ticks the block (`DisplayedBlock.tickNear`), which is where a column's wind comes from.
+  (`SectionCopier.attachDisplays`). The display also ticks the block (`DisplayedBlock.tickNear`), which is where a column's wind comes from.
 - Columns: `Updraft.ride`. A `ColumnBlock` in a ring of copper bulbs lights them (the lift shaft's missing block).
 
 ## Drill and charge

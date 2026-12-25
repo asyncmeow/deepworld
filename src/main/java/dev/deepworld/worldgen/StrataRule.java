@@ -63,6 +63,9 @@ public record StrataRule(List<BlockState> layers, int thickness, ResourceKey<Nor
 		int thickness = this.thickness;
 		double warp = this.warp;
 		TopFade fade = this.topFade.orElse(null);
+		// The last band's layer (an evaluator belongs to one chunk, so to one thread).
+		int[] lastBand = {Integer.MIN_VALUE};
+		BlockState[] lastLayer = {null};
 		return (blockX, blockY, blockZ) -> {
 			double warpValue = noise.getAsDouble();
 			if (fade != null && blockY > fade.y() - fade.depth()) {
@@ -76,7 +79,11 @@ public record StrataRule(List<BlockState> layers, int thickness, ResourceKey<Nor
 			}
 			int shifted = blockY + (int) Math.round(warpValue * warp);
 			int band = Math.floorDiv(shifted, thickness);
-			return layers.get(random.at(0, band, 0).nextInt(layers.size()));
+			if (band != lastBand[0]) {
+				lastLayer[0] = layers.get(random.at(0, band, 0).nextInt(layers.size()));
+				lastBand[0] = band;
+			}
+			return lastLayer[0];
 		};
 	}
 }

@@ -102,10 +102,11 @@ public final class LastVillage implements AnchorSystem.Anchored {
 
 	@Override
 	public BlockPos place(ServerLevel overworld, ServerLevel shadow, ChunkPos hole, RandomSource random) {
-		CavernField field = CavernField.current();
-		if (field == null) {
-			return null;
-		}
+		return CavernField.current() == null ? null : build(overworld, shadow, hole);
+	}
+
+	/** Builds it, or what's left of it. The same every time for the same hole. */
+	static BlockPos build(ServerLevel overworld, ServerLevel shadow, ChunkPos hole) {
 		CavernField.Cavern cavern = cavern(hole);
 		Direction side = side(hole);
 		long seed = Hashing.hash(overworld.getSeed(), cavern.cx(), cavern.cy(), cavern.cz());
@@ -122,16 +123,16 @@ public final class LastVillage implements AnchorSystem.Anchored {
 		}
 		// Middle first, so the plaza is there soonest.
 		chunks.sort(Comparator.comparingInt(c -> Math.abs(c.x() - (cavern.cx() >> 4)) + Math.abs(c.z() - (cavern.cz() >> 4))));
-		ShadowBuild.start("the Last Village", chunks, cavern.minY(), cavern.maxY() + SEAL_ABOVE,
+		ShadowBuild.startKept(overworld, ID, hole, "the Last Village", chunks, cavern.minY(), cavern.maxY() + SEAL_ABOVE,
 			chunk -> buildChunk(shadow, shape, cavern, entry, seed, chunk),
 			() -> {
 				BlockPos edge = HoleWallTunnel.out(hole, side, DISTANCE - TownShape.JUNCTION - 5, plazaY);
 				int floorY = shape.floor(edge.getX(), edge.getZ());
 				fixChunkEdges(shadow, overworld, cavern, chunks);
-				light(shadow, shape, cavern, chunks);
 				var passage = HoleWallTunnel.carve(shadow, hole, side, edge.atY(floorY), floorY);
 				FillManager.refill(overworld, passage.minX() - 1, passage.minY() - 1, passage.minZ() - 1,
 					passage.maxX() + 1, passage.maxY() + 1, passage.maxZ() + 1);
+				light(shadow, shape, cavern, chunks, () -> ShadowBuild.finished(overworld, ID, hole));
 			});
 		DeepWorldState.get(overworld).setLastVillage(centre);
 		return centre;
@@ -232,7 +233,7 @@ public final class LastVillage implements AnchorSystem.Anchored {
 	}
 
 	/** Lanterns wherever the finished village still has a floor dark enough for monsters. */
-	private static void light(ServerLevel shadow, TownShape shape, CavernField.Cavern cavern, List<ChunkPos> chunks) {
+	private static void light(ServerLevel shadow, TownShape shape, CavernField.Cavern cavern, List<ChunkPos> chunks, Runnable whenDone) {
 		BoundingBox all = new BoundingBox(cavern.minX(), cavern.minY(), cavern.minZ(), cavern.maxX(), cavern.maxY(), cavern.maxZ());
 		int[] hung = {0};
 		ShadowBuild.startLooking("the Last Village's lights", chunks, cavern.minY(), cavern.maxY(), chunk -> {
@@ -241,7 +242,10 @@ public final class LastVillage implements AnchorSystem.Anchored {
 				pos -> shape.inside(pos.getX(), pos.getZ()) && pos.getY() <= ownTop(shape, cavern, pos.getX(), pos.getZ())).size();
 			hung[0] += more;
 			return more > 0;
-		}, () -> dev.deepworld.DeepWorld.LOGGER.info("Deep World: hung {} more lanterns in the Last Village's dark places", hung[0]));
+		}, () -> {
+			dev.deepworld.DeepWorld.LOGGER.info("Deep World: hung {} more lanterns in the Last Village's dark places", hung[0]);
+			whenDone.run();
+		});
 	}
 
 	/** How far round and over its own caves the village needs the rock to itself, for its houses. */

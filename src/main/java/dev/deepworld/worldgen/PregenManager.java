@@ -167,6 +167,10 @@ public final class PregenManager {
 					IN_FLIGHT.remove(key);
 					completed++;
 					if (error == null) {
+						// (Marked when the chunk loads; a load given up on, as when the server stops, comes here too.)
+						if (shadow.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) == null) {
+							return;
+						}
 						state.markPregenerated(key);
 					} else {
 						DeepWorld.LOGGER.warn("Shadow pregeneration of chunk {} failed", ChunkPos.unpack(key), error);

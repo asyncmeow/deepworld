@@ -26,6 +26,10 @@ public final class BuriedVillagers {
 	/** Floor blocks that have to be joined up round a spot: not a corner of a filled-in house. */
 	private static final int ROOM = 80;
 
+	/** Nowhere found: it's a big search, so not again for this long (ticks). By villager, the game time until then. */
+	private static final int LOOK_AGAIN = 60;
+	private static final java.util.Map<java.util.UUID, Long> NO_ROOM_UNTIL = new java.util.HashMap<>();
+
 	private BuriedVillagers() {
 	}
 
@@ -48,8 +52,14 @@ public final class BuriedVillagers {
 			|| at.getY() < town.getY() - 30 || at.getY() > town.getY() + 90) {
 			return false;
 		}
+		long now = level.getGameTime();
+		if (NO_ROOM_UNTIL.getOrDefault(villager.getUUID(), 0L) > now) {
+			return false;
+		}
 		BlockPos spot = nearest(level, at);
 		if (spot == null) {
+			NO_ROOM_UNTIL.values().removeIf(until -> until <= now);
+			NO_ROOM_UNTIL.put(villager.getUUID(), now + LOOK_AGAIN);
 			return false;
 		}
 		villager.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);

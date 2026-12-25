@@ -245,6 +245,10 @@ public final class Showcase {
 			this.pillarScale = Math.clamp((exitDistance - 25.0) / 35.0, 0.0, 1.0);
 		}
 
+		private Showcase showcase() {
+			return Showcase.this;
+		}
+
 		/** True if nothing in this column can be open in the main space. */
 		boolean outside() {
 			return this.horizontal > WALL + ROUGH;
@@ -268,6 +272,17 @@ public final class Showcase {
 			double value = Math.max(edge, -1.0 + Math.max(0.0, solid) * 2.0);
 			return (float) (Math.clamp(value, -1.0, 1.0) * 0.8);
 		}
+	}
+
+	/** The last column each thread asked {@link #inside} about: worldgen asks for every open block of one in turn. */
+	private static final ThreadLocal<Column[]> LAST_COLUMN = ThreadLocal.withInitial(() -> new Column[1]);
+
+	private Column lastColumn(int x, int z) {
+		Column[] last = LAST_COLUMN.get();
+		if (last[0] == null || last[0].x != x || last[0].z != z || last[0].showcase() != this) {
+			last[0] = this.column(x, z);
+		}
+		return last[0];
 	}
 
 	public Column column(int x, int z) {
@@ -477,7 +492,7 @@ public final class Showcase {
 			if (dx * dx + dz * dz > Math.pow(RADIUS * (1.0 + EDGE_VARIATION) + 16.0, 2)) {
 				continue;
 			}
-			Column column = showcase.column(x, z);
+			Column column = showcase.lastColumn(x, z);
 			// Generous: a little past the wall counts, so pockets right at it stay dry too.
 			if (!column.outside() && column.horizontal < 16.0 && y > column.bottom - 16 && y < column.top + 32) {
 				return true;

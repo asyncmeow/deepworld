@@ -2,6 +2,8 @@ package dev.deepworld.world;
 
 import dev.deepworld.DeepWorld;
 import dev.deepworld.worldgen.FillManager;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
@@ -69,12 +71,17 @@ public final class RevealManager {
 	 * 15 above them). Sky light doesn't depend on the time of day, so this works at night too.
 	 */
 	private static void checkTrigger(ServerLevel level, DeepWorldState state) {
+		// Each chunk once, however many players are digging there.
+		LongOpenHashSet checked = new LongOpenHashSet();
 		for (ServerPlayer player : level.players()) {
 			ChunkPos center = player.chunkPosition();
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dz = -1; dz <= 1; dz++) {
 					ChunkPos chunkPos = new ChunkPos(center.x() + dx, center.z() + dz);
 
+					if (!checked.add(chunkPos.pack())) {
+						continue;
+					}
 					// Exposing bedrock takes at least one removed block per column, so a chunk with
 					// fewer tracked changes than that can't qualify. Skips the 256-column scan.
 					if (state.changedCountInChunk(chunkPos) < REQUIRED_SUNLIT_BEDROCK) {
@@ -88,11 +95,6 @@ public final class RevealManager {
 				}
 			}
 		}
-	}
-
-	public static boolean isDaylight(ServerLevel level) {
-		long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
-		return time < 12000L;
 	}
 
 	public static int sunlitBedrockColumns(ServerLevel level, ChunkPos chunkPos) {
@@ -158,27 +160,42 @@ public final class RevealManager {
 	/** Converts up to this many loaded chunks a tick (each is a few hundred section writes). */
 	private static final int CONVERSIONS_PER_TICK = 16;
 
+	/** Loaded overworld chunks whose band is still bedrock, for when the world is revealed. */
+	private static final LongLinkedOpenHashSet UNCONVERTED = new LongLinkedOpenHashSet();
+
+	public static void onChunkLoad(ServerLevel level, ChunkPos pos) {
+		if (level.dimension() == net.minecraft.world.level.Level.OVERWORLD && !DeepWorldState.get(level).isConverted(pos)) {
+			UNCONVERTED.add(pos.pack());
+		}
+	}
+
+	public static void onChunkUnload(ServerLevel level, ChunkPos pos) {
+		if (level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+			UNCONVERTED.remove(pos.pack());
+		}
+	}
+
+	public static void reset() {
+		UNCONVERTED.clear();
+	}
+
 	private static void convertLoadedChunks(ServerLevel level, DeepWorldState state) {
-		int radius = level.getServer().getPlayerList().getViewDistance() + 1;
 		int done = 0;
-		for (ServerPlayer player : level.players()) {
-			ChunkPos center = player.chunkPosition();
-			for (int dx = -radius; dx <= radius; dx++) {
-				for (int dz = -radius; dz <= radius; dz++) {
-					ChunkPos pos = new ChunkPos(center.x() + dx, center.z() + dz);
-					if (state.isConverted(pos) || RevealEffect.isAnimating(pos)) {
-						continue;
-					}
-					LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
-					if (chunk != null) {
-						convertChunk(level, pos);
-						state.markConverted(pos);
-						if (++done >= CONVERSIONS_PER_TICK) {
-							return;
-						}
-					}
-				}
+		for (LongIterator keys = UNCONVERTED.iterator(); keys.hasNext() && done < CONVERSIONS_PER_TICK; ) {
+			ChunkPos pos = ChunkPos.unpack(keys.nextLong());
+			if (RevealEffect.isAnimating(pos)) {
+				// Its own show turns it; if that's cut short, it's done here afterwards.
+				continue;
 			}
+			if (!state.isConverted(pos)) {
+				if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) == null) {
+					continue;
+				}
+				convertChunk(level, pos);
+				state.markConverted(pos);
+				done++;
+			}
+			keys.remove();
 		}
 	}
 
@@ -246,6 +263,10 @@ public final class RevealManager {
 		RevealEffect.stop();
 		int restored = 0;
 		for (long key : converted) {
+			ChunkPos pos = ChunkPos.unpack(key);
+			if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
+				UNCONVERTED.add(key);
+			}
 			if (FillManager.restoreBand(level, ChunkPos.unpack(key))) {
 				restored++;
 			}

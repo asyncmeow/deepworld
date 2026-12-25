@@ -313,9 +313,4 @@ public final class PreCopy {
 		}
 		return new long[]{jobs.size(), generated, sections, copied};
 	}
-
-	/** For {@code /deepworld} status: chunks still planned. */
-	public static int remaining() {
-		return JOBS.size() + inFlight;
-	}
 }

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.slf4j.Logger;
@@ -19,7 +20,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class NetStats {
 	private static final Logger LOGGER = LoggerFactory.getLogger("deepworld-netstats");
-	private static final Map<String, LongAdder[]> BY_TYPE = new ConcurrentHashMap<>();
+	private static final Map<Identifier, LongAdder[]> BY_TYPE = new ConcurrentHashMap<>();
+	private static final Identifier CHUNK = Identifier.withDefaultNamespace("level_chunk_with_light");
 	private static final LongAdder RAW = new LongAdder();
 	private static final LongAdder WIRE = new LongAdder();
 	private static final LongAdder PACKETS = new LongAdder();
@@ -36,8 +38,9 @@ public final class NetStats {
 	}
 
 	/** Called from the packet encoder with the packet's encoded size (no length prefix, uncompressed). */
-	public static void recordPacket(String type, int bytes) {
-		LongAdder[] counts = BY_TYPE.computeIfAbsent(type, k -> new LongAdder[] {new LongAdder(), new LongAdder()});
+	public static void recordPacket(Identifier type, int bytes) {
+		LongAdder[] have = BY_TYPE.get(type);
+		LongAdder[] counts = have != null ? have : BY_TYPE.computeIfAbsent(type, k -> new LongAdder[] {new LongAdder(), new LongAdder()});
 		counts[0].increment();
 		counts[1].add(bytes);
 		RAW.add(bytes);
@@ -59,7 +62,7 @@ public final class NetStats {
 	}
 
 	private static long chunkBytes() {
-		LongAdder[] c = BY_TYPE.get("minecraft:level_chunk_with_light");
+		LongAdder[] c = BY_TYPE.get(CHUNK);
 		return c == null ? 0 : c[1].sum();
 	}
 
@@ -70,7 +73,7 @@ public final class NetStats {
 		lines.add(String.format("Sent in %.0f s: %d packets, %s uncompressed (%s/s), %s on the wire (%s/s)",
 			seconds, PACKETS.sum(), size(RAW.sum()), size((long) (RAW.sum() / seconds)),
 			size(WIRE.sum()), size((long) (WIRE.sum() / seconds))));
-		List<Map.Entry<String, LongAdder[]>> entries = new ArrayList<>(BY_TYPE.entrySet());
+		List<Map.Entry<Identifier, LongAdder[]>> entries = new ArrayList<>(BY_TYPE.entrySet());
 		entries.sort((a, b) -> Long.compare(b.getValue()[1].sum(), a.getValue()[1].sum()));
 		long total = Math.max(1, RAW.sum());
 		for (int i = 0; i < Math.min(top, entries.size()); i++) {

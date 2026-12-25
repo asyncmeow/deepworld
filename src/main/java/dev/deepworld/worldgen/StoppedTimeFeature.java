@@ -73,7 +73,7 @@ public record StoppedTimeFeature() implements Feature {
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= zone.maxY(); y++) {
-						if (zone.distance(x, y, z) >= 1.0) {
+						if (!zone.inside(x, y, z)) {
 							continue;
 						}
 						if (y > floor) {
@@ -130,7 +130,7 @@ public record StoppedTimeFeature() implements Feature {
 	/** The highest open block over a column (the ceiling is just above it). */
 	private static int ceiling(CavernZones.Zone zone, int x, int z) {
 		for (int y = zone.cy() + zone.up() + 4; y > floorY(zone); y--) {
-			if (zone.distance(x, y, z) < 1.0) {
+			if (zone.inside(x, y, z)) {
 				return y;
 			}
 		}
@@ -155,7 +155,7 @@ public record StoppedTimeFeature() implements Feature {
 			for (int x = at[0] - 4; x <= at[0] + 4; x++) {
 				for (int z = at[2] - 4; z <= at[2] + 4; z++) {
 					double d = Math.sqrt((x - at[0]) * (x - at[0]) + (z - at[2]) * (z - at[2]));
-					if (d <= 3.8 && in(x, z, minX, minZ, maxX, maxZ) && zone.distance(x, at[1] + 1, z) < 1.0) {
+					if (d <= 3.8 && in(x, z, minX, minZ, maxX, maxZ) && zone.inside(x, at[1] + 1, z)) {
 						level.setBlock(pos.set(x, at[1], z), solid, 2);
 						// Its surface (with the pack), or a light blue glass block (without).
 						face(level, DeepContent.FROZEN_WATER, x + 0.5, at[1] + 0.5, z + 0.5, 0.0F);

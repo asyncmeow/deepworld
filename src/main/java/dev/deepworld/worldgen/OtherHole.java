@@ -491,6 +491,9 @@ public final class OtherHole implements AnchorSystem.Anchored {
 	}
 
 	private static final Map<Long, Layout> LAYOUTS = new HashMap<>();
+	private static final Map<BlockPos, List<Vec3[]>> SEGMENTS = new HashMap<>();
+	/** No part of the beam is further than this from the beacon. */
+	private static final double BEAM_LONGEST = 400.0;
 	private static final Map<String, UUID> DISPLAY_IDS = new HashMap<>();
 
 	public static void tickEffects(ServerLevel level) {
@@ -531,7 +534,10 @@ public final class OtherHole implements AnchorSystem.Anchored {
 					player.getX(), player.getY() + 1.2, player.getZ(), 4, 1.2, 0.8, 1.2, 0.4);
 			}
 		}
-		List<Vec3[]> segments = beamSegments(layout);
+		if (nearestDistance > BEAM_ACTIVE_DISTANCE + BEAM_LONGEST) {
+			return;
+		}
+		List<Vec3[]> segments = SEGMENTS.computeIfAbsent(layout.beacon(), key -> beamSegments(layout));
 		double pathDistance = Double.MAX_VALUE;
 		for (ServerPlayer player : level.players()) {
 			for (Vec3[] segment : segments) {
@@ -687,7 +693,7 @@ public final class OtherHole implements AnchorSystem.Anchored {
 	/** Vanilla fallback piece (stained glass), for players without the pack. */
 	private static Display.BlockDisplay blockBeam(ServerLevel level, Layout layout, Vec3[] segment, int index) {
 		String tag = BEAM_TAG + layout.index() + "_" + index;
-		if (cached(level, tag) instanceof Display.BlockDisplay existing) {
+		if (cached(level, layout, tag) instanceof Display.BlockDisplay existing) {
 			return existing;
 		}
 		Vec3 from = segment[0];
@@ -709,14 +715,14 @@ public final class OtherHole implements AnchorSystem.Anchored {
 			((DisplayAccessor) found).deepworld$setTransformation(beamTransformation(segment, 0.35F));
 			level.addFreshEntity(found);
 		}
-		DISPLAY_IDS.put(tag, found.getUUID());
+		DISPLAY_IDS.put(displayKey(layout, tag), found.getUUID());
 		return found;
 	}
 
 	/** Resource-pack piece (the beam model), for players with the pack. */
 	private static Display.ItemDisplay modelBeam(ServerLevel level, Layout layout, Vec3[] segment, int index) {
 		String tag = PACK_BEAM_TAG + layout.index() + "_" + index;
-		if (cached(level, tag) instanceof Display.ItemDisplay existing) {
+		if (cached(level, layout, tag) instanceof Display.ItemDisplay existing) {
 			return existing;
 		}
 		Vec3 from = segment[0];
@@ -738,12 +744,17 @@ public final class OtherHole implements AnchorSystem.Anchored {
 			((DisplayAccessor) found).deepworld$setTransformation(modelTransformation(segment, 0.8F));
 			level.addFreshEntity(found);
 		}
-		DISPLAY_IDS.put(tag, found.getUUID());
+		DISPLAY_IDS.put(displayKey(layout, tag), found.getUUID());
 		return found;
 	}
 
-	private static Entity cached(ServerLevel level, String tag) {
-		UUID id = DISPLAY_IDS.get(tag);
+	/** Each hole has its own: the tags alone are the same at all of them. */
+	private static String displayKey(Layout layout, String tag) {
+		return layout.beacon().asLong() + tag;
+	}
+
+	private static Entity cached(ServerLevel level, Layout layout, String tag) {
+		UUID id = DISPLAY_IDS.get(displayKey(layout, tag));
 		if (id == null) {
 			return null;
 		}

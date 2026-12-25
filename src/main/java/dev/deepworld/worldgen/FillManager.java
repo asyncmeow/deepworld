@@ -4,37 +4,23 @@ import dev.deepworld.DeepWorld;
 import dev.deepworld.world.DeepWorldState;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import eu.pb4.polymer.virtualentity.api.BlockWithElementHolder;
-import eu.pb4.polymer.virtualentity.api.attachment.BlockBoundAttachment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityProcessor;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntitySpawnRequest;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.ticks.LevelChunkTicks;
-import net.minecraft.world.ticks.ScheduledTick;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -42,7 +28,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.function.Consumer;
 
 /** Copies deep sections from the same-seed shadow dimension into the overworld. */
@@ -258,14 +243,6 @@ public final class FillManager {
 		return copying;
 	}
 
-	public static void withShadowChunkForAnchor(ServerLevel level, ChunkPos chunkPos, Consumer<LevelChunk> callback) {
-		withShadowChunk(level, chunkPos, callback);
-	}
-
-	public static boolean isSectionFilled(ServerLevel level, int sectionX, int sectionY, int sectionZ) {
-		return DeepWorldState.get(level).isFilled(DeepWorldState.sectionKey(sectionX, sectionY, sectionZ));
-	}
-
 	public static void tick(ServerLevel level) {
 		if (level.dimension() != Level.OVERWORLD) {
 			return;
@@ -285,6 +262,9 @@ public final class FillManager {
 			logStats();
 		}
 	}
+
+	/** Players in this section or lower (below Y 48) may be digging their way down, so what's under them is generated. */
+	private static final int DIGGING_BELOW = 2;
 
 	private static void enqueueNearPlayers(ServerLevel level) {
 		DeepWorldState state = DeepWorldState.get(level);
@@ -309,7 +289,8 @@ public final class FillManager {
 				}
 				for (int[] offset : WIDE_OFFSETS_BY_DISTANCE) {
 					ChunkPos chunkPos = new ChunkPos(center.x() + offset[0], center.z() + offset[1]);
-					boolean near = Math.max(Math.abs(offset[0]), Math.abs(offset[1])) <= FILL_RADIUS_CHUNKS;
+					// Not under players up at the surface: they'd have the deep world generated under everywhere they walk.
+					boolean near = playerSection <= DIGGING_BELOW && Math.max(Math.abs(offset[0]), Math.abs(offset[1])) <= FILL_RADIUS_CHUNKS;
 					if (!near && (!state.isPregenerated(chunkPos.pack())
 						|| level.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) == null)) {
 						continue;
@@ -464,7 +445,7 @@ public final class FillManager {
 				}
 			}
 		}
-		DeepWorld.LOGGER.info("Deep World: re-copy of {} {} {} to {} {} {}: {} copied sections queued again (edit {})",
+		DeepWorld.LOGGER.debug("Deep World: re-copy of {} {} {} to {} {} {}: {} copied sections queued again (edit {})",
 			minX, minY, minZ, maxX, maxY, maxZ, count, edit);
 		return count;
 	}
@@ -565,7 +546,7 @@ public final class FillManager {
 					if (state.isFilled(sectionKey)) {
 						continue;
 					}
-					copySection(level, target, task.shadow, (int) sectionY, state);
+					SectionCopier.copySection(level, target, task.shadow, (int) sectionY, state);
 					if (state.isRevealed()) {
 						spreadFrom(level, task.chunkPos, task.shadow, (int) sectionY);
 						if (seenFromPlayers(level, task.chunkPos, (int) sectionY, task.shadow)) {
@@ -578,7 +559,7 @@ public final class FillManager {
 					// Entities wait for the reveal; and if the shadow chunk's haven't all loaded yet, for a second look.
 					state.markFilled(sectionKey, !state.isRevealed() || !task.shadow.entitiesReady());
 					if (state.isRevealed()) {
-						copyEntities(level, task.shadow, task.chunkPos, (int) sectionY);
+						SectionCopier.copyEntities(level, task.shadow, task.chunkPos, (int) sectionY);
 					}
 					copiedSections++;
 					minCopied = Math.min(minCopied, (int) sectionY);
@@ -595,13 +576,13 @@ public final class FillManager {
 			if (copiedSections > 0) {
 				if (EDITED_SHADOW_CHUNKS.contains(task.chunkPos.pack())) {
 					// Diagnostics for structures missing from the overworld copy (once per batch, not per section).
-					DeepWorld.LOGGER.info("Deep World: copied {} sections ({} to {}) of edited shadow chunk {}, from {} (read at edit {}, latest {})",
+					DeepWorld.LOGGER.debug("Deep World: copied {} sections ({} to {}) of edited shadow chunk {}, from {} (read at edit {}, latest {})",
 						copiedSections, minCopied, maxCopied, task.chunkPos, task.shadow.getClass().getSimpleName(), task.edit,
 						SHADOW_EDITS.get(task.chunkPos.pack()));
 				}
 				// Once per chunk, not once per section.
 				Heightmap.primeHeightmaps(target, EnumSet.allOf(Heightmap.Types.class));
-				copyStructures(target, task.shadow);
+				SectionCopier.copyStructures(target, task.shadow);
 				target.markUnsaved();
 				if (anyVisible) {
 					// A whole chunk goes out, so whatever was waiting in it goes with it.
@@ -742,273 +723,12 @@ public final class FillManager {
 		return faces;
 	}
 
-	private static void copySection(ServerLevel level, LevelChunk target, dev.deepworld.worldgen.source.SourceChunk shadow, int sectionY, DeepWorldState state) {
-		int targetIndex = target.getSectionIndexFromSectionY(sectionY);
-		LevelChunkSection source = shadow.section(sectionY);
-		if (source == null || targetIndex < 0 || targetIndex >= target.getSections().length) {
-			return;
-		}
-		LevelChunkSection oldSection = target.getSection(targetIndex);
-		LevelChunkSection newSection = source.copy();
-		// Recount before anything writes to the copy: mods that keep their own per-section data
-		// (Lithium's random-tick map) set it up here, copy() doesn't, and setBlockState on a section
-		// without it crashes. After this, setBlockState keeps the counts (and that data) current.
-		newSection.recalcBlockCounts();
-		int baseX = target.getPos().getMinBlockX();
-		int baseY = SectionPos.sectionToBlockCoord(sectionY);
-		int baseZ = target.getPos().getMinBlockZ();
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
-		// Preserve blocks a player has already changed in this section (most sections have none).
-		if (state.changedCountInSection(DeepWorldState.sectionKey(target.getPos().x(), sectionY, target.getPos().z())) > 0) {
-			for (int x = 0; x < 16; x++) {
-				for (int y = 0; y < 16; y++) {
-					for (int z = 0; z < 16; z++) {
-						if (state.isChanged(pos.set(baseX + x, baseY + y, baseZ + z))) {
-							newSection.setBlockState(x, y, z, oldSection.getBlockState(x, y, z), false);
-						}
-					}
-				}
-			}
-		}
-
-		boolean wasEmpty = oldSection.hasOnlyAir();
-		target.getSections()[targetIndex] = newSection;
-
-		copyBlockEntities(target, shadow, sectionY, state);
-		attachDisplays(level, target, oldSection, newSection, baseX, baseY, baseZ);
-		// POIs (workstations, beds, bells) come from the copied blocks themselves.
-		level.getPoiManager().checkConsistencyWithBlocks(SectionPos.of(target.getPos(), sectionY), newSection);
-		shadow.scheduleTicks(sectionY, target, level.getGameTime());
-		wakeFluidsAtFaces(level, target.getPos(), sectionY);
-		wakeOpenFluids(level, target.getPos(), sectionY, newSection);
-
-		var lightEngine = level.getChunkSource().getLightEngine();
-		boolean isEmpty = newSection.hasOnlyAir();
-		if (wasEmpty != isEmpty) {
-			lightEngine.updateSectionStatus(SectionPos.of(target.getPos(), sectionY), isEmpty);
-			level.getChunkSource().onSectionEmptinessChanged(target.getPos().x(), sectionY, target.getPos().z(), isEmpty);
-		}
-
-		// Light only needs re-checking at emitters, and where changed blocks sit on a section
-		// face (so light from neighbouring sections can flow in). Interior air is reached by
-		// propagation from those, so there's no need to queue all 4096 positions.
-		for (int x = 0; x < 16; x++) {
-			for (int y = 0; y < 16; y++) {
-				for (int z = 0; z < 16; z++) {
-					BlockState oldState = oldSection.getBlockState(x, y, z);
-					BlockState newState = newSection.getBlockState(x, y, z);
-					if (oldState == newState) {
-						continue;
-					}
-					boolean onFace = x == 0 || x == 15 || y == 0 || y == 15 || z == 0 || z == 15;
-					if (onFace || newState.getLightEmission() > 0 || oldState.getLightEmission() > 0) {
-						lightEngine.checkBlock(pos.set(baseX + x, baseY + y, baseZ + z));
-					}
-				}
-			}
-		}
-	}
-
-	/**
-	 * Deep World's blocks are drawn by display entities that Polymer adds when one is placed or its chunk is loaded. Swapping
-	 * in a whole section is neither, so without this a copied one shows as its plain stand-in until the chunk is next loaded.
-	 */
-	private static void attachDisplays(ServerLevel level, LevelChunk target, LevelChunkSection before, LevelChunkSection after, int baseX, int baseY, int baseZ) {
-		java.util.function.Predicate<BlockState> drawn = state -> BlockWithElementHolder.get(state) != null;
-		if (!before.maybeHas(drawn) && !after.maybeHas(drawn)) {
-			return;
-		}
-		for (int x = 0; x < 16; x++) {
-			for (int y = 0; y < 16; y++) {
-				for (int z = 0; z < 16; z++) {
-					BlockState now = after.getBlockState(x, y, z);
-					BlockWithElementHolder block = BlockWithElementHolder.get(now);
-					if (block == null && BlockWithElementHolder.get(before.getBlockState(x, y, z)) == null) {
-						continue;
-					}
-					BlockPos pos = new BlockPos(baseX + x, baseY + y, baseZ + z);
-					BlockBoundAttachment old = BlockBoundAttachment.get(target, pos);
-					if (old != null) {
-						if (old.getBlockState() == now) {
-							continue;
-						}
-						old.destroy();
-					}
-					var holder = block == null ? null : block.createElementHolder(level, pos, now);
-					if (holder != null) {
-						BlockBoundAttachment.of(holder, level, target, pos, now);
-					}
-				}
-			}
-		}
-	}
-
-	private static void copyBlockEntities(LevelChunk target, dev.deepworld.worldgen.source.SourceChunk shadow, int sectionY, DeepWorldState state) {
-		for (BlockPos pos : new ArrayList<>(target.getBlockEntitiesPos())) {
-			if (SectionPos.blockToSectionCoord(pos.getY()) == sectionY && !state.isChanged(pos)) {
-				target.removeBlockEntity(pos);
-			}
-		}
-		shadow.blockEntities(sectionY).forEach((pos, tag) -> {
-			// Only where the copied block has one (a stray tag would log an "Invalid block entity" error).
-			if (state.isChanged(pos) || !target.getBlockState(pos).hasBlockEntity()) {
-				return;
-			}
-			BlockEntity copy = BlockEntity.loadStatic(pos, target.getBlockState(pos), tag, target.getLevel().registryAccess());
-			if (copy != null) {
-				target.addAndRegisterBlockEntity(copy);
-			}
-		});
-	}
-
-	/**
-	 * Only Deep World's own structures. The overworld has its own records for vanilla ones
-	 * (villages, strongholds...), which a shadow copy must never overwrite.
-	 */
-	private static void copyStructures(LevelChunk target, dev.deepworld.worldgen.source.SourceChunk shadow) {
-		var registry = target.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-		java.util.function.Predicate<net.minecraft.world.level.levelgen.structure.Structure> ours = structure -> {
-			var key = registry.getKey(structure);
-			return key != null && key.getNamespace().equals(DeepWorld.MOD_ID);
-		};
-		shadow.starts().forEach((structure, start) -> {
-			if (ours.test(structure)) {
-				target.setStartForStructure(structure, start);
-			}
-		});
-		shadow.references().forEach((structure, references) -> {
-			if (!ours.test(structure)) {
-				return;
-			}
-			for (long reference : references) {
-				target.addReferenceForStructure(structure, reference);
-			}
-		});
-	}
-
-
-	/**
-	 * Sections are swapped in whole, without block updates. A fluid on either side of the new
-	 * section's faces may now border open space it was never told about (most often: lava
-	 * next to placeholder deepslate that just became cave), so give each one a fluid tick.
-	 */
-	private static void wakeFluidsAtFaces(ServerLevel level, ChunkPos chunkPos, int sectionY) {
-		wakeChunk = null;
-		int minX = chunkPos.getMinBlockX();
-		int minY = SectionPos.sectionToBlockCoord(sectionY);
-		int minZ = chunkPos.getMinBlockZ();
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (int a = 0; a < 16; a++) {
-			for (int b = 0; b < 16; b++) {
-				// Inside layer and outside layer of each face.
-				wake(level, pos.set(minX, minY + a, minZ + b));
-				wake(level, pos.set(minX - 1, minY + a, minZ + b));
-				wake(level, pos.set(minX + 15, minY + a, minZ + b));
-				wake(level, pos.set(minX + 16, minY + a, minZ + b));
-				wake(level, pos.set(minX + a, minY + b, minZ));
-				wake(level, pos.set(minX + a, minY + b, minZ - 1));
-				wake(level, pos.set(minX + a, minY + b, minZ + 15));
-				wake(level, pos.set(minX + a, minY + b, minZ + 16));
-				wake(level, pos.set(minX + a, minY, minZ + b));
-				wake(level, pos.set(minX + a, minY - 1, minZ + b));
-				wake(level, pos.set(minX + a, minY + 15, minZ + b));
-				wake(level, pos.set(minX + a, minY + 16, minZ + b));
-			}
-		}
-	}
-
-	/**
-	 * Worldgen leaves some fluid edges open without a pending update (aquifer pocket edges,
-	 * mostly), and nothing ever ticks in the shadow dimension. Any fluid in the copied section
-	 * with open space below or beside it gets a fluid tick, so it flows or settles here.
-	 */
-	private static void wakeOpenFluids(ServerLevel level, ChunkPos chunkPos, int sectionY, LevelChunkSection section) {
-		if (section.hasOnlyAir() || !section.getStates().maybeHas(state -> !state.getFluidState().isEmpty())) {
-			return;
-		}
-		int baseX = chunkPos.getMinBlockX();
-		int baseY = SectionPos.sectionToBlockCoord(sectionY);
-		int baseZ = chunkPos.getMinBlockZ();
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (int x = 1; x < 15; x++) {
-			for (int y = 1; y < 15; y++) {
-				for (int z = 1; z < 15; z++) {
-					var fluid = section.getFluidState(x, y, z);
-					if (fluid.isEmpty()) {
-						continue;
-					}
-					// Faces are handled by wakeFluidsAtFaces; inside, the section has the neighbours.
-					if (isOpen(section.getBlockState(x, y - 1, z)) || isOpen(section.getBlockState(x - 1, y, z))
-						|| isOpen(section.getBlockState(x + 1, y, z)) || isOpen(section.getBlockState(x, y, z - 1))
-						|| isOpen(section.getBlockState(x, y, z + 1))) {
-						level.scheduleTick(pos.set(baseX + x, baseY + y, baseZ + z).immutable(), fluid.getType(), fluid.getType().getTickDelay(level));
-					}
-				}
-			}
-		}
-	}
-
-	private static boolean isOpen(BlockState state) {
-		return state.isAir();
-	}
-
-	private static LevelChunk wakeChunk;
-	private static int wakeChunkX = Integer.MIN_VALUE;
-	private static int wakeChunkZ = Integer.MIN_VALUE;
-
-	private static void wake(ServerLevel level, BlockPos pos) {
-		// Never load or generate a chunk just for this. The last chunk is cached: a section's
-		// faces only touch five chunks, so looking each up per block was wasted time.
-		int cx = SectionPos.blockToSectionCoord(pos.getX());
-		int cz = SectionPos.blockToSectionCoord(pos.getZ());
-		if (cx != wakeChunkX || cz != wakeChunkZ || wakeChunk == null || wakeChunk.getLevel() != level) {
-			wakeChunk = level.getChunkSource().getChunkNow(cx, cz);
-			wakeChunkX = cx;
-			wakeChunkZ = cz;
-		}
-		LevelChunk chunk = wakeChunk;
-		if (chunk == null || pos.getY() < level.getMinY() || pos.getY() > level.getMaxY()) {
-			return;
-		}
-		var fluid = chunk.getFluidState(pos);
-		if (!fluid.isEmpty()) {
-			level.scheduleTick(pos.immutable(), fluid.getType(), fluid.getType().getTickDelay(level));
-		}
-	}
-
-	private static void copyEntities(ServerLevel level, dev.deepworld.worldgen.source.SourceChunk shadow, ChunkPos chunkPos, int sectionY) {
-		List<Entity> entities = shadow.entities(sectionY);
-		DeepWorldState state = DeepWorldState.get(level);
-		for (Entity entity : entities) {
-			// Each entity is copied once, however often its section is copied again.
-			if (!state.markEntityCopied(entity.getUUID())) {
-				continue;
-			}
-			try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), DeepWorld.LOGGER)) {
-				TagValueOutput output = TagValueOutput.createWithContext(reporter, level.registryAccess());
-				if (!entity.save(output)) {
-					continue;
-				}
-				CompoundTag tag = output.buildResult();
-				Entity copy = EntityType.loadEntityRecursive(tag, level, new EntitySpawnRequest(EntitySpawnReason.LOAD, false), EntityProcessor.NOP);
-				if (copy != null && !level.addWithUUID(copy)) {
-					copy.discard();
-				}
-			}
-		}
-	}
-
 	public static void debugFillSection(ServerLevel level, BlockPos pos) {
 		int sectionY = SectionPos.blockToSectionCoord(pos.getY());
 		if (sectionY > -5) {
 			sectionY = -5;
 		}
 		requestSection(level, ChunkPos.containing(pos), sectionY);
-	}
-
-	public static double debugProgress(ServerLevel level, ChunkPos chunkPos) {
-		return chunkProgress(level, DeepWorldState.get(level), chunkPos);
 	}
 
 	public static int debugCompareSection(ServerLevel level, BlockPos pos) {
@@ -1068,7 +788,7 @@ public final class FillManager {
 			boolean loaded = level.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) != null;
 			for (long sectionKey : sections) {
 				if (loaded) {
-					copyEntities(level, shadow, chunkPos, SectionPos.y(sectionKey));
+					SectionCopier.copyEntities(level, shadow, chunkPos, SectionPos.y(sectionKey));
 					if (ready) {
 						state.markEntitiesReleased(sectionKey);
 					}
@@ -1231,13 +951,13 @@ public final class FillManager {
 			copying = true;
 			try {
 				for (int sectionY = live.getMinSectionY(); sectionY <= live.getMaxSectionY(); sectionY++) {
-					copySection(level, live, pristine, sectionY, state);
+					SectionCopier.copySection(level, live, pristine, sectionY, state);
 				}
 			} finally {
 				copying = false;
 			}
 			Heightmap.primeHeightmaps(live, EnumSet.allOf(Heightmap.Types.class));
-			copyStructures(live, pristine);
+			SectionCopier.copyStructures(live, pristine);
 			live.markUnsaved();
 			resendChunk(level, live);
 			onDone.run();

@@ -355,7 +355,8 @@ public final class UpdraftDrill extends SimplePolymerItem {
 						case X -> pos.offset(0, a + lift, b);
 						case Z -> pos.offset(b, a + lift, 0);
 					};
-					if (at.equals(pos) || !level.isLoaded(at)) {
+					// (Spawn protection and the world border: the game only checks the block that was hit.)
+					if (at.equals(pos) || !level.isLoaded(at) || !level.mayInteract(player, at)) {
 						continue;
 					}
 					BlockState state = level.getBlockState(at);

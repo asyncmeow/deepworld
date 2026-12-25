@@ -58,6 +58,15 @@ public record ShardGuardDensityFunction(DensityFunction input) implements Densit
 		for (ShardZones.Zone zone : zones) {
 			// The zone's normalised distance, turned into blocks past its edge (roughly, by its smallest radius).
 			double radius = Math.min(Math.min(zone.rx(), zone.rz()), Math.min(zone.up(), zone.down()));
+			double plain = (zone.plain(x, y, z) - 1.0) * radius;
+			double rough = ShardZones.Zone.ROUGH * radius + 1.0E-6;
+			// Far enough out or in that the walls' noise can't change the answer: most of the chunk's height.
+			if (plain - rough >= MARGIN) {
+				continue;
+			}
+			if (plain + rough <= MARGIN / 2.0) {
+				return 1.0F;
+			}
 			double past = (zone.distance(x, y, z) - 1.0) * radius;
 			if (past >= MARGIN) {
 				continue;

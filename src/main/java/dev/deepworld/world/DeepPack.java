@@ -25,6 +25,8 @@ import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -104,6 +106,11 @@ public final class DeepPack {
 
 	// Startup ------------------------------------------------------------------------------------
 
+	/** The JDK server's own limits (seconds for a request to arrive and for an answer to be taken, connections at once). */
+	private static final String[][] HTTP_LIMITS = {{"sun.net.httpserver.maxReqTime", "10"}, {"sun.net.httpserver.maxRspTime", "120"},
+		{"jdk.httpserver.maxConnections", "300"}};
+	private static ExecutorService httpThreads;
+
 	public static void start(MinecraftServer server) {
 		try {
 			zip = buildZip();
@@ -122,7 +129,7 @@ public final class DeepPack {
 			DeepWorld.LOGGER.info("Deep World: resource pack at {} (sha1 {}, the hosted file must match)", url, hash);
 			return;
 		}
-		int port = Integer.parseInt(config.getProperty("resource_pack_port", "0").strip());
+		int port = (int) DeepConfig.number(config, "resource_pack_port", 0, 0, 65535);
 		if (port <= 0) {
 			port = server.getPort() + 2;
 		}
@@ -132,6 +139,12 @@ public final class DeepPack {
 		}
 		String path = "/deepworld-" + hash.substring(0, 12) + ".zip";
 		try {
+			// Anyone can reach this port: a connection that says nothing mustn't hold up the players' downloads.
+			for (String[] limit : HTTP_LIMITS) {
+				if (System.getProperty(limit[0]) == null) {
+					System.setProperty(limit[0], limit[1]);
+				}
+			}
 			http = HttpServer.create(new InetSocketAddress(port), 0);
 			byte[] body = zip;
 			http.createContext(path, exchange -> {
@@ -141,6 +154,8 @@ public final class DeepPack {
 					out.write(body);
 				}
 			});
+			httpThreads = Executors.newVirtualThreadPerTaskExecutor();
+			http.setExecutor(httpThreads);
 			http.start();
 			url = "http://" + host + ":" + port + path;
 			DeepWorld.LOGGER.info("Deep World: serving the resource pack at {} ({} bytes, sha1 {})", url, zip.length, hash);
@@ -153,6 +168,8 @@ public final class DeepPack {
 		if (http != null) {
 			http.stop(0);
 			http = null;
+			httpThreads.shutdownNow();
+			httpThreads = null;
 		}
 		LOADED.clear();
 		PUSHED.clear();
@@ -211,8 +228,12 @@ public final class DeepPack {
 		if (staged) {
 			stage(player);
 		}
-		player.connection.send(new ClientboundResourcePackPushPacket(packId, url, hash, false, Optional.of(
-			Component.literal("The deep goes further than it should. This pack lets you see it properly.").withStyle(ChatFormatting.GRAY))));
+		player.connection.send(pushPacket());
+	}
+
+	private static ClientboundResourcePackPushPacket pushPacket() {
+		return new ClientboundResourcePackPushPacket(packId, url, hash, false, Optional.of(
+			Component.literal("The deep goes further than it should. This pack lets you see it properly.").withStyle(ChatFormatting.GRAY)));
 	}
 
 	public static void tick(MinecraftServer server) {

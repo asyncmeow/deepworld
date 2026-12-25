@@ -254,10 +254,6 @@ public final class DeepWorldState extends SavedData {
 		return this.changedBlocks.contains(pos.asLong());
 	}
 
-	public int changedBlockCount() {
-		return this.changedBlocks.size();
-	}
-
 	public int filledSectionCount() {
 		return this.filledSections.size();
 	}
@@ -317,6 +313,12 @@ public final class DeepWorldState extends SavedData {
 	public void addAnchorPlacement(String structureId, long packedPos) {
 		this.anchors.computeIfAbsent(structureId, key -> new java.util.ArrayList<>()).add(packedPos);
 		this.setDirty();
+	}
+
+	public void removeAnchorPlacements(String structureId) {
+		if (this.anchors.remove(structureId) != null) {
+			this.setDirty();
+		}
 	}
 
 	public boolean isFirstHoleMineshaftPlaced() {

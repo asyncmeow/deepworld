@@ -62,7 +62,14 @@ public final class CavernField {
 
 	private final long seed;
 	private final PerlinNoise noise;
-	private final ConcurrentHashMap<Long, Optional<Cavern>> cells = new ConcurrentHashMap<>();
+	/**
+	 * Each cell's cavern, as decided with this set of holes. A cavern's fluid (and whether it holds a village) comes from the biome in
+	 * its middle, which a hole near it changes: one decided before the hole was known put a lava lake in the hole's ice.
+	 */
+	private record Cells(int holesVersion, ConcurrentHashMap<Long, Optional<Cavern>> caverns) {
+	}
+
+	private volatile Cells cells = new Cells(-1, new ConcurrentHashMap<>());
 
 	private CavernField(long seed) {
 		this.seed = seed;
@@ -84,14 +91,8 @@ public final class CavernField {
 		biomes = resolver;
 		CavernField field = current;
 		if (field != null) {
-			field.cells.clear();
+			field.cells = new Cells(-1, new ConcurrentHashMap<>());
 		}
-	}
-
-	/** Cavern density: negative inside a cavern, positive elsewhere; combined with min(). */
-	public float shape(Cavern cavern, int x, int y, int z) {
-		double s = this.distance(cavern, x, y, z);
-		return (float) ((s - 1.0) * 0.8);
 	}
 
 	/** Normalised distance from the cavern centre: below 1 is inside. */
@@ -225,7 +226,16 @@ public final class CavernField {
 
 	private Cavern cell(int cellX, int cellY, int cellZ) {
 		long key = cellKey(cellX, cellY, cellZ);
-		return this.cells.computeIfAbsent(key, k -> Optional.ofNullable(this.generate(cellX, cellY, cellZ))).orElse(null);
+		int version = HoleRegistry.version();
+		Cells cells = this.cells;
+		if (cells.holesVersion != version) {
+			// (Two threads doing this at once only decide a few caverns twice.)
+			cells = new Cells(version, new ConcurrentHashMap<>());
+			this.cells = cells;
+		}
+		// Nearly always known already: a plain look first (computeIfAbsent makes a lambda and may lock).
+		Optional<Cavern> known = cells.caverns.get(key);
+		return (known != null ? known : cells.caverns.computeIfAbsent(key, k -> Optional.ofNullable(this.generate(cellX, cellY, cellZ)))).orElse(null);
 	}
 
 	/** Share of cells centred in the deep dark that hold a sculk city cavern instead of an ordinary one. */
@@ -233,37 +243,12 @@ public final class CavernField {
 	/** Caverns at least this wide (x radius) are sculk city caverns; ordinary ones stay under 46. */
 	public static final double CITY_RADIUS = 60.0;
 
-	/** True in or near a sculk city cavern, where aquifers stay dry (no fluid pockets in the city). */
-	public static boolean inCity(int x, int y, int z) {
-		CavernField field = current;
-		if (field == null) {
-			return false;
-		}
-		for (Cavern cavern : field.cavernsIn(x, y, z, x, y, z)) {
-			if (!isCity(cavern)) {
-				continue;
-			}
-			double dx = (x - cavern.cx) / cavern.rx;
-			double dz = (z - cavern.cz) / cavern.rz;
-			double dy = (y - cavern.cy) / (y >= cavern.cy ? cavern.ryUp : cavern.ryDown);
-			if (dx * dx + dy * dy + dz * dz < 1.5 * 1.5) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	/** Caverns at least this wide are towns (the Last Village); placed only by the anchor system. */
 	public static final double TOWN_RADIUS = 85.0;
 
 	/** A cavern big enough for a sculk city (a ruined, sculk-covered cave village). */
 	public static boolean isCity(Cavern cavern) {
 		return cavern.rx() >= CITY_RADIUS && cavern.rx() < TOWN_RADIUS;
-	}
-
-	/** A town cavern: a large, lived-in cave village (the Last Village). */
-	public static boolean isTown(Cavern cavern) {
-		return cavern.rx() >= TOWN_RADIUS;
 	}
 
 	private Cavern generate(int cellX, int cellY, int cellZ) {

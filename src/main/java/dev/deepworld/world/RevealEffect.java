@@ -49,6 +49,8 @@ public final class RevealEffect {
 
 	/** Per-tick caps, so a big reveal can't flood the network. */
 	private static final int PARTICLE_PACKET_BUDGET = 400;
+	/** The same for what's really sent, as each goes to everyone near it. */
+	private static final int SENT_BUDGET = 6000;
 	private static final int SOUND_BUDGET = 8;
 	private static final int BURST_BUDGET = 24;
 	/** Blocks away from every player beyond which nothing is sent. */
@@ -120,10 +122,6 @@ public final class RevealEffect {
 		return TASKS.containsKey(chunkPos.pack());
 	}
 
-	public static boolean isRunning() {
-		return !TASKS.isEmpty();
-	}
-
 	public static void start(ServerLevel level, ChunkPos center) {
 		SCAN_QUEUE.clear();
 		TASKS.clear();
@@ -174,6 +172,7 @@ public final class RevealEffect {
 
 		RandomSource random = level.getRandom();
 		int particleBudget = PARTICLE_PACKET_BUDGET;
+		sent = 0;
 		int soundBudget = SOUND_BUDGET;
 		int burstBudget = BURST_BUDGET;
 		// Newest entries first, since those are the ones at the front of the spread.
@@ -196,7 +195,7 @@ public final class RevealEffect {
 				if (burst) {
 					burstBudget--;
 				}
-			} else if (particleBudget > 0) {
+			} else if (particleBudget > 0 && sent < SENT_BUDGET) {
 				particleBudget -= emit(level, entry, now, random);
 			}
 		}
@@ -294,6 +293,9 @@ public final class RevealEffect {
 		}
 	}
 
+	/** Particle packets sent this tick, counting each player they went to. */
+	private static int sent;
+
 	private static int emit(ServerLevel level, Entry entry, long now, RandomSource random) {
 		double t = (double) (now - entry.activateAt) / (entry.convertAt - entry.activateAt);
 		t = Math.clamp(t, 0.0, 1.0);
@@ -308,18 +310,18 @@ public final class RevealEffect {
 			return 0;
 		}
 		int packets = 0;
-		level.sendParticles(ParticleTypes.ASH, x, y, z, 1 + (int) (t * t * 6), 0.3, 0.3, 0.3, 0.02);
+		sent += level.sendParticles(ParticleTypes.ASH, x, y, z, 1 + (int) (t * t * 6), 0.3, 0.3, 0.3, 0.02);
 		packets++;
 		if (t > 0.3) {
-			level.sendParticles(ParticleTypes.SMOKE, x, y, z, 1 + (int) ((t - 0.3) * 5), 0.25, 0.25, 0.25, 0.03);
+			sent += level.sendParticles(ParticleTypes.SMOKE, x, y, z, 1 + (int) ((t - 0.3) * 5), 0.25, 0.25, 0.25, 0.03);
 			packets++;
 		}
 		if (t > 0.65) {
-			level.sendParticles(ParticleTypes.FLAME, x, y, z, 1 + (int) ((t - 0.65) * 6), 0.2, 0.2, 0.2, 0.02);
+			sent += level.sendParticles(ParticleTypes.FLAME, x, y, z, 1 + (int) ((t - 0.65) * 6), 0.2, 0.2, 0.2, 0.02);
 			packets++;
 		}
 		if (t > 0.9 && random.nextInt(4) == 0) {
-			level.sendParticles(ParticleTypes.LAVA, x, y, z, 1, 0.2, 0.2, 0.2, 0.0);
+			sent += level.sendParticles(ParticleTypes.LAVA, x, y, z, 1, 0.2, 0.2, 0.2, 0.0);
 			packets++;
 		}
 		return packets;

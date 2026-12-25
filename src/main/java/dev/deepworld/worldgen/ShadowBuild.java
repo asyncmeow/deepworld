@@ -1,6 +1,7 @@
 package dev.deepworld.worldgen;
 
 import dev.deepworld.DeepWorld;
+import dev.deepworld.world.DeepWorldState;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -54,6 +55,10 @@ public final class ShadowBuild {
 	}
 
 	private static final Deque<Job> JOBS = new ArrayDeque<>();
+	/** Saved with the anchors: the holes whose build isn't finished. */
+	private static final String UNFINISHED = "_unfinished";
+	private static final java.util.Set<String> RUNNING = new java.util.HashSet<>();
+	private static boolean resumed;
 
 	private ShadowBuild() {
 	}
@@ -78,17 +83,76 @@ public final class ShadowBuild {
 		JOBS.add(new Job(name, new ArrayDeque<>(chunks), perChunk, whenDone, minY, maxY, new LongOpenHashSet(), needed));
 	}
 
+	/**
+	 * Like {@link #start}, for something big: which chunks are done is saved, so a restart in the middle carries on with the
+	 * rest instead of leaving it half built. {@code whenDone} has to end in {@link #finished}.
+	 */
+	static void startKept(ServerLevel overworld, String id, ChunkPos hole, String name, List<ChunkPos> chunks, int minY, int maxY,
+		Consumer<ChunkPos> perChunk, Runnable whenDone) {
+		DeepWorldState state = DeepWorldState.get(overworld);
+		String built = built(id, hole);
+		if (!state.anchorPlacements(id + UNFINISHED).contains(hole.pack())) {
+			state.addAnchorPlacement(id + UNFINISHED, hole.pack());
+		}
+		RUNNING.add(built);
+		LongOpenHashSet done = new LongOpenHashSet(state.anchorPlacements(built));
+		start(name, chunks.stream().filter(chunk -> !done.contains(chunk.pack())).toList(), minY, maxY, chunk -> {
+			perChunk.accept(chunk);
+			state.addAnchorPlacement(built, chunk.pack());
+		}, whenDone);
+	}
+
+	static void finished(ServerLevel overworld, String id, ChunkPos hole) {
+		DeepWorldState state = DeepWorldState.get(overworld);
+		state.removeAnchorPlacements(built(id, hole));
+		List<Long> left = state.anchorPlacements(id + UNFINISHED).stream().filter(key -> key != hole.pack()).toList();
+		state.removeAnchorPlacements(id + UNFINISHED);
+		left.forEach(key -> state.addAnchorPlacement(id + UNFINISHED, key));
+		RUNNING.remove(built(id, hole));
+	}
+
+	private static String built(String id, ChunkPos hole) {
+		return id + "_built_" + hole.pack();
+	}
+
+	/** After a start: carries on with what the last stop cut short. */
+	private static void resume(ServerLevel overworld, ServerLevel shadow) {
+		DeepWorldState state = DeepWorldState.get(overworld);
+		for (long key : List.copyOf(state.anchorPlacements(LastVillage.ID + UNFINISHED))) {
+			ChunkPos hole = ChunkPos.unpack(key);
+			if (!RUNNING.contains(built(LastVillage.ID, hole))) {
+				LastVillage.build(overworld, shadow, hole);
+			}
+		}
+		for (long key : List.copyOf(state.anchorPlacements(LiftShaft.ID + UNFINISHED))) {
+			ChunkPos hole = ChunkPos.unpack(key);
+			if (!RUNNING.contains(built(LiftShaft.ID, hole))) {
+				LiftShaft.resume(overworld, hole);
+			}
+		}
+	}
+
+	public static void reset() {
+		JOBS.clear();
+		RUNNING.clear();
+		resumed = false;
+	}
+
 	public static boolean busy() {
 		return !JOBS.isEmpty();
 	}
 
 	public static void tick(ServerLevel overworld) {
-		if (overworld.dimension() != Level.OVERWORLD || JOBS.isEmpty()) {
+		if (overworld.dimension() != Level.OVERWORLD || resumed && JOBS.isEmpty()) {
 			return;
 		}
 		ServerLevel shadow = overworld.getServer().getLevel(FillManager.SHADOW_DIMENSION);
 		if (shadow == null) {
 			return;
+		}
+		if (!resumed && CavernField.current() != null) {
+			resumed = true;
+			resume(overworld, shadow);
 		}
 		long start = System.nanoTime();
 		while (!JOBS.isEmpty() && System.nanoTime() - start < BUDGET_NANOS) {

@@ -49,7 +49,8 @@ public record ZoneCleanupFeature() implements Feature {
 		BlockState air = Blocks.AIR.defaultBlockState();
 		BlockState water = Blocks.WATER.defaultBlockState();
 		for (LatticeZones.Zone zone : lattices) {
-			int pool = zone.poolTop();
+			// (A showcase's hangs in the open, without a pool: LatticeFeature.)
+			int pool = Showcase.holdsZone(zone.cx(), zone.cy(), zone.cz()) ? Integer.MIN_VALUE : zone.poolTop();
 			for (int x = Math.max(minX, zone.cx() - zone.rx() - 8); x <= Math.min(maxX, zone.cx() + zone.rx() + 8); x++) {
 				for (int z = Math.max(minZ, zone.cz() - zone.rz() - 8); z <= Math.min(maxZ, zone.cz() + zone.rz() + 8); z++) {
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= zone.maxY(); y++) {
@@ -57,7 +58,7 @@ public record ZoneCleanupFeature() implements Feature {
 						if (state.isAir() || latticeBlock(state) || y < pool && state.is(Blocks.WATER)) {
 							continue;
 						}
-						if (zone.distance(x, y, z) < 1.0) {
+						if (zone.inside(x, y, z)) {
 							level.setBlock(pos, y < pool ? water : air, 2);
 						}
 					}
@@ -75,7 +76,7 @@ public record ZoneCleanupFeature() implements Feature {
 								|| state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK) || nearShard(shards, x, y, z)) {
 								continue;
 							}
-							if (zone.distance(x, y, z) < 1.0) {
+							if (zone.inside(x, y, z)) {
 								level.setBlock(pos, air, 2);
 							}
 						}
@@ -93,7 +94,8 @@ public record ZoneCleanupFeature() implements Feature {
 	static final double SPRINGS = 1.5;
 
 	/** Takes the water and lava out of a cavern and the rock just round it, in this chunk (springs only go in their own chunk). */
-	static void dry(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ) {
+	static boolean dry(WorldGenLevel level, CavernZones.Zone zone, int minX, int minZ, int maxX, int maxZ) {
+		boolean changed = false;
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = minX; x <= maxX; x++) {
 			for (int z = minZ; z <= maxZ; z++) {
@@ -103,15 +105,18 @@ public record ZoneCleanupFeature() implements Feature {
 					}
 					double distance = zone.distance(x, y, z);
 					if (distance < SkeletonCavernFeature.SEALED) {
+						changed = true;
 						level.setBlock(pos, (distance < 1.0 ? Blocks.AIR : Blocks.DEEPSLATE).defaultBlockState(), 2);
 					} else if ((distance < SPRINGS || over(zone, x, y, z)) && level.getFluidState(pos).isSource() && level.getBlockState(pos.set(x, y + 1, z)).isSolid()
 						&& level.getBlockState(pos.set(x, y - 1, z)).isSolid()) {
 						// Rock above and below: a spring, not a lake.
+						changed = true;
 						level.setBlock(pos.set(x, y, z), Blocks.DEEPSLATE.defaultBlockState(), 2);
 					}
 				}
 			}
 		}
+		return changed;
 	}
 
 	/** How far above a dry cavern's top springs are capped. */

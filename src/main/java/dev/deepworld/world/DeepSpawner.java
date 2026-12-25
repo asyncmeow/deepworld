@@ -6,12 +6,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Natural spawning below Y -64, after the reveal. Vanilla's own spawner is clamped to
@@ -31,6 +35,9 @@ public final class DeepSpawner {
 	/** Bats are tried for once in this many attempts. */
 	private static final int AMBIENT_EVERY = 10;
 	private static final double CAP_RADIUS = 96.0;
+	/** Where there's no room for more, how long before the mobs round that player are counted again (it's a big area), and until when. */
+	private static final int FULL_TICKS = 10;
+	private static final Map<UUID, Long> FULL_UNTIL = new HashMap<>();
 
 	private DeepSpawner() {
 	}
@@ -45,14 +52,25 @@ public final class DeepSpawner {
 		}
 		boolean monsters = level.getDifficulty() != Difficulty.PEACEFUL && level.getGameRules().get(GameRules.SPAWN_MONSTERS);
 		RandomSource random = level.getRandom();
+		long now = level.getGameTime();
+		if (now % 1200L == 0L) {
+			FULL_UNTIL.values().removeIf(until -> until < now);
+		}
 		for (ServerPlayer player : level.players()) {
-			if (player.isSpectator() || player.getBlockY() > ACTIVE_BELOW_Y) {
+			if (player.isSpectator() || player.getBlockY() > ACTIVE_BELOW_Y || FULL_UNTIL.getOrDefault(player.getUUID(), 0L) > now) {
 				continue;
 			}
 			AABB box = player.getBoundingBox().inflate(CAP_RADIUS, VERTICAL_RANGE * 2.0, CAP_RADIUS);
-			boolean monsterRoom = monsters && count(level, box, MobCategory.MONSTER) < MONSTER_CAP;
-			boolean ambientRoom = count(level, box, MobCategory.AMBIENT) < AMBIENT_CAP;
+			int[] counts = new int[2];
+			for (Mob mob : level.getEntitiesOfClass(Mob.class, box)) {
+				MobCategory category = mob.getType().getCategory();
+				counts[0] += category == MobCategory.MONSTER ? 1 : 0;
+				counts[1] += category == MobCategory.AMBIENT ? 1 : 0;
+			}
+			boolean monsterRoom = monsters && counts[0] < MONSTER_CAP;
+			boolean ambientRoom = counts[1] < AMBIENT_CAP;
 			if (!monsterRoom && !ambientRoom) {
+				FULL_UNTIL.put(player.getUUID(), now + FULL_TICKS);
 				continue;
 			}
 			for (int attempt = 0; attempt < ATTEMPTS_PER_PLAYER; attempt++) {
@@ -91,6 +109,6 @@ public final class DeepSpawner {
 	}
 
 	private static int count(ServerLevel level, AABB box, MobCategory category) {
-		return level.getEntitiesOfClass(Entity.class, box, entity -> entity.getType().getCategory() == category).size();
+		return level.getEntitiesOfClass(Mob.class, box, entity -> entity.getType().getCategory() == category).size();
 	}
 }

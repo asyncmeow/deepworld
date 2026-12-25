@@ -190,14 +190,19 @@ public final class ShowcasePrep {
 		return nearHole(state, at, 10);
 	}
 
+	/** The nearest hole this close, or null. */
 	private static ChunkPos nearHole(DeepWorldState state, ChunkPos at, int chunks) {
+		ChunkPos nearest = null;
+		int least = Integer.MAX_VALUE;
 		for (long key : state.holeChunkKeys()) {
 			ChunkPos hole = ChunkPos.unpack(key);
-			if (Math.abs(hole.x() - at.x()) <= chunks && Math.abs(hole.z() - at.z()) <= chunks) {
-				return hole;
+			int away = Math.max(Math.abs(hole.x() - at.x()), Math.abs(hole.z() - at.z()));
+			if (away <= chunks && away < least) {
+				nearest = hole;
+				least = away;
 			}
 		}
-		return null;
+		return nearest;
 	}
 
 	/** Queues every not-yet-generated shadow chunk within the radius, nearest first. */

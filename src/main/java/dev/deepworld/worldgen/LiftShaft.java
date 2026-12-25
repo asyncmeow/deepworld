@@ -217,6 +217,16 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 		return shaft;
 	}
 
+	/** Carries on building a lift the server stopped in the middle of. */
+	static void resume(ServerLevel overworld, ChunkPos hole) {
+		BlockPos shaft = near(DeepWorldState.get(overworld), hole);
+		if (shaft == null) {
+			ShadowBuild.finished(overworld, ID, hole);
+		} else {
+			plan(overworld, hole, shaft).start();
+		}
+	}
+
 	/** One hole's lift, being built. */
 	private static final class Build {
 		private final ServerLevel overworld;
@@ -305,7 +315,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 				}
 			}
 			int low = minY;
-			ShadowBuild.start("the lift shaft", new ArrayList<>(chunks), low, TOP + 10, chunk -> this.chunk(chunk, low), this::passages);
+			ShadowBuild.startKept(this.overworld, ID, this.hole, "the lift shaft", new ArrayList<>(chunks), low, TOP + 10, chunk -> this.chunk(chunk, low), this::passages);
 		}
 
 		/** The mines keep off the hole's middle lines, where its own caves and passages are, and out of everything special. */
@@ -507,6 +517,7 @@ public final class LiftShaft implements AnchorSystem.Anchored {
 				BoundingBox box = HoleWallTunnel.carve(this.shadow, this.hole, this.aside, start, floor);
 				FillManager.refill(this.overworld, box.minX() - 1, box.minY() - 1, box.minZ() - 1, box.maxX() + 1, box.maxY() + 1, box.maxZ() + 1);
 			}
+			ShadowBuild.finished(this.overworld, ID, this.hole);
 		}
 	}
 }

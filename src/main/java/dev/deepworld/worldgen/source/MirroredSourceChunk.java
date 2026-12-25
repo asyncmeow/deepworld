@@ -149,6 +149,7 @@ public final class MirroredSourceChunk implements SourceChunk {
 			Map<BlockPos, CompoundTag> out = result;
 			List<SourceChunk> sources = new ArrayList<>(this.reflected.values());
 			sources.add(this.base);
+			sources.removeIf(java.util.Objects::isNull);
 			for (SourceChunk source : sources) {
 				source.blockEntities(sectionY).forEach((at, tag) -> {
 					int x = zone.normalX() ? 2 * zone.plane() - at.getX() : at.getX();

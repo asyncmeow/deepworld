@@ -86,7 +86,7 @@ public record ScaleFieldsFeature() implements Feature {
 					}
 					boolean any = false;
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= zone.maxY(); y++) {
-						if (zone.distance(x, y, z) < 1.0) {
+						if (zone.inside(x, y, z)) {
 							level.setBlock(pos.set(x, y, z), y <= floor ? ground(zone, x, y, z, floor) : air, 2);
 							any = true;
 						}
@@ -94,7 +94,7 @@ public record ScaleFieldsFeature() implements Feature {
 					if (any) {
 						// Ground under the floor's edge too, where the zone's curve rises above it.
 						for (int y = floor; y > floor - 3; y--) {
-							if (!level.getBlockState(pos.set(x, y, z)).isSolid() && zone.distance(x, floor + 1, z) < 1.0) {
+							if (!level.getBlockState(pos.set(x, y, z)).isSolid() && zone.inside(x, floor + 1, z)) {
 								level.setBlock(pos, ground(zone, x, y, z, floor), 2);
 							}
 						}
@@ -172,7 +172,7 @@ public record ScaleFieldsFeature() implements Feature {
 	/** Shroomlights set into the ceiling, a few glow lichen and hanging roots. */
 	private static void ceiling(WorldGenLevel level, CavernZones.Zone zone, int x, int z, BlockPos.MutableBlockPos pos) {
 		int top = zone.maxY();
-		while (top > zone.cy() && zone.distance(x, top, z) >= 1.0) {
+		while (top > zone.cy() && !zone.inside(x, top, z)) {
 			top--;
 		}
 		if (top <= zone.cy() || !level.getBlockState(pos.set(x, top + 1, z)).isSolid()) {

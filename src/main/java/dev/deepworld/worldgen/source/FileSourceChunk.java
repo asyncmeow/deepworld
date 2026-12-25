@@ -76,10 +76,11 @@ public final class FileSourceChunk implements SourceChunk {
 				.map(t -> SerializableChunkData.parse(level, level.palettedContainerFactory(), t))
 				.filter(parsed -> parsed != null && parsed.chunkStatus() == ChunkStatus.FULL)
 				.orElse(null), Util.backgroundExecutor())
-			.thenCompose(parsed -> parsed == null
+			// On the server thread: the entity storage keeps lists that aren't safe from any other.
+			.thenComposeAsync(parsed -> parsed == null
 				? CompletableFuture.<FileSourceChunk>completedFuture(null)
 				: entityStorage.loadEntities(pos)
-					.thenApplyAsync(chunkEntities -> new FileSourceChunk(level, parsed, entities(level, pos, chunkEntities)), level.getServer()));
+					.thenApplyAsync(chunkEntities -> new FileSourceChunk(level, parsed, entities(level, pos, chunkEntities)), level.getServer()), level.getServer());
 	}
 
 	/** The saved entities, and any still in memory: a chunk's blocks can be saved before its entities are. */

@@ -39,12 +39,29 @@ public final class ShardZones {
 
 	/** A zone: an ellipsoid, flatter below than above. */
 	public record Zone(int cx, int cy, int cz, int rx, int up, int down, int rz) {
+		/** How far the walls' noise moves them, as a part of the distance. */
+		static final double ROUGH = 0.12;
+
 		/** Normalised distance from the centre, with some wobble: below 1 is inside. */
 		public double distance(int x, int y, int z) {
+			return this.plain(x, y, z) + wobble(x, y, z) * ROUGH;
+		}
+
+		/** The distance without the wobble, which moves it by {@link #ROUGH} at most. */
+		double plain(int x, int y, int z) {
 			double dx = (x - this.cx) / (double) this.rx;
 			double dz = (z - this.cz) / (double) this.rz;
 			double dy = (y - this.cy) / (double) (y >= this.cy ? this.up : this.down);
-			return Math.sqrt(dx * dx + dy * dy + dz * dz) + wobble(x, y, z) * 0.12;
+			return Math.sqrt(dx * dx + dy * dy + dz * dz);
+		}
+
+		/** The same as {@code distance(x, y, z) < 1.0}, with the noise worked out only near the wall, where it can matter. */
+		public boolean inside(int x, int y, int z) {
+			double plain = this.plain(x, y, z);
+			if (Math.abs(plain - 1.0) > ROUGH + 1.0E-6) {
+				return plain < 1.0;
+			}
+			return plain + wobble(x, y, z) * ROUGH < 1.0;
 		}
 
 		public int minY() {
@@ -155,7 +172,7 @@ public final class ShardZones {
 	/** The zone at a point (inside it), or null. */
 	public static Zone at(int x, int y, int z) {
 		for (Zone zone : near(x, y, z, x, y, z)) {
-			if (zone.distance(x, y, z) < 1.0) {
+			if (zone.inside(x, y, z)) {
 				return zone;
 			}
 		}
@@ -177,7 +194,7 @@ public final class ShardZones {
 			}
 		}
 		for (Zone zone : zones) {
-			if (zone.distance(x, y, z) < 1.0) {
+			if (zone.inside(x, y, z)) {
 				return FIELD;
 			}
 		}
@@ -187,10 +204,10 @@ public final class ShardZones {
 	/** Shards (of the given zones) whose boxes, with room above for trees, touch the block box. */
 	public static List<Shard> shardsIn(List<Zone> zones, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 		List<Shard> result = new ArrayList<>(0);
-		// A shard is at most 23 across and 12 high and lies within its cell's neighbours, so look one cell further.
-		for (int cx = Math.floorDiv(minX, SHARD_CELL) - 1; cx <= Math.floorDiv(maxX, SHARD_CELL) + 1; cx++) {
-			for (int cy = Math.floorDiv(minY - 16, SHARD_CELL) - 1; cy <= Math.floorDiv(maxY, SHARD_CELL) + 1; cy++) {
-				for (int cz = Math.floorDiv(minZ, SHARD_CELL) - 1; cz <= Math.floorDiv(maxZ, SHARD_CELL) + 1; cz++) {
+		// A shard lies within its own cell; the box is widened by what the test below allows.
+		for (int cx = Math.floorDiv(minX - 3, SHARD_CELL); cx <= Math.floorDiv(maxX + 3, SHARD_CELL); cx++) {
+			for (int cy = Math.floorDiv(minY - 16, SHARD_CELL); cy <= Math.floorDiv(maxY, SHARD_CELL); cy++) {
+				for (int cz = Math.floorDiv(minZ - 3, SHARD_CELL); cz <= Math.floorDiv(maxZ + 3, SHARD_CELL); cz++) {
 					Shard shard = shard(zones, cx, cy, cz);
 					if (shard != null && shard.x1 + 3 >= minX && shard.x0 - 3 <= maxX && shard.z1 + 3 >= minZ && shard.z0 - 3 <= maxZ
 						&& shard.y1 + 16 >= minY && shard.y0 <= maxY) {

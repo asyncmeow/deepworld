@@ -16,6 +16,6 @@ public abstract class PacketEncoderMixin {
 	@Inject(method = "encode(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/protocol/Packet;Lio/netty/buffer/ByteBuf;)V",
 		at = @At("RETURN"))
 	private void deepworld$count(ChannelHandlerContext ctx, Packet<?> packet, ByteBuf out, CallbackInfo ci) {
-		NetStats.recordPacket(packet.type().id().toString(), out.writerIndex());
+		NetStats.recordPacket(packet.type().id(), out.writerIndex());
 	}
 }

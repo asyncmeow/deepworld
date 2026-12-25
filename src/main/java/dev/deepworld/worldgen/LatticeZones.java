@@ -42,12 +42,29 @@ public final class LatticeZones {
 	 * through the middle (a hole's zone), or null.
 	 */
 	public record Zone(int cx, int cy, int cz, int rx, int up, int down, int rz, Direction.Axis row, long hash) {
+		/** How far the walls' noise moves them, as a part of the distance. */
+		static final double ROUGH = 0.08;
+
 		/** Normalised distance from the centre, with some wobble: below 1 is inside. */
 		public double distance(int x, int y, int z) {
+			return this.plain(x, y, z) + ShardZones.wobble(x, y, z) * ROUGH;
+		}
+
+		/** The distance without the wobble, which moves it by {@link #ROUGH} at most. */
+		double plain(int x, int y, int z) {
 			double dx = (x - this.cx) / (double) this.rx;
 			double dz = (z - this.cz) / (double) this.rz;
 			double dy = (y - this.cy) / (double) (y >= this.cy ? this.up : this.down);
-			return Math.sqrt(dx * dx + dy * dy + dz * dz) + ShardZones.wobble(x, y, z) * 0.08;
+			return Math.sqrt(dx * dx + dy * dy + dz * dz);
+		}
+
+		/** The same as {@code distance(x, y, z) < 1.0}, with the noise worked out only near the wall, where it can matter. */
+		public boolean inside(int x, int y, int z) {
+			double plain = this.plain(x, y, z);
+			if (Math.abs(plain - 1.0) > ROUGH + 1.0E-6) {
+				return plain < 1.0;
+			}
+			return plain + ShardZones.wobble(x, y, z) * ROUGH < 1.0;
 		}
 
 		/** Including the shell ({@link #SHELL}). */
@@ -171,7 +188,7 @@ public final class LatticeZones {
 	/** The zone at a point (inside it), or null. */
 	public static Zone at(int x, int y, int z) {
 		for (Zone zone : near(x, y, z, x, y, z)) {
-			if (zone.distance(x, y, z) < 1.0) {
+			if (zone.inside(x, y, z)) {
 				return zone;
 			}
 		}

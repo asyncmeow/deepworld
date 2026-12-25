@@ -43,6 +43,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -67,6 +69,7 @@ public final class UpdraftCharge extends SimplePolymerItem {
 	/** Charges going off or leaking, by their interaction entity. */
 	private static final Map<UUID, Fuse> FUSES = new HashMap<>();
 	private static final List<RockBlast> BLASTS = new ArrayList<>();
+	private static final int LEAST_PER_BLAST = 30;
 
 	private static final class Fuse {
 		private final ServerLevel level;
@@ -294,13 +297,19 @@ public final class UpdraftCharge extends SimplePolymerItem {
 				}
 			}
 		}
-		BLASTS.removeIf(RockBlast::tick);
+		if (!BLASTS.isEmpty()) {
+			// They share what may break in a tick, so many at once spread more slowly instead of stalling the server.
+			int most = Math.max(LEAST_PER_BLAST, RockBlast.BLOCKS_PER_TICK / BLASTS.size());
+			BLASTS.removeIf(blast -> blast.tick(most));
+		}
 		if (server.getTickCount() % 10 == 0) {
+			// Each charge once, however many players stand round it.
+			Set<Interaction> charges = new HashSet<>();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-				ServerLevel level = (ServerLevel) player.level();
-				for (Interaction charge : level.getEntitiesOfClass(Interaction.class, player.getBoundingBox().inflate(24.0), UpdraftCharge::isCharge)) {
-					idle(level, charge);
-				}
+				charges.addAll(player.level().getEntitiesOfClass(Interaction.class, player.getBoundingBox().inflate(24.0), UpdraftCharge::isCharge));
+			}
+			for (Interaction charge : charges) {
+				idle((ServerLevel) charge.level(), charge);
 			}
 		}
 	}

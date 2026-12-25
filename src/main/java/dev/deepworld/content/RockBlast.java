@@ -81,7 +81,8 @@ public final class RockBlast {
 		return saved;
 	}
 
-	private static final int BLOCKS_PER_TICK = 450;
+	/** For all the blasts going on together. */
+	static final int BLOCKS_PER_TICK = 450;
 	/** Everything looked at in a tick, air included. */
 	private static final int STEPS_PER_TICK = 1500;
 	private static final int MOST_FLUNG = 60;
@@ -163,11 +164,11 @@ public final class RockBlast {
 		}
 	}
 
-	/** Spreads the crack a little further. True when it's over. */
-	boolean tick() {
+	/** Spreads the crack a little further, breaking {@code most} blocks at most. True when it's over. */
+	boolean tick(int most) {
 		int steps = 0;
 		int now = 0;
-		while (!this.front.isEmpty() && this.energy > 0.0 && steps++ < STEPS_PER_TICK && now < BLOCKS_PER_TICK) {
+		while (!this.front.isEmpty() && this.energy > 0.0 && steps++ < STEPS_PER_TICK && now < most) {
 			Step step = this.front.poll();
 			if (step.cost > this.costs.get(step.pos.asLong()) || !this.level.isLoaded(step.pos)) {
 				continue;
@@ -242,13 +243,17 @@ public final class RockBlast {
 			out = new Flung(pos, state);
 		}
 		if (out != null) {
-			for (ItemStack drop : Block.getDrops(out.state, this.level, out.pos, null, null, new ItemStack(Items.DIAMOND_PICKAXE))) {
-				this.drop(drop);
-			}
+			this.dropsOf(out);
 		}
 		this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
 		if (this.broken % 12 == 0) {
 			this.level.sendParticles(ParticleTypes.EXPLOSION, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1, 0.3, 0.3, 0.3, 0.0);
+		}
+	}
+
+	private void dropsOf(Flung block) {
+		for (ItemStack drop : Block.getDrops(block.state, this.level, block.pos, null, null, new ItemStack(Items.DIAMOND_PICKAXE))) {
+			this.drop(drop);
 		}
 	}
 
@@ -269,14 +274,19 @@ public final class RockBlast {
 	/** Drops what broke, in stacks round the charge, and flings the whole blocks. */
 	void finish() {
 		BlockPos at = BlockPos.containing(this.centre);
+		// Where something has got in since (water, lava), a block can't fly out: it drops with the rest instead.
+		this.flung.removeIf(block -> {
+			if (this.level.isLoaded(block.pos) && this.level.getBlockState(block.pos).isAir()) {
+				return false;
+			}
+			this.dropsOf(block);
+			return true;
+		});
 		for (ItemStack stack : this.drops) {
 			Block.popResource(this.level, at.offset(this.random.nextInt(3) - 1, 0, this.random.nextInt(3) - 1), stack);
 		}
 		this.drops.clear();
 		for (Flung block : this.flung) {
-			if (!this.level.isLoaded(block.pos) || !this.level.getBlockState(block.pos).isAir()) {
-				continue;
-			}
 			FallingBlockEntity falling = FallingBlockEntity.fall(this.level, block.pos, block.state);
 			Vec3 away = Vec3.atCenterOf(block.pos).subtract(this.centre);
 			Vec3 side = away.subtract(this.out.scale(away.dot(this.out)));

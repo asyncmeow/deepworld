@@ -1,7 +1,6 @@
 package dev.deepworld;
 
 import net.fabricmc.api.ModInitializer;
-import dev.deepworld.worldgen.AnchorManager;
 import dev.deepworld.worldgen.DeepBiomeSource;
 import dev.deepworld.worldgen.DepthWeightFilter;
 import dev.deepworld.worldgen.DeepStructureTypes;
@@ -91,6 +90,11 @@ public final class DeepWorld implements ModInitializer {
 				dev.deepworld.worldgen.HoleRegistry.publish(dev.deepworld.world.DeepWorldState.get(world).holeChunkKeys());
 			}
 			if (world.dimension() == FillManager.SHADOW_DIMENSION) {
+				// Seeds the zones and the hole layout (MirrorDensityFunction), which otherwise happens with the first new chunk: until
+				// then, after a restart, low gravity and the scale fields did nothing and a hole's layout came out wrong.
+				if (world.getChunkSource().getGenerator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise) {
+					world.getChunkSource().randomState().getSampler(noise.generatorSettings().value().noiseRouter().finalDensity());
+				}
 				dev.deepworld.worldgen.CavernField.setBiomeLookup(world.getChunkSource().getGenerator().getBiomeSource()
 					.createUncachedResolver(world.getChunkSource().randomState()));
 			}
@@ -100,7 +104,10 @@ public final class DeepWorld implements ModInitializer {
 			if (world.dimension() == FillManager.SHADOW_DIMENSION) {
 				dev.deepworld.world.DeepWorldState.get(world.getServer().overworld()).markPregenerated(chunk.getPos().pack());
 			}
+			RevealManager.onChunkLoad(world, chunk.getPos());
 		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> RevealManager.onChunkUnload(world, chunk.getPos()));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> dev.deepworld.world.ScaleField.onLoad(entity));
 		// Before any world loads: old-world data written back into a fresh world folder.
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(dev.deepworld.world.StaleDataCheck::run);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.deepworld.world.DeepPack::start);
@@ -109,6 +116,9 @@ public final class DeepWorld implements ModInitializer {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.Overgrowth.clear(server.overworld()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.content.UpdraftCharge.clear());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			RevealManager.reset();
+			dev.deepworld.worldgen.ShadowBuild.reset();
+			dev.deepworld.world.ScaleField.reset();
 			dev.deepworld.worldgen.LiftShaft.reset();
 			dev.deepworld.worldgen.LateZones.reset();
 			dev.deepworld.worldgen.HoleInfo.reset();

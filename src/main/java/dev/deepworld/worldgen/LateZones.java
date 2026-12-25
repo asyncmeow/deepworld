@@ -186,8 +186,7 @@ public final class LateZones {
 					changed = true;
 				}
 				if (space.dry != null) {
-					ZoneCleanupFeature.dry(quiet(shadow), space.dry, chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ());
-					changed = true;
+					changed |= ZoneCleanupFeature.dry(quiet(shadow), space.dry, chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ());
 				}
 				return changed;
 			}, () -> {

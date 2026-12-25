@@ -37,15 +37,6 @@ public final class DeepFluids {
 		return Math.clamp((double) (DEEP_TOP - y) / (DEEP_TOP - DEEP_BOTTOM), 0.0, 1.0);
 	}
 
-	public static double strangeness(int y) {
-		if (y >= DEEP_TOP) {
-			return 0.0;
-		}
-		double progress = (double) (DEEP_TOP - y) / (DEEP_TOP - DEEP_BOTTOM);
-		progress = Math.clamp(progress, 0.0, 1.0);
-		return progress * progress;
-	}
-
 	private static final Aquifer.FluidStatus BAND_LAVA = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
 
 	/**
@@ -105,7 +96,7 @@ public final class DeepFluids {
 			// or on top of it.
 			return NO_POCKETS;
 		}
-		if (CavernField.inCity(x, y, z)) {
+		if (CavernLakes.inCity(x, y, z)) {
 			// None in a sculk city cavern either.
 			return NO_POCKETS;
 		}

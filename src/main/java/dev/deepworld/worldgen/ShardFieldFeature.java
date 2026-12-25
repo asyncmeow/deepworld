@@ -58,7 +58,7 @@ public record ShardFieldFeature() implements Feature {
 			for (int x = minX; x <= minX + 15; x++) {
 				for (int z = minZ; z <= minZ + 15; z++) {
 					for (int y = Math.max(zone.minY(), level.getMinY() + 1); y <= zone.maxY(); y++) {
-						if (zone.distance(x, y, z) >= 1.0) {
+						if (!zone.inside(x, y, z)) {
 							continue;
 						}
 						BlockState state = level.getBlockState(pos.set(x, y, z));
