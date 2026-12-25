@@ -12,8 +12,9 @@ Read these first:
   Add to it as you go (it's the shared record between sessions).
 - `COMMANDS.md`: every `/deepworld` debug command.
 
-It's a git repository (no remote) since 22 Dec: work directly on `main` (the owner is fine with that; a bad change
-can be undone by going back to an older commit). Commit in small, working steps so that stays easy. Don't push anywhere.
+It's a git repository, on GitHub since 25 Dec (`origin`, public: nothing private or secret in commits): work directly on `main` (the owner is fine with that; a bad change
+can be undone by going back to an older commit). Commit in small, working steps so that stays easy. Don't push without asking.
+`.github/workflows/build.yml` builds the jar on every push to `main` and every pull request; it's the run's artifact. It uses Java 25 and overrides the Java path in `gradle.properties`.
 
 ## Owner's preferences
 
