@@ -16,7 +16,9 @@ has been heard in a running game yet. Build step 1 is that test.
 3. **Does it have a beat?** Drones and textures hide loop seams and small timing errors. A steady pulse doesn't.
 4. **Only music, or sound design too?** For example cave ambience, one-off sounds, sounds from a spot in the world.
 5. **Which moments should have their own sound?** The list of what the mod can react to is under [Triggers](#triggers).
-6. **What do you make music in**, and can you export separate stems from it?
+6. **What do you make music in**, and can you export separate stems from it? *(Owner, 25 Dec: Ableton, possibly Note
+   Block Studio. Ableton exports WAV, so we need a converter to Ogg. Note Block Studio songs could be played note by note
+   with vanilla sounds, which needs no pack.)*
 7. **How would you like to try things out?** On your own test server, or on one the owner runs? Are you comfortable
    editing a text file, or would you rather have sliders?
 8. **Are you playing in the event?** If so, which places should stay a surprise? This document names some.
@@ -169,6 +171,32 @@ And from how this mod works:
 - **A `bed` belongs to the biome,** which clients only learn when they join. Changing one takes a restart.
 - **Players keep control.** Music follows their Music slider, cues the Ambient or Blocks slider.
 
+## Better timing: own thread, or voice chat
+
+Asked by the owner on 25 Dec. Read from the code of the client and of Simple Voice Chat 2.6.28, not tried.
+
+**Sending sound packets from our own thread** (vanilla clients). Worth doing whichever way we go. The client handles
+packets every frame, not every tick, so this removes the server's share of the error (up to 50 ms a tick, more when
+the server lags). Still there: network jitter, the client's frame, and the time it takes to open a file. It helps loop
+seams and Note Block Studio songs. It doesn't add seeking, stereo fades or filters, because the client still plays whole
+files by itself. Fades still move in client ticks.
+
+**Streaming through Simple Voice Chat.** Its server API takes raw audio from us 20 ms at a time, on its own thread, and the client
+buffers it. We'd mix on the server, so layers and loops are exact to the sample, and live fades, starting mid-piece,
+filters and reverb all become possible. No resource pack either, so it could play during the reveal.
+
+- **Only players with the Simple Voice Chat mod hear it.** Vanilla clients get nothing, which breaks "clients are vanilla" unless there's a fallback.
+- Mono only, 48 kHz, Opus. The encoder should be set to its audio mode, not the voice default.
+- Lost packets are heard as short glitches. Bandwidth is constant for each player.
+- One mix to encode for each player who hears something different. Server cost not measured.
+- It follows voice chat's volume (we can register a "Deep World" slider), not Music. Turning voice chat off turns it off.
+
+**If both:** one `audio.toml` and one conductor, with two outputs: voice chat for players who have it connected, the
+resource pack for everyone else. That's more to build, and Luna would have to check both.
+
+**Suggested:** decide by who's coming. If everyone will have the voice mod, stream and skip the fader. If only some
+will, start with the resource pack and our own thread, and keep the output replaceable.
+
 ## How it would work inside
 
 - **Fader:** `ClientboundSoundEntityPacket` ties a sound to an entity, and the client re-reads the entity's position
@@ -213,6 +241,7 @@ Each step works on its own and can be shown to Luna.
 
 ## Still open
 
+- Will every player at the event have Simple Voice Chat installed? This decides how the sound gets there.
 - Everything under [Questions for Luna](#questions-for-luna).
 - If the music doesn't need to react, steps 3 and 4 shrink a lot and everything can be stereo.
 - Should everyone in the same place hear the same thing at the same time, or each their own?
