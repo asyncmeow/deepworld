@@ -89,6 +89,9 @@ Start the next run only once the last one's `.done` exists: the old runner's cle
 26.4 chunks store palette entries as `{id, properties}` or bare strings; the readers handle both.
 The owner's world on disk is only current after `/save-all` (or a shutdown).
 
+Don't run `spark health` or stop a `spark profiler` with an upload: they publish a report on spark's website. Use `spark tickmonitor`, `spark tps`, or save to a file.
+Minecraft hides exceptions thrown by commands; run with `JAVA_TOOL_OPTIONS="-Xlog:exceptions=info:file=<path>"` to see them.
+
 A headless server can't test anything that needs a real client: input-driven movement (glider,
 columns, hook), what the client draws, resource pack loading. Say what's unchecked and ask the
 owner to look.

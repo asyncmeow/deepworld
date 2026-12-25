@@ -1005,7 +1005,7 @@ Seen, not changed:
 
 - Versions for 26.4: ServerReplay 3.7.0 (beta, Flashback format only, ReplayMod's is taken out for now), Simple Voice Chat 2.6.28 (beta), Flashback 0.50.0.
 - Settings it needs: `/replay encoding default set flashback` (the default is still `replay_mod`), `record_voice_chat: true` (off by default). Leave `include_resource_packs` on.
-- Record players, not a chunk area: an area's recorder has no resource pack, so our blocks show as their vanilla stand-ins, and it misses what's sent to single players.
+- An area recording misses what's sent to single players (titles, their own sounds and menus). Our pack and displays are in it since 25 Dec (see below).
 - Should work: the recorder takes packets after Polymer; it notices our pack and stores it again in each 5-minute snapshot; masked chunks are recorded masked; it has fixes for Krypton and C2ME.
 - Probably wrong: column and cushion blocks are drawn by display entities that Polymer sends itself, and snapshots don't have them. After skipping in a replay they'd show as their stand-ins.
 - To measure: every 5 minutes each recorded player's whole view is packed again on the server thread, and our chunks are 6 times as tall as vanilla's. Possible hitch, once per player.
@@ -1023,15 +1023,24 @@ Seen, not changed:
 - [x] The columns' and cushions' displays (Polymer's virtual entities) weren't in the recorder's snapshots, so they showed as dark prismarine and wool if the recording started beside them, or after skipping past
   a 5-minute mark. The mod now adds them (`ReplayPlayerRecorderMixin`, in the optional `deepworld.compat.mixins.json`; written for ServerReplay 3.7.0). Checked 23 Dec: both are in the starting and the 5-minute
   snapshot, and show when a recording started beside them is played back. The server starts as before without the recorder. After updating ServerReplay, check this again: if its code moved, the fix
-  silently does nothing. Recordings of a chunk area (not a player) still show the stand-ins.
+  silently does nothing.
 - ServerReplay's own viewer (`/replay view`) isn't good for judging our recordings: it never sends the pack (purple items, jigsaw blocks) and goes black after 5 minutes, though the file has the terrain. Use Flashback.
 - **Recording everybody, with voice (owner's question, 25 Dec; read from ServerReplay 3.7.0's code, not tried with several players):**
   - Settings: `automatically_record: true`, `player_predicate: {"type": "all"}`, `default_encoding: flashback`, `record_voice_chat: true`. One file per player. Each has that player's own microphone and everything they heard.
   - Let it start as people join, not with `/replay start players @a`: each recorder makes its 5-minute snapshot (0.4 s on the server thread here) counted from its own start, so a common start puts them all in one tick (20 players: about 8 s).
   - Room: about 250 MB an hour per player, from one short, quiet recording; expect more in a crowd.
-  - A chunk area is one file with a free camera and the microphones of everyone inside it, but without our pack and displays (see above). Could be fixed in the mod.
-    - The owner would like this instead of a file per player (asked 25 Dec: one recording, one freeze for everybody). From the code: a fixed square of chunks in one dimension; only loaded chunks and who is in them; each microphone once, at its speaker; one snapshot every 5 minutes for the whole area, with chunks players share written once. Whoever leaves the square or the dimension isn't recorded, so the Nether needs a second one.
-    - [ ] Needed from the mod: `ReplayChunkRecorder` counts as having the pack (textured blocks, pack-only entities), and column and cushion displays go in at the start and at each snapshot, as `ReplayPlayerRecorderMixin` does for players. Then try it: how long the snapshot takes with the hole's surroundings loaded. Not started: waiting for the owner's go-ahead.
+  - **One file for everybody (what the owner wants, built 25 Dec):** a chunk area: free camera, everyone inside it, each microphone once at its speaker, one freeze every 5 minutes for all. It's a fixed square of chunks in one
+    dimension; whoever leaves it isn't recorded, so the Nether needs a second recording. Only loaded chunks are in it.
+    - The mod gives the area's recorder our pack (in the file at the start and in each snapshot), the columns' and cushions' displays (also ones placed or removed later) and leaves out the plain versions of effects
+      (`RecorderWatchers`, `ReplayChunkRecorderMixin`, `RejoinedReplayPlayerMixin`, `ChunkAttachmentMixin`, `ServerEntityMixin`; written for ServerReplay 3.7.0 and Polymer 0.19.1, optional like the player one: check again after an update).
+    - Settings (`config/server-replay/config.json`): `default_encoding: flashback`, `record_voice_chat: true`, `include_resource_packs: true`, `automatically_record: false`, and **`chunk_recorder_load_radius: 1`** (the default, -1, loads
+      every chunk of the area when it starts: a long freeze). Start after the pack is up: `/replay start chunks from <x> <z> to <x> <z> in minecraft:overworld named event` (chunk numbers, not blocks), stop with `/replay stop all`.
+      Wait for "Successfully saved" before stopping the server.
+    - Tried 25 Dec, no players: 95 by 95 chunks (1520 blocks) round a dug hole, about 1300 chunks loaded, normal speed, 5 min 29 s. Start 0.84 s, **the 5-minute snapshot 0.49 s**, stop 0.37 s; other ticks as usual (one of 0.19 s, two just over 0.1 s).
+      File 75 MB (596 MB on disk while recording, so about 6.5 GB an hour of free space, more with players). Checked by reading the file: pack, displays at the start, in the snapshot and in between, updraft ore's own texture state.
+    - The freeze grows with loaded chunks (about 0.4 ms each): players far apart cost more than players together. Ten players with no overlap at view distance 8 would be about 2900 chunks, so roughly 1.1 s (worked out, not measured).
+    - Size: the showcase reaches about 1800 blocks to one side of the hole. A square of 1.5k centred on the hole cuts it about in half; about 2100 by 2100 moved some 750 blocks towards the showcase holds all of it.
+    - [ ] Not tried: players in the area, voice, and playing it back in Flashback.
   - Merging players' files: the MultiView add-on for Flashback, whose README lists nothing newer than 26.1. Not needed to cut between players: export each view and line them up in the video editor.
 - [ ] Not tried: opening a recording in Flashback itself, and voice (needs players with the Simple Voice Chat mod; the vanilla client can't speak).
 

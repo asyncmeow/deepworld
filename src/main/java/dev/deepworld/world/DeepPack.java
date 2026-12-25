@@ -236,6 +236,23 @@ public final class DeepPack {
 			Component.literal("The deep goes further than it should. This pack lets you see it properly.").withStyle(ChatFormatting.GRAY)));
 	}
 
+	/**
+	 * Counts an area recorder's stand-in player as having the pack, which {@link #record} puts in its recording. (Polymer keeps it on the
+	 * connection; its own setPlayerStatus looks for it on the packet listener and always throws, as of 0.19.1.)
+	 */
+	public static void giveTo(ServerPlayer standIn, net.minecraft.network.Connection connection) {
+		if (!url.isEmpty()) {
+			LOADED.add(standIn.getUUID());
+			((eu.pb4.polymer.common.impl.CommonConnectionExt) connection).polymerCommon$setResourcePack(packId, true);
+		}
+	}
+
+	public static void record(ServerPlayer standIn) {
+		if (!url.isEmpty()) {
+			standIn.connection.send(pushPacket());
+		}
+	}
+
 	public static void tick(MinecraftServer server) {
 		ServerLevel overworld = server.overworld();
 		if (url.isEmpty()) {

@@ -69,3 +69,5 @@ Polymer changes a player's pack status on the network thread. A chunk packet is 
   (`EnchantmentEvents.ALLOW_ENCHANTING`).
 - A spiked charge is a vanilla interaction and an item display; its shards and face are tags on the interaction.
 - `ProtectedAreas` is what a charge won't touch. Add new structures there.
+- `RecorderWatchers`: the stand-in players of ServerReplay's area recordings, so Polymer's displays are recorded (the hooks are in `mixin/compat/`). Polymer's `setPlayerStatus` always throws (0.19.1); the pack is set on the
+  connection instead (`DeepPack.giveTo`). An exception while a recording starts crashes the server on the next tick (the half-started recorder stays registered), so test after updating either mod.
