@@ -62,7 +62,7 @@ public final class ProtectedAreas {
 		}
 		CavernField field = CavernField.current();
 		if (field != null) {
-			for (CavernField.Cavern cavern : field.cavernsIn(near.minX(), near.minY(), near.minZ(), near.maxX(), near.maxY(), near.maxZ())) {
+			for (CavernField.Cavern cavern : field.cavernsIn(near.minX(), near.minY(), near.minZ(), near.maxX(), near.maxY(), near.maxZ(), false)) {
 				if (CaveVillageStructure.hasVillage(cavern)) {
 					add(boxes, near, new BoundingBox(cavern.minX(), cavern.minY(), cavern.minZ(), cavern.maxX(), cavern.maxY(), cavern.maxZ()));
 				}

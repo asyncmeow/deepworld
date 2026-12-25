@@ -960,12 +960,12 @@ The last three of item 20's biomes.
 - [x] Found while checking seed 63: a Last Village cave stood flooded, with water even inside solid rock. Every fluid update in the overworld counted as a player's change, so when the hole had
   opened a flooded cave there before the village was built, the re-copy kept the old water. Older than this round, and possible for anything built after its ground was copied. Water and lava flowing
   by themselves below the band aren't recorded now (`FluidFlow`). Same seed and dig again: the caves are dry. Placed blocks and poured water still survive a re-copy, and the water flows again.
-- [ ] Seen on the way, older than this round: a random cave village right by the Last Village's own caves gets partly filled with rock, and some of its people suffocate (seeds 61 and 303). Better to not
+- [x] Seen on the way, older than this round: a random cave village right by the Last Village's own caves gets partly filled with rock, and some of its people suffocate (seeds 61 and 303). Better to not
   generate a village there at all.
-  - 23 Dec, in progress (paused for a shutdown): random cave villages and sculk cities no longer generate on any hole's Last Village site (`CavernField.onLastVillage`). Fresh world, seed 61, hole at 8, 8:
-    nobody suffocated (9 did before) and only the Last Village's own bells are there. Still to do: seed 303 with the hole at 1000, -696 (it was tested at 8, 8 by mistake, which shows nothing).
-    If the ground was generated before the hole (`forceload` in the shadow first), the cave village is still there and 13 suffocated; not known yet whether that's any worse than the old code:
-    run the commit before this one the same way. Copy region files for checks only after the test server has exited (a copy taken during the save was cut short).
+  - Done 25 Dec: random cave villages and sculk cities no longer generate on any hole's Last Village site (`CavernField.onLastVillage`). Fresh worlds: seed 61 (hole 8, 8; 9 suffocated before) and seed 303
+    (hole 1000, -696; 2 before) now have none, and only the Last Village's own bells. Test: `tools/test/last_village_neighbours.sh`.
+- [ ] Rare, and older than the above: if a cave village's ground was generated before the hole was dug (near a second hole, say), it's still there and still partly buried. One run each on seed 61: 7 villagers suffocated,
+  4 with the old code. Could move the people out of the rock as it's filled in.
 
 ### Recording the event with ServerReplay (owner's question, 23 Dec)
 

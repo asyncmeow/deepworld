@@ -353,7 +353,9 @@ public final class FillManager {
 		int z = player.getBlockZ();
 		for (CavernField.Cavern cavern : field.cavernsIn(
 			x - CAVERN_FILL_REACH_XZ, y - CAVERN_FILL_REACH_Y, z - CAVERN_FILL_REACH_XZ,
-			x + CAVERN_FILL_REACH_XZ, y + CAVERN_FILL_REACH_Y, z + CAVERN_FILL_REACH_XZ
+			x + CAVERN_FILL_REACH_XZ, y + CAVERN_FILL_REACH_Y, z + CAVERN_FILL_REACH_XZ,
+			// A village on a Last Village's site too: one from before the hole is still there.
+			false
 		)) {
 			int maxSectionY = Math.min(SectionPos.blockToSectionCoord(cavern.maxY()), -5);
 			int minSectionY = SectionPos.blockToSectionCoord(cavern.minY());

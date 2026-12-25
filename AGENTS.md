@@ -81,6 +81,7 @@ Useful console commands for tests (all in `COMMANDS.md`):
 Checking saved worlds: `tools/test/village_check.py` (every door, bed and workstation reachable; `town` for the Last Village),
 `village_map.py` (the Last Village from above), `lava_by_biome.py` and `compare_shadow_overworld.py` read region
 files with `anvil-parser2` (in `/tmp/sparkvenv` on the owner's machine; install it if missing).
+`last_village_neighbours.sh` runs its own test server: whether random cave villages by the Last Village get buried.
 `slice.py` draws a map or cut of any saved area as a PNG (quickest way to see a new cave without a client);
 `entity_copy_check.py` lists display entities that are in the shadow but not the overworld.
 In a wait loop don't `pgrep -f runDir=run-test`: it matches the loop itself, and the runner then kills your shell. Wait for the `.done` file.
