@@ -1050,7 +1050,9 @@ Seen, not changed:
 - [x] Owner listened to three recordings (26 Dec): the descent piece was fine; the 1 s fade wasn't smooth, so **2 s is the shortest fade**; the loop seams jumped in volume, which was the test sound's fault (no crossfade), not the game's.
 - [x] Step 2: `config/deepworld/audio/`, `/deepworld audio check|reload|play|stop`, WAV/AIFF/FLAC conversion, a separate audio pack, and Luna's instructions (`docs/audio-setup.md`). Tested with a vanilla client: sounds arrive, play, loop, survive a teleport, change on reload and stop.
 - [ ] Mono files come out 6 dB quieter than stereo ones at the same setting. Written down for Luna; could be evened out by turning stereo down, at the cost of loudness.
-- [ ] Still to come (steps 3 to 6): nothing plays by itself, no fades, layers don't follow depth (they play at their loudest), cues play centred, beds don't loop when played by command.
+- [x] Step 3: scenes start by themselves (depth, zone, biome), fade, loop and pause; layers follow depth; `audio now` and `audio depth`. Tested with a vanilla client and recordings: fades, volumes, a biome edge, reload while playing, first visit (one blackout for both packs), a returning player, the game's own music where no scene fits.
+- [ ] Still to come (steps 4 to 7): `solo`, `mute`, `volume`; cues by themselves and from a direction; beds; scenes in places; sliders.
+- [ ] Not checked for step 3: by ear, with Luna's music; two players at once; a slow connection; falling the whole way down; what a player who already was online when scenes were first switched on hears if the game's own song starts.
 - [ ] Not checked for step 2: Windows and macOS, a server on another computer, a pack of real size, two players at once.
 - [ ] Converted files stay in the audio folder's `.cache/` for good. Safe to delete; could be tidied automatically.
 - [ ] Not checked: Luna's own clips, a real network, the 2 s fade by ear.

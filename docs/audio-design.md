@@ -252,8 +252,9 @@ Each step works on its own and can be shown to Luna.
 2. **Folder, `check` and pack:** read `audio.toml`, report mistakes, build and send the audio pack, `play` and `stop`.
    Luna can hear her files in the game. Includes the WAV to Ogg converter and setup instructions for her own server. **Done 26 Dec**
    ([audio-setup.md](audio-setup.md)); `reload` came with it.
-3. **Scenes:** depth and biome, fades, loops, pauses, `reload`, `now`, `depth`. No-pack fallback.
-4. **Layers:** volume that follows depth, `solo`, `mute`, `volume`.
+3. **Scenes:** depth and biome, fades, loops, pauses, `reload`, `now`, `depth`. No-pack fallback. **Done 26 Dec** ([how it came out](#scenes-as-built));
+   volumes that follow depth came with it.
+4. **Layers:** `solo`, `mute`, `volume`.
 5. **Cues:** random and event cues, positions, ducking.
 6. **Beds and places.** Beds can come earlier if the listening test goes well, since the descent rests on one.
 7. **Sliders:** a page served by her own test server, on that machine only, that edits `audio.toml`.
@@ -262,6 +263,18 @@ Each step works on its own and can be shown to Luna.
 
 An idea for later: the Launchkey's knobs could move the page's sliders, through the browser's MIDI support. Browsers
 only allow that on a secure page or `localhost`, so on her laptop rather than the home server. Not looked into further.
+
+## Scenes, as built
+
+- **Choosing** (`SceneChooser`): looked at 4 times a second. A new scene has to fit for a second before it takes over. At most two play at once, one of them fading out.
+- **The game's own music** (`BiomeMusic`): clients start it by themselves from the biome. While a scene is in use, the deep biomes are sent with a silent
+  track instead (it takes one of the 8 streams) and music volume 1. Biomes are only sent when someone joins, so players who were there before are sent
+  a stop for their biome's song once a second.
+- **Where no scene fits, or without the pack:** the server plays the biome's own song, with the game's own delays. Biomes meant to be quiet start none, but a
+  song that's already playing goes on into them. In the unchanged game it would fade.
+- **The audio pack** goes to players who have the visual pack, once the deep world is open and there's a scene. On the first visit it follows the
+  visual pack in the same blackout, which waits up to another 60 s for it. Someone whose game refuses it isn't asked again until it changes or they rejoin.
+- **A stereo layer** is cut off when its scene ends, and is back from the next pass if the scene comes back.
 
 ## Still open
 

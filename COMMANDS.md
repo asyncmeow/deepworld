@@ -139,14 +139,17 @@ Worldgen and structure checks. `check blockcount` and `check fluidedges` also wo
 
 ## Audio (`audio`)
 
-Music and sound from `config/deepworld/audio/` (made, with an example, the first time `check` or `reload` runs). How to use it: `docs/audio-setup.md`. Nothing plays by itself yet.
+Music and sound from `config/deepworld/audio/` (made, with an example, the first time `check` or `reload` runs). How to use it: `docs/audio-setup.md`. Scenes start by themselves; cues and beds don't yet. With no scenes in use, nothing changes for players.
 
 | Command | What it does |
 |---|---|
 | `audio check` | Reads the folder and lists every mistake (red) and note (yellow), with line numbers. Changes nothing. The log has the full list. |
-| `audio reload` | The same, then uses it. With a mistake, the last good settings stay in use. Players who have the audio pack get the new one if a sound changed; what was looping starts again. |
-| `audio play <name>` | Plays a scene, cue, bed or file to you, wherever you are, sending you the audio pack first if needed. Layers that follow depth play at their loudest, and fades aren't applied yet. |
-| `audio stop`, `audio play off` | Silence for you. |
+| `audio reload` | The same, then uses it. With a mistake, the last good settings stay in use. Changed volumes and fades apply while the music plays; if a sound changed, players who have the audio pack get the new one. |
+| `audio now` | Your depth, biome and zone, the scenes that fit (best first), each layer's volume right now, the fade, and when the next pass starts. |
+| `audio depth <y>`, `audio depth off` | Scenes play to you as if you were at that depth, wherever you are. |
+| `audio play <name>` | Plays a scene, cue, bed or file to you, wherever you are, instead of what fits, sending you the audio pack first if needed. Layers that follow depth play at their loudest, or for the `audio depth` you've set. |
+| `audio play off` | Back to the scene that fits (also ends `audio depth` and `audio stop`). |
+| `audio stop` | Silence for you, until `audio play off`. |
 
 ## Debug toggles (`debug`)
 

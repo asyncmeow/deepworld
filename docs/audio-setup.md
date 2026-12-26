@@ -3,9 +3,9 @@
 How to set up your own server, put your sounds in it and hear them in the game. The thinking behind it is in
 [audio-design.md](audio-design.md).
 
-**What works today:** checking your files, sending them to your game, and playing any of them on command. Scenes, cues and
-beds don't start by themselves yet, layers don't follow depth yet, and scene fades aren't heard yet. You can already write them
-all in `audio.toml`, and `check` looks at them.
+**What works today:** scenes start by themselves by depth, zone and biome, with fades, loops and pauses, and layers follow depth. You can
+play any file, cue or bed on command. **Not yet:** cues and beds don't start by themselves, and `place` in a scene doesn't work. You
+can already write them all in `audio.toml`, and `check` looks at them.
 
 ## 1. A server on your own computer
 
@@ -33,15 +33,26 @@ Join it from ordinary Minecraft 26.4, no mods needed: Multiplayer, Direct Connec
 3. `/deepworld audio reload`
 4. `/deepworld audio play music/test.wav`. Your game asks to load the server's resource pack: say yes. The sound plays once it has loaded.
 
-From then on: change something, `reload`, listen. Whatever was looping starts again with the change. Changed settings apply at once;
-new or changed sounds show a loading screen for a moment.
+From then on: change something, `reload`, listen. Changed volumes and fades apply at once, while the music goes on. New or changed sounds
+show a loading screen for a moment, and the music starts again.
 
 | Command | Does |
 |---|---|
 | `/deepworld audio check` | Lists every mistake, and changes nothing |
 | `/deepworld audio reload` | Checks, then uses it. With a mistake in it, the last good version stays in use |
-| `/deepworld audio play <name>` | Plays a scene, cue, bed or file, for you only. Scenes loop until you stop them |
-| `/deepworld audio stop` | Silence (`play off` does the same) |
+| `/deepworld audio play <name>` | Plays a scene, cue, bed or file, for you only, instead of what would play here. Scenes loop until `play off`; layers that follow depth are at their loudest |
+| `/deepworld audio play off` | Back to normal: the scene that fits where you are |
+| `/deepworld audio depth -300` | Scenes play as if you were at that depth, even on the surface. Go through a few depths to hear layers move. `depth off` ends it |
+| `/deepworld audio now` | What you're hearing and why: the scenes that fit, each layer's volume, when the next pass starts |
+| `/deepworld audio stop` | Silence for you, until `play off` |
+
+### Hearing scenes as players will
+
+Scenes play below Y -64, once the deep world is open. `/deepworld reveal now` opens it without digging (**there's no way back to not knowing
+what's down there**, so play the real thing first if you want the surprise). Then go down, for example with `/gamemode spectator`. The first
+time, your game loads two packs in the dark: the mod's own, then the sounds.
+
+If you've just written your first scene, leave the server and rejoin once. Until then the game may try to play its own music over it.
 
 ## 3. Exporting from Live
 
@@ -75,10 +86,10 @@ would stumble. Beds don't have this: the game loops them itself, exactly. So mak
 ```toml
 [scene.descent]                              # plays while something is true
 when     = { depth = [-64, -500] }           # any of: depth, biome, zone, place
-fade_in  = 6                                 # seconds, 2 at least
-fade_out = 10
+fade_in  = 6                                 # seconds, 2 at least; without it, starts at full volume
+fade_out = 10                                # without it, 4; 0 cuts the music off
 loop_at  = "2:00"                            # or pause = [60, 180]: seconds of quiet between plays, picked at random
-priority = 0                                 # higher wins; otherwise place beats biome beats depth
+priority = 0                                 # higher wins; otherwise place beats biome beats depth, and a narrow depth range a wide one
 
   [[scene.descent.layer]]                    # up to 3 or so; they start together
   file   = "music/descent_low.wav"
@@ -107,6 +118,11 @@ biome = "lattice"
 file  = "music/lattice_bed.wav"
 ```
 
+- **When a scene changes:** the next one has to fit for a second first, so passing a corner of another biome changes nothing. Then the old
+  one fades out while the new one fades in. Go back during the fade, and it carries on where it was.
+- **Between two depths** a layer's volume moves in even steps of dB, or in a straight line if one of them is `silent`. Falling fast, it takes
+  2 seconds from silent to full.
+- **Where no scene fits**, players hear the game's own music now and then, as without any scenes.
 - **Biomes:** the list is under `goto biome` in [COMMANDS.md](../COMMANDS.md#going-places). `check` suggests the right name if you mistype one.
 - **Zones:** `faint`, `strange`, `alien`. **Places:** `last_village`, `other_hole`.
 - **Depths** go from -64 at the top to -2032 at the floor.
@@ -117,5 +133,6 @@ file  = "music/lattice_bed.wav"
 |---|---|
 | "Your game couldn't load the audio pack" | Your computer can't reach the address in the message: see `resource_pack_host` in step 1. Also check the firewall for that port |
 | No question about a pack, and no sound | In the server list, Edit this server, Server Resource Packs: Enabled. Then rejoin |
+| A scene doesn't start | `/deepworld audio now` says why |
 | It says it's playing, but it's silent | Check the Music slider (Ambient for cues and beds). In some biomes the game turns all music down and forgets to turn it up: press F3+T, then play it again |
 | "neither ffmpeg nor oggenc" | Install ffmpeg and restart the server from a new terminal window |
