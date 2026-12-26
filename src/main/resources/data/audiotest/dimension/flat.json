@@ -1,0 +1,22 @@
+{
+  "type": "audiotest:flat",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "audiotest:plain",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:stone",
+          "height": 1
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

@@ -133,6 +133,7 @@ public final class DeepWorld implements ModInitializer {
 			});
 		dev.deepworld.worldgen.BuriedVillagers.register();
 		DebugCommands.register();
+		dev.deepworld.audiotest.AudioTest.register(); // Throwaway audio listening test: never merge to main.
 		LOGGER.info("Deep World initialized");
 	}
 

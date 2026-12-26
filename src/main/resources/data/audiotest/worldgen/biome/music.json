@@ -1,0 +1,23 @@
+{
+  "attributes": {
+    "minecraft:audio/background_music": {
+      "default": {
+        "sound": {
+          "sound_id": "audiotest:music"
+        },
+        "min_delay": 0,
+        "max_delay": 0
+      }
+    },
+    "minecraft:audio/music_volume": 1.0,
+    "minecraft:audio/ambient_sounds": {}
+  },
+  "carvers": [],
+  "downfall": 0.5,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.5
+}

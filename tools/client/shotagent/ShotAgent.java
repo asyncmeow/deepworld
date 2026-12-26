@@ -67,9 +67,46 @@ public final class ShotAgent {
 				return silence(type, code);
 			}
 		});
+		if (System.getProperty("audiotest.ticks") != null) {
+			Thread ticks = new Thread(ShotAgent::logTicks, "audiotest-ticks");
+			ticks.setDaemon(true);
+			ticks.start();
+		}
 		Thread thread = new Thread(ShotAgent::run, "deepworld-shot-agent");
 		thread.setDaemon(true);
 		thread.start();
+	}
+
+	/** Audio test (throwaway): writes when each client sound tick happened, and the frames so far, to the file in -Daudiotest.ticks. */
+	private static void logTicks() {
+		try (var out = new java.io.PrintWriter(System.getProperty("audiotest.ticks"))) {
+			int last = -1;
+			while (true) {
+				Thread.sleep(1);
+				Minecraft mc = Minecraft.getInstance();
+				if (mc == null || mc.level == null) {
+					continue;
+				}
+				int tick = get(net.minecraft.client.sounds.SoundEngine.class, engine(mc), "tickCount");
+				if (tick != last) {
+					out.println(System.nanoTime() + "," + tick + "," + mc.getFps());
+					out.flush();
+					last = tick;
+				}
+			}
+		} catch (Throwable t) {
+			t.printStackTrace();
+		}
+	}
+
+	private static Object field(Class<?> type, Object of, String name) throws Exception {
+		var field = type.getDeclaredField(name);
+		field.setAccessible(true);
+		return field.get(of);
+	}
+
+	private static Object engine(Minecraft mc) throws Exception {
+		return field(net.minecraft.client.sounds.SoundManager.class, mc.getSoundManager(), "soundEngine");
 	}
 
 	private static void run() {
@@ -272,6 +309,18 @@ public final class ShotAgent {
 				return items(mc);
 			}
 			case "command" -> mc.player.connection.sendCommand(String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
+			// Audio test (throwaway): "volume <category> <0-1>" is what the slider's callback does; "audio" is the sound engine's own state; "quit" ends the game cleanly.
+			case "volume" -> mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.valueOf(a[1].toUpperCase())).set(Double.parseDouble(a[2]));
+			case "audio" -> {
+				Class<?> type = net.minecraft.client.sounds.SoundEngine.class;
+				StringBuilder out = new StringBuilder("fps " + mc.getFps() + " gains " + field(type, engine(mc), "gainBySource") + " biome "
+					+ mc.level.getBiome(mc.player.blockPosition()).getRegisteredName() + " x " + mc.player.getX() + " playing");
+				for (Object sound : ((java.util.Map<?, ?>) field(type, engine(mc), "instanceToChannel")).keySet()) {
+					out.append(' ').append(((net.minecraft.client.resources.sounds.SoundInstance) sound).getIdentifier());
+				}
+				return out.toString();
+			}
+			case "quit" -> mc.stop();
 			case "respawn" -> mc.player.respawn();
 			case "close" -> mc.player.closeContainer();
 			default -> throw new IllegalArgumentException(a[0]);
