@@ -1047,4 +1047,6 @@ Seen, not changed:
 ## Audio (Luna's music), 26 Dec
 
 - [x] Listening test (step 1 of `docs/audio-design.md`), on the throwaway branch `claude/tender-feynman-d9azzm`: the fader measures smooth enough. Results at the end of that document.
-- [ ] Owner and Luna: listen to the recordings. Not checked by ear, over a real network, or with real clips.
+- [x] Owner listened to three recordings (26 Dec): the descent piece was fine; the 1 s fade wasn't smooth, so **2 s is the shortest fade**; the loop seams jumped in volume, which was the test sound's fault (no crossfade), not the game's.
+- [ ] For step 2: Luna's instructions explain how a loop's start and ring-out must fit together; `check` warns about loops that get louder at the seam and layer fades under 2 s.
+- [ ] Not checked: Luna's own clips, a real network, the 2 s fade by ear.

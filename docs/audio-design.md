@@ -264,7 +264,7 @@ only allow that on a secure page or `localhost`, so on her laptop rather than th
 
 ## Still open
 
-- Does the fader sound smooth to a person? It measures smooth (see the results); the owner and Luna should still listen.
+- Does the fader sound smooth with Luna's own clips? With placeholder sounds, the owner found slow fades fine.
 - For the owner: roughly how many players, and how much download is acceptable on top of today's pack?
 - Should everyone in the same place hear the same thing at the same time, or each their own?
 - Should the reveal get a vanilla-sound score of its own?
@@ -275,7 +275,12 @@ only allow that on a secure page or `localhost`, so on her laptop rather than th
 **Run 26 Dec 2026, on the test branch `claude/tender-feynman-d9azzm` only** (`src/main/java/dev/deepworld/audiotest/`, `tools/audiotest/`: throwaway, not for `main`).
 
 **Verdict: the fader is good enough to build on**, for fades of about 2 s or longer, if packets are sent from our own thread.
-Everything here is measured from recordings; nobody has judged it by ear yet.
+The numbers are measured from recordings. The owner has listened to three of them (26 Dec):
+
+- **The descent piece** (a bed with two fading layers, placeholder pads): fine.
+- **Short fades:** the 1 s fade wasn't smooth, so 2 s is the shortest a layer may fade. The 2 s fade itself hasn't been confirmed by ear.
+- **Loop seams:** the volume jumped. That was the test sound, not the game: each pass started at full volume while the last one
+  still rang out, 3 dB louder for about half a second. The game added nothing of its own. See the loop advice below.
 
 **How:** an unmodified 26.4 client with no screen or sound card (Xvfb, software Vulkan, a steady 60 fps), recorded through
 OpenAL Soft's wave writer, with placeholder sounds. Server and client on one machine, so no real network. The client's sound ticks
@@ -284,7 +289,7 @@ were on time (98% came 36 to 57 ms apart; 50 is perfect), so software rendering 
 | Question | Result |
 |---|---|
 | Fade smoothness | The level moves in 20 small steps a second, each softened by OpenAL Soft. A 6 s fade stays within 1% of a perfect straight one (0.3% on average), or 3% when even in dB. No clicks: noise above 1.5 kHz is 78 dB below the tone |
-| Short fades | Steps of about 6% of full level for 1 s, 11% for 0.5 s, 21% for 0.25 s. Likely to be heard on steady sounds, so make 2 s the shortest, or bake short fades into the file |
+| Short fades | Steps of about 6% of full level for 1 s, 11% for 0.5 s, 21% for 0.25 s. The owner heard the 1 s fade as not smooth, so 2 s is the shortest; bake shorter fades into the file |
 | Two layers started together | 48 starts: 32 exact to the sample, 16 off by one 10.67 ms mixing block, never more. The offset stays for the whole pass. Block size depends on the player's sound device |
 | Loop seam, sent on the server tick | 18 seams: 23 ms off on average, 56 ms at worst |
 | Loop seam, sent from our own thread | 18 seams: 4 ms off on average, 8 ms at worst. The same with a lagging server |
@@ -303,11 +308,15 @@ were on time (98% came 36 to 57 ms apart; 50 is perfect), so software rendering 
 - **The entity has to follow the player all the time,** not only during fades: with the entity left behind, being 80 blocks away sideways changed
   the level by about 1 dB, and would pull the sound to one side.
 - **The client won't smooth fades for us:** it snaps any entity move of more than 64 blocks, and one tick of a 6 s fade is about 83.
-- **Loops should overlap** (fade the tail under the next start), as planned with `loop_at`. An 8 ms error is fine for textures, not for a beat.
+- **Loops should overlap,** as planned with `loop_at`. An 8 ms error should be fine for textures, not for a beat.
+- **Loop advice for Luna's instructions:** the start of a file and its ring-out (what comes after `loop_at`) play together, so they have to
+  fit. Either the sound dies away into a soft start, or the file fades in over the same stretch as it fades out (an equal-power
+  crossfade). `check` could warn when a loop would get louder at the seam.
+- **`check` should refuse or warn about** `fade_in` and `fade_out` under 2 s on layers.
 
 **Not checked**
 
-- How it sounds to a person, and with Luna's real clips.
+- How it sounds with Luna's real clips; the other recordings by ear.
 - A real network (jitter adds to seam errors and makes fade steps uneven), low frame rates, and real sound devices with bigger blocks.
 - The client on Windows or macOS, headphones mode (Directional Audio), and other mods' sound changes.
 - Real vanilla music and a real pale garden (a tone and a test biome stood in for them); more than two layers; the limit of 8 streams.
