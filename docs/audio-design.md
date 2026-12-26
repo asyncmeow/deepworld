@@ -29,8 +29,7 @@ has been heard in a running game yet. Build step 1 is that test.
   machine only, which removes most of the access control work. It edits the same `audio.toml`.
 - **She needs a setup she can run:** the mod jar, its dependencies and short instructions.
 
-**Not settled: mono.** The question said reacting music has to be mono. She said yes to reacting and didn't mention
-mono, so don't count that as agreement. The listening test should let her judge it by ear.
+**Mono is fine** for the parts that fade (Luna, through the owner, 25 Dec). The base stays stereo, since it can.
 
 ### The descent
 
@@ -248,7 +247,7 @@ Each step works on its own and can be shown to Luna.
 
 1. **Listening test** (throwaway code, needs a real client): one mono file faded by a moving entity, two layers
    started together over a stereo bed shared by two biomes, one loop seam, the stereo left/right idea, and the Music
-   slider. Decides whether the fader is good enough, and whether mono layers are good enough for Luna. Best with two
+   slider. Decides whether the fader is good enough. Best with two
    clips of hers (a stereo base and one part to fade in). Ask the owner before launching the client.
 2. **Folder, `check` and pack:** read `audio.toml`, report mistakes, build and send the audio pack, `play` and `stop`.
    Luna can hear her files in the game. Includes the WAV to Ogg converter and setup instructions for her own server.
@@ -265,7 +264,7 @@ only allow that on a secure page or `localhost`, so on her laptop rather than th
 
 ## Still open
 
-- Are mono layers over a stereo base good enough for Luna? The listening test answers this.
+- Does the fader sound smooth in the game? The listening test answers this.
 - For the owner: roughly how many players, and how much download is acceptable on top of today's pack?
 - Should everyone in the same place hear the same thing at the same time, or each their own?
 - Should the reveal get a vanilla-sound score of its own?
