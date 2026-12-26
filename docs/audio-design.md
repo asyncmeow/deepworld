@@ -1,30 +1,49 @@
 # Audio for Deep World: design
 
-**Status: draft, 25 Dec 2026. Nothing here is built or agreed.** Luna hasn't been asked yet, so the parts about
-what she controls are a proposal to react to. [Questions for Luna](#questions-for-luna) come first; the answers may
-change the rest.
+**Status: draft, 25 Dec 2026. Nothing here is built or agreed.** Luna has answered the questions, and the design below
+follows her answers. Next: the owner's agreement, then the listening test.
 
 What the game can and can't do was read from the 26.4 client's own code (and OpenAL Soft's, for stereo). None of it
 has been heard in a running game yet. Build step 1 is that test.
 
-## Questions for Luna
+## Luna's answers
 
-1. **What do you picture hearing?** One long descent that slowly changes, separate pieces for separate places, mostly
-   silence with rare moments, or something else?
-2. **Should the music react while it plays** (parts fading in and out as someone goes deeper), or is one piece ending
-   and another starting enough? This matters most: reacting music has to be mono (see [Limits](#limits)).
-3. **Does it have a beat?** Drones and textures hide loop seams and small timing errors. A steady pulse doesn't.
-4. **Only music, or sound design too?** For example cave ambience, one-off sounds, sounds from a spot in the world.
-5. **Which moments should have their own sound?** The list of what the mod can react to is under [Triggers](#triggers).
-6. **What do you make music in**, and can you export separate stems from it? *(Owner, 25 Dec: Ableton, possibly Note
-   Block Studio. Ableton exports WAV, so we need a converter to Ogg. Note Block Studio songs could be played note by note
-   with vanilla sounds, which needs no pack.)*
-7. **How would you like to try things out?** On your own test server, or on one the owner runs? Are you comfortable
-   editing a text file, or would you rather have sliders?
-8. **Are you playing in the event?** If so, which places should stay a surprise? This document names some.
+| Question | Answer (25 Dec) |
+|---|---|
+| What do you picture hearing? | A long descent that slowly changes, as well as separate pieces for separate places |
+| Should it react while it plays? | Yes |
+| A steady beat? | Most likely not |
+| Music or sound design? | Both |
+| Which moments? | The ones we listed cover it: the Last Village, the Other Hole, the lattice, the mirror caves, the shard fields, stopped time; an Engine firing, an updraft charge, a big heart beating |
+| Made in? | Ableton Live Suite, with a Novation Launchkey 49. (The owner also mentioned Note Block Studio) |
+| Trying things out? | Her own server, on her laptop or home server. A text file is fine; sliders preferred, not required |
+| Playing in the event? | Yes. She named nothing to keep as a surprise |
 
-For the owner: roughly how many players, and how much download is acceptable on top of today's pack? Can Luna have
-file access to a test server?
+**What that settles**
+
+- **The resource pack, not voice chat.** Without a beat, loop and timing errors of tens of milliseconds should be hard
+  to hear, and exact timing was the main reason to stream. The pack also works for players without mods and allows stereo.
+- **A stereo base with mono layers on top.** See [The descent](#the-descent).
+- **Cues and beds are both in,** not optional.
+- **Sliders move up** from "maybe later" to a planned step. She runs her own server, so the page can listen on that
+  machine only, which removes most of the access control work. It edits the same `audio.toml`.
+- **She needs a setup she can run:** the mod jar, its dependencies and short instructions.
+
+**Not settled: mono.** The question said reacting music has to be mono. She said yes to reacting and didn't mention
+mono, so don't count that as agreement. The listening test should let her judge it by ear.
+
+### The descent
+
+- **Base:** a stereo `bed`. The client keeps a loop playing when the next biome names the same sound, so one bed
+  shared by all the ordinary deep biomes would run on without a break. It doesn't follow depth.
+- **What changes:** mono layers over it, each with its own depth curve, spread over the whole way down. Only
+  layers that can be heard should be playing, because of the 8-file limit.
+- **Places that are biomes** (the lattice, mirror caves, shard fields, stopped time): their own bed, which crossfades
+  with the descent's in 2 s, plus their own layers.
+- **Places that are structures** (the Last Village, the Other Hole): no bed of their own. Mono layers can fade in
+  there; a stereo piece can't, and would be cut off when someone leaves.
+- **Coming back from a place:** the descent's bed starts again from the top. Its layers could stay running, silent,
+  so they carry on where they were; that uses up some of the 8.
 
 ## What exists today
 
@@ -45,7 +64,7 @@ file access to a test server?
 | Work to build | little | medium | B, plus a page and its access control |
 
 **Recommended: B.** The server decides what each player hears and the settings file describes it. It covers the most
-for the work, and C can be added on top later, since a page would only edit B's settings. A's one real strength is
+for the work, and C comes on top later (Luna would like sliders), since a page would only edit B's settings. A's one real strength is
 gapless stereo loops, so B can use those too (`bed`, below).
 
 ## What Luna would work with
@@ -120,8 +139,8 @@ If several scenes fit, the most specific wins: place, then biome, then depth. `p
 - **While:** depth range, any deep biome, zone (`faint`, `strange`, `alien`), inside a place (the Last Village, the
   Other Hole and so on), or a mix of these.
 - **When:** an Engine fires, an updraft charge goes off, a big heart beats, someone enters a place for the first time,
-  someone passes a depth for the first time. Each one is a small hook in the mod, so the first list should be the ones
-  Luna wants.
+  someone passes a depth for the first time. Each one is a small hook in the mod. Luna's first list is the
+  three events and six places under [Luna's answers](#lunas-answers).
 
 ### Commands
 
@@ -169,7 +188,8 @@ And from how this mod works:
 - **The pack is optional.** Players without it keep the vanilla music they'd hear today.
 - **New audio files mean a pack reload:** a few seconds of loading screen, and every sound stops. Settings don't.
 - **A `bed` belongs to the biome,** which clients only learn when they join. Changing one takes a restart.
-- **Players keep control.** Music follows their Music slider, cues the Ambient or Blocks slider.
+- **Players keep control.** Layers follow their Music slider, beds the Ambient slider, cues the Ambient or Blocks
+  slider. So someone who moves one of them changes the balance between base and layers.
 
 ## Better timing: own thread, or voice chat
 
@@ -194,8 +214,8 @@ filters and reverb all become possible. No resource pack either, so it could pla
 **If both:** one `audio.toml` and one conductor, with two outputs: voice chat for players who have it connected, the
 resource pack for everyone else. That's more to build, and Luna would have to check both.
 
-**Suggested:** decide by who's coming. If everyone will have the voice mod, stream and skip the fader. If only some
-will, start with the resource pack and our own thread, and keep the output replaceable.
+**Suggested, now that Luna has answered:** the resource pack and our own thread, with the output kept replaceable.
+Streaming is the fallback if the fader fails the listening test, and only if every player will have the voice mod.
 
 ## How it would work inside
 
@@ -227,22 +247,26 @@ will, start with the resource pack and our own thread, and keep the output repla
 Each step works on its own and can be shown to Luna.
 
 1. **Listening test** (throwaway code, needs a real client): one mono file faded by a moving entity, two layers
-   started together, one loop seam, the stereo left/right idea, and the Music slider. Decides whether the fader is
-   good enough. Ask the owner before launching the client.
+   started together over a stereo bed shared by two biomes, one loop seam, the stereo left/right idea, and the Music
+   slider. Decides whether the fader is good enough, and whether mono layers are good enough for Luna. Best with two
+   clips of hers (a stereo base and one part to fade in). Ask the owner before launching the client.
 2. **Folder, `check` and pack:** read `audio.toml`, report mistakes, build and send the audio pack, `play` and `stop`.
-   Luna can hear her files in the game.
+   Luna can hear her files in the game. Includes the WAV to Ogg converter and setup instructions for her own server.
 3. **Scenes:** depth and biome, fades, loops, pauses, `reload`, `now`, `depth`. No-pack fallback.
 4. **Layers:** volume that follows depth, `solo`, `mute`, `volume`.
 5. **Cues:** random and event cues, positions, ducking.
-6. **Beds and places,** if Luna wants them.
-7. **Event pass:** merge into the main pack, download size and time with several players, a recording, a page of
+6. **Beds and places.** Beds can come earlier if the listening test goes well, since the descent rests on one.
+7. **Sliders:** a page served by her own test server, on that machine only, that edits `audio.toml`.
+8. **Event pass:** merge into the main pack, download size and time with several players, a recording, a page of
    instructions for Luna.
-8. **Maybe later:** the web mixer.
+
+An idea for later: the Launchkey's knobs could move the page's sliders, through the browser's MIDI support. Browsers
+only allow that on a secure page or `localhost`, so on her laptop rather than the home server. Not looked into further.
 
 ## Still open
 
-- Will every player at the event have Simple Voice Chat installed? This decides how the sound gets there.
-- Everything under [Questions for Luna](#questions-for-luna).
-- If the music doesn't need to react, steps 3 and 4 shrink a lot and everything can be stereo.
+- Are mono layers over a stereo base good enough for Luna? The listening test answers this.
+- For the owner: roughly how many players, and how much download is acceptable on top of today's pack?
 - Should everyone in the same place hear the same thing at the same time, or each their own?
 - Should the reveal get a vanilla-sound score of its own?
+- Only if the fader fails the test: will every player have Simple Voice Chat?
