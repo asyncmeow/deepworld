@@ -28,7 +28,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
-import java.util.function.DoubleSupplier;
 
 /**
  * One scene, cue or file being played to one player. Each sound rides on an entity only that player's client knows, high above them:
@@ -43,7 +42,14 @@ final class AudioPlayback {
 	/** A layer's volume changes no faster than from silent to full in this many seconds (falling, teleporting): faster is heard as steps. */
 	private static final double SHORTEST_CHANGE = AudioReader.SHORTEST_FADE;
 
+	/** How loud a layer should be now: 1 is the file as it is. Asked from the audio thread. */
+	interface Levels {
+		double level(String layer, Volume volume, boolean mono);
+	}
+
 	private static final class Voice {
+		/** See Mix.key; "" for a cue or a file. */
+		final String key;
 		final Ready file;
 		final float pitch;
 		final SoundSource category;
@@ -54,7 +60,8 @@ final class AudioPlayback {
 		/** Whether the client knows the entity. */
 		boolean there;
 
-		Voice(ServerPlayer player, Ready file, Volume volume, float pitch, SoundSource category) {
+		Voice(String key, ServerPlayer player, Ready file, Volume volume, float pitch, SoundSource category) {
+			this.key = key;
 			this.file = file;
 			this.volume = volume;
 			this.pitch = pitch;
@@ -75,8 +82,7 @@ final class AudioPlayback {
 	private final Level level;
 	private final ScheduledExecutorService thread;
 	private final List<Voice> voices = new ArrayList<>();
-	/** The Y that volumes follow; not a number: play each layer at its loudest. */
-	private final DoubleSupplier depth;
+	private final Levels levels;
 	private ScheduledFuture<?> frames;
 	private ScheduledFuture<?> pass;
 	private long lastFrame;
@@ -87,30 +93,30 @@ final class AudioPlayback {
 	private Vec3 at;
 	private boolean over;
 
-	private AudioPlayback(String name, Scene scene, ServerPlayer player, DoubleSupplier depth, ScheduledExecutorService thread) {
+	private AudioPlayback(String name, Scene scene, ServerPlayer player, Levels levels, ScheduledExecutorService thread) {
 		this.name = name;
 		this.scene = scene;
 		this.player = player;
 		this.level = player.level();
-		this.depth = depth;
+		this.levels = levels;
 		this.thread = thread;
 		this.at = player.getEyePosition();
 	}
 
 	/** On the server thread, as are the others. wait: seconds before the first pass (the rest of a pause). */
-	static AudioPlayback scene(Scene scene, Map<String, Ready> files, ServerPlayer player, DoubleSupplier depth, double wait, ScheduledExecutorService thread) {
-		AudioPlayback playback = new AudioPlayback(scene.name(), scene, player, depth, thread);
+	static AudioPlayback scene(Scene scene, Map<String, Ready> files, ServerPlayer player, Levels levels, double wait, ScheduledExecutorService thread) {
+		AudioPlayback playback = new AudioPlayback(scene.name(), scene, player, levels, thread);
 		for (Layer layer : scene.layers()) {
-			playback.voices.add(new Voice(player, files.get(layer.file()), layer.volume(), 1, SoundSource.MUSIC));
+			playback.voices.add(new Voice(Mix.key(scene.name(), playback.voices.size()), player, files.get(layer.file()), layer.volume(), 1, SoundSource.MUSIC));
 		}
 		playback.fade = scene.fadeIn() > 0 ? 0 : 1;
 		playback.start(wait);
 		return playback;
 	}
 
-	static AudioPlayback once(String name, Ready file, float pitch, SoundSource category, ServerPlayer player, ScheduledExecutorService thread) {
-		AudioPlayback playback = new AudioPlayback(name, null, player, () -> Double.NaN, thread);
-		playback.voices.add(new Voice(player, file, new Volume(0, List.of()), pitch, category));
+	static AudioPlayback once(String name, Ready file, double decibels, float pitch, SoundSource category, ServerPlayer player, ScheduledExecutorService thread) {
+		AudioPlayback playback = new AudioPlayback(name, null, player, (layer, volume, mono) -> Volume.gain(decibels), thread);
+		playback.voices.add(new Voice("", player, file, new Volume(0, List.of()), pitch, category));
 		playback.fade = 1;
 		playback.start(0);
 		return playback;
@@ -135,8 +141,7 @@ final class AudioPlayback {
 	// Volume and place ----------------------------------------------------------------------------------
 
 	private double wanted(Voice voice) {
-		double y = depth.getAsDouble();
-		return Double.isNaN(y) ? Volume.gain(voice.volume.loudest()) : voice.volume.gainAt(y);
+		return levels.level(voice.key, voice.volume, voice.mono());
 	}
 
 	private Vec3 spot(Voice voice) {
@@ -183,7 +188,11 @@ final class AudioPlayback {
 		}
 		for (Voice voice : voices) {
 			double was = voice.level;
-			voice.level = towards(was, wanted(voice), seconds / SHORTEST_CHANGE);
+			voice.level = voice.mono() ? towards(was, wanted(voice), seconds / SHORTEST_CHANGE) : wanted(voice);
+			if (!voice.mono() && voice.level == 0) {
+				// Muted: it can't be turned down, only stopped. It's back from the next pass.
+				vanish(voice);
+			}
 			if (voice.there && (moved || voice.mono() && (voice.level != was || fade != fadeWas))) {
 				player.connection.send(new ClientboundEntityPositionSyncPacket(voice.entity.getId(), PositionPath.of(spot(voice)), 0, 0, 0, false));
 			}
@@ -202,6 +211,9 @@ final class AudioPlayback {
 		}
 		if (!leaving) {
 			for (Voice voice : voices) {
+				if (!voice.mono() && voice.level == 0) {
+					continue;
+				}
 				if (!voice.there) {
 					appear(voice);
 				}
@@ -275,6 +287,18 @@ final class AudioPlayback {
 		frames.cancel(false);
 		pass.cancel(false);
 		voices.forEach(this::vanish);
+	}
+
+	/** Each layer's level right now, in dB (silence: -120). */
+	synchronized void levels(Map<String, Double> into) {
+		for (Voice voice : voices) {
+			double level = now(voice);
+			into.merge(voice.key, level < 1e-6 ? -120 : 20 * Math.log10(level), Math::max);
+		}
+	}
+
+	private double now(Voice voice) {
+		return System.nanoTime() > soundEnds ? 0 : voice.mono() ? voice.level * fade : voice.there ? voice.level : 0;
 	}
 
 	/** Lines for {@code /deepworld audio now}. */

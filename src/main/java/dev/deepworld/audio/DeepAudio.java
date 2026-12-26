@@ -5,14 +5,17 @@ import dev.deepworld.audio.AudioSettings.Scene;
 import dev.deepworld.world.DeepConfig;
 import dev.deepworld.world.DeepPack;
 import dev.deepworld.world.DeepWorldState;
+import dev.deepworld.worldgen.DebugChat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -92,12 +95,13 @@ public final class DeepAudio {
 		HAS.clear();
 		DELIVERIES.clear();
 		REFUSED.clear();
-		BiomeMusic.reset();
+		BiomeSounds.reset();
+		Sliders.stop();
 		LISTENERS.clear();
 	}
 
 	public static void onJoin(ServerPlayer player) {
-		LISTENERS.put(player.getUUID(), new Listener(player, BiomeMusic.silentForNewcomer()));
+		LISTENERS.put(player.getUUID(), new Listener(player, BiomeSounds.silentForNewcomer()));
 	}
 
 	public static void onLeave(ServerPlayer player) {
@@ -111,11 +115,11 @@ public final class DeepAudio {
 	}
 
 	private static Listener listener(ServerPlayer player) {
-		return LISTENERS.computeIfAbsent(player.getUUID(), id -> new Listener(player, BiomeMusic.silentForNewcomer()));
+		return LISTENERS.computeIfAbsent(player.getUUID(), id -> new Listener(player, BiomeSounds.silentForNewcomer()));
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (loaded == null && !BiomeMusic.isSilenced()) {
+		if (loaded == null && !BiomeSounds.isSilenced()) {
 			return;
 		}
 		int tick = server.getTickCount();
@@ -137,9 +141,9 @@ public final class DeepAudio {
 		return loaded != null && !loaded.hash.isEmpty() && loaded.hash.equals(HAS.get(player.getUUID()));
 	}
 
-	/** Whether to send this player the audio without being asked: they have the visual pack, and there's a scene to hear. */
+	/** Whether to send this player the audio without being asked: they have the visual pack, and there's something to hear. */
 	private static boolean getsPack(ServerPlayer player) {
-		return loaded != null && !loaded.url.isEmpty() && loaded.folder.hasScenes() && !has(player) && !loaded.hash.equals(REFUSED.get(player.getUUID()))
+		return loaded != null && !loaded.url.isEmpty() && loaded.folder.hasAnything() && !has(player) && !loaded.hash.equals(REFUSED.get(player.getUUID()))
 			&& DeepPack.hasPack(player) && DeepWorldState.get(player.level().getServer().overworld()).isRevealed();
 	}
 
@@ -167,6 +171,7 @@ public final class DeepAudio {
 	private static void arrived(ServerPlayer player, Delivery delivery) {
 		DELIVERIES.remove(player.getUUID());
 		REFUSED.remove(player.getUUID());
+		listener(player).restartBed();
 		DeepPack.endStaging(player);
 		if (delivery.then != null) {
 			delivery.then.run();
@@ -194,8 +199,17 @@ public final class DeepAudio {
 
 	/** Reads the folder in the background and says what's wrong with it. use: also put it in use, if nothing is. */
 	static void load(MinecraftServer server, boolean use, Consumer<Component> answer) {
-		Set<String> biomes = server.registryAccess().lookupOrThrow(Registries.BIOME).keySet().stream()
+		load(server, use, answer, folder -> { });
+	}
+
+	static Set<String> biomes(MinecraftServer server) {
+		return server.registryAccess().lookupOrThrow(Registries.BIOME).keySet().stream()
 			.filter(id -> id.getNamespace().equals(DeepWorld.MOD_ID)).map(id -> id.getPath()).collect(Collectors.toSet());
+	}
+
+	/** then: on the server thread, with what was read, or null if that failed. */
+	static void load(MinecraftServer server, boolean use, Consumer<Component> answer, Consumer<AudioFolder> then) {
+		Set<String> biomes = biomes(server);
 		files.execute(() -> {
 			try {
 				boolean made = AudioExample.write(folder());
@@ -210,12 +224,16 @@ public final class DeepAudio {
 						use(server, folder, pack, hash, answer);
 					}
 					AudioCommands.report(folder, use, answer);
+					then.accept(folder);
 				});
 			} catch (InterruptedException e) {
 				Thread.currentThread().interrupt();
 			} catch (Exception e) {
 				DeepWorld.LOGGER.error("Deep World: couldn't read the audio folder", e);
-				server.execute(() -> answer.accept(Component.literal("Couldn't read the audio folder: " + e.getMessage()).withStyle(net.minecraft.ChatFormatting.RED)));
+				server.execute(() -> {
+					answer.accept(Component.literal("Couldn't read the audio folder: " + e.getMessage()).withStyle(net.minecraft.ChatFormatting.RED));
+					then.accept(null);
+				});
 			}
 		});
 	}
@@ -227,11 +245,9 @@ public final class DeepAudio {
 		String url = same ? before.url : pack == null ? "" : DeepPack.serve("/deepworld-audio-" + hash.substring(0, 12) + ".zip", pack);
 		loaded = new Loaded(folder, pack, hash, url);
 		deleteOtherPacks(pack);
-		boolean biomesChanged = BiomeMusic.silence(server, folder.hasScenes());
-		if (biomesChanged && !server.getPlayerList().getPlayers().isEmpty()) {
-			answer.accept(Component.literal(folder.hasScenes()
-				? "Scenes are now in use for the first time since the server started. Rejoin once, so the game's own music doesn't try to play over them."
-				: "No scenes in use any more. Rejoin to get the game's own music back as it was."));
+		AudioFiles.tidy(folder(), folder.files().values());
+		if (BiomeSounds.apply(server, folder.settings(), folder.hasScenes()) && !server.getPlayerList().getPlayers().isEmpty()) {
+			answer.accept(Component.literal("Rejoin once: your game learns which beds the biomes have, and that scenes replace its own music, only when it joins."));
 		}
 		if (before != null && !same && before.pack != null) {
 			DeepPack.stopServing("/deepworld-audio-" + before.hash.substring(0, 12) + ".zip");
@@ -314,6 +330,9 @@ public final class DeepAudio {
 			if (loadedIt) {
 				// Loading any pack stops every sound.
 				listener(player).lostSounds();
+				if (has(player) && !DELIVERIES.containsKey(id)) {
+					listener(player).restartBed();
+				}
 			}
 			return;
 		}
@@ -350,13 +369,43 @@ public final class DeepAudio {
 
 	/** Back to what fits where the player is. */
 	static void normal(ServerPlayer player) {
+		listener(player).mix(Mix.NONE);
+		listener(player).pretend(Double.NaN);
+	}
+
+	/** Something happened that a cue may go with (see AudioReader.EVENTS). On the server thread. */
+	public static void event(String what, ServerLevel level, Vec3 at) {
+		if (loaded == null || loaded.folder.settings().cues.isEmpty()) {
+			return;
+		}
+		for (ServerPlayer player : level.players()) {
+			if (has(player) && !DELIVERIES.containsKey(player.getUUID())) {
+				listener(player).event(what, at, loaded.folder);
+			}
+		}
+	}
+
+	/** Null if nothing is in use. */
+	static AudioFolder inUse() {
+		return loaded == null ? null : loaded.folder;
+	}
+
+	static Listener of(ServerPlayer player) {
+		return listener(player);
+	}
+
+	static boolean canHear(ServerPlayer player) {
+		return has(player);
+	}
+
+	static void noDepth(ServerPlayer player) {
 		listener(player).pretend(Double.NaN);
 	}
 
 	/** Pretends the player is at a depth. Null, or why not. */
 	static String depth(ServerPlayer player, int y) {
-		if (loaded == null || !loaded.folder.hasScenes()) {
-			return "No scenes that start by themselves are in use. Run /deepworld audio reload and see what it says.";
+		if (loaded == null || !loaded.folder.hasScenes() && loaded.folder.settings().cues.isEmpty()) {
+			return "No scenes or cues that start by themselves are in use. Run /deepworld audio reload and see what it says.";
 		}
 		if (loaded.url.isEmpty()) {
 			return NO_SERVER;
@@ -418,6 +467,11 @@ public final class DeepAudio {
 
 	private static void begin(ServerPlayer player, String name) {
 		Listener listener = listener(player);
+		if (loaded.folder.settings().cues.get(name) instanceof AudioSettings.Cue cue) {
+			// Over what's playing, to hear how they go together.
+			player.sendSystemMessage(DebugChat.auto("Playing " + name + ": " + listener.cue(cue, null)));
+			return;
+		}
 		// The game's own music, or a scene, would play over it.
 		listener.silence();
 		listener.normal();
@@ -433,21 +487,14 @@ public final class DeepAudio {
 					.append(folder.files().get(layer.file()).channels() == 2 ? ", stereo" : "");
 			}
 			said.append("\nuntil /deepworld audio play off");
-			playback = AudioPlayback.scene(scene, folder.files(), player, listener::pretendedDepth, 0, sender);
-		} else if (settings.cues.containsKey(name)) {
-			var cue = settings.cues.get(name);
-			var random = player.getRandom();
-			String file = cue.files().get(random.nextInt(cue.files().size()));
-			float pitch = cue.pitch() == null ? 1 : (float) (cue.pitch()[0] + random.nextDouble() * (cue.pitch()[1] - cue.pitch()[0]));
-			said.append(": ").append(file).append(String.format(java.util.Locale.ROOT, ", pitch %.2f", pitch));
-			playback = AudioPlayback.once(name, folder.files().get(file), pitch, SoundSource.AMBIENT, player, sender);
+			playback = AudioPlayback.scene(scene, folder.files(), player, listener::levelAsked, 0, sender);
 		} else if (settings.beds.containsKey(name)) {
 			said.append(", once through (in its biome it will loop without a seam)");
-			playback = AudioPlayback.once(name, folder.files().get(settings.beds.get(name).file()), 1, SoundSource.AMBIENT, player, sender);
+			playback = AudioPlayback.once(name, folder.files().get(settings.beds.get(name).file()), settings.beds.get(name).volume(), 1, SoundSource.AMBIENT, player, sender);
 		} else {
-			playback = AudioPlayback.once(name, folder.files().get(name), 1, SoundSource.MUSIC, player, sender);
+			playback = AudioPlayback.once(name, folder.files().get(name), 0, 1, SoundSource.MUSIC, player, sender);
 		}
 		listener.ask(playback);
-		player.sendSystemMessage(dev.deepworld.worldgen.DebugChat.auto(said.toString()));
+		player.sendSystemMessage(DebugChat.auto(said.toString()));
 	}
 }

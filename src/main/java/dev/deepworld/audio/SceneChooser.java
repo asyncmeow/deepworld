@@ -13,8 +13,8 @@ final class SceneChooser {
 	private static final double STRANGE = -500;
 	private static final double ALIEN = -1200;
 
-	/** biome: without its namespace, or "" outside the deep biomes. */
-	record Spot(double y, String biome) {
+	/** biome: without its namespace, or "" outside the deep biomes. place: "" for none. */
+	record Spot(double y, String biome, String place) {
 		String zone() {
 			return y > STRANGE ? "faint" : y > ALIEN ? "strange" : "alien";
 		}
@@ -25,21 +25,22 @@ final class SceneChooser {
 
 	/** Every scene that fits, the one to play first: the highest priority, then place over biome over depth, then the narrowest depths, then the first written. */
 	static List<Scene> fitting(Collection<Scene> scenes, Spot spot) {
-		return scenes.stream().filter(scene -> fits(scene.when(), spot))
+		return scenes.stream().filter(scene -> startsItself(scene) && fits(scene.when(), spot))
 			.sorted(Comparator.comparingInt((Scene scene) -> -scene.priority()).thenComparingInt(scene -> -exactness(scene.when()))
 				.thenComparingDouble(scene -> height(scene.when()))).toList();
 	}
 
-	/** Whether a scene can start by itself. Places come later (step 6 of the plan). */
+	/** Whether a scene can start by itself. */
 	static boolean startsItself(Scene scene) {
-		return exactness(scene.when()) > 0 && scene.when().place() == null;
+		return exactness(scene.when()) > 0;
 	}
 
-	private static boolean fits(When when, Spot spot) {
-		return exactness(when) > 0 && when.place() == null
+	/** A when that says nothing fits everywhere. */
+	static boolean fits(When when, Spot spot) {
+		return (when.place() == null || when.place().equals(spot.place()))
 			&& (when.depth() == null || spot.y <= when.depth()[0] && spot.y >= when.depth()[1])
 			&& (when.zone() == null || when.zone().equals(spot.zone()))
-			&& (when.biomes().isEmpty() || when.biomes().contains(spot.biome));
+			&& (when.biomes().isEmpty() || AudioSettings.covers(when.biomes(), spot.biome));
 	}
 
 	private static int exactness(When when) {

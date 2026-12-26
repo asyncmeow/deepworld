@@ -12,8 +12,9 @@ final class AudioExample {
 		#                             /deepworld audio reload   uses it
 		#                             /deepworld audio play <name of a scene, cue, bed or file>
 		#                             /deepworld audio now      says what you're hearing and why
+		#                             /deepworld audio sliders  opens a page to mix on
 		#
-		# Put WAV files in music/ and cues/ and take the # off the lines below to try them.
+		# Put WAV files in music/, cues/ and beds/ and take the # off the lines below to try them.
 		# Everything you can write here: docs/audio-setup.md in Deep World's repository.
 
 		# A scene plays while something is true. Its layers start together.
@@ -37,11 +38,16 @@ final class AudioExample {
 		#every = [20, 90]
 		#files = ["cues/drip_1.wav", "cues/drip_2.wav"]
 		#pitch = [0.9, 1.1]
+		#from  = { distance = [6, 14] }      # blocks away; mono only
 
 		# A bed is a stereo loop that belongs to a biome.
 		#[bed.lattice]
 		#biome = "lattice"
-		#file  = "music/lattice_bed.wav"
+		#file  = "beds/lattice.wav"
+
+		#[bed.descent]
+		#biome = "others"                    # every deep biome no other bed names
+		#file  = "beds/descent.wav"
 		""";
 
 	private AudioExample() {
@@ -54,6 +60,7 @@ final class AudioExample {
 		}
 		Files.createDirectories(folder.resolve("music"));
 		Files.createDirectories(folder.resolve("cues"));
+		Files.createDirectories(folder.resolve("beds"));
 		Files.writeString(folder.resolve("audio.toml"), TOML);
 		return true;
 	}

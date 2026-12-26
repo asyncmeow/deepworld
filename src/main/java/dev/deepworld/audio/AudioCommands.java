@@ -1,9 +1,11 @@
 package dev.deepworld.audio;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
@@ -48,8 +50,8 @@ public final class AudioCommands {
 			}))
 			.then(Commands.literal("depth")
 				.then(Commands.literal("off").executes(context -> {
-					DeepAudio.normal(context.getSource().getPlayerOrException());
-					context.getSource().sendSuccess(() -> Component.literal("Back to normal"), false);
+					DeepAudio.noDepth(context.getSource().getPlayerOrException());
+					context.getSource().sendSuccess(() -> Component.literal("Back to your own depth"), false);
 					return 1;
 				}))
 				.then(Commands.argument("y", IntegerArgument.integer(-2032, -65)).executes(context -> {
@@ -62,11 +64,73 @@ public final class AudioCommands {
 					context.getSource().sendSuccess(() -> Component.literal("Scenes play as if you were at Y " + y + ", until /deepworld audio depth off"), false);
 					return 1;
 				})))
+			.then(Commands.literal("solo").then(Commands.argument("layer", StringArgument.greedyString())
+				.executes(context -> mix(context.getSource(), StringArgument.getString(context, "layer"), true))))
+			.then(Commands.literal("mute").then(Commands.argument("layer", StringArgument.greedyString())
+				.executes(context -> mix(context.getSource(), StringArgument.getString(context, "layer"), false))))
+			.then(Commands.literal("volume").then(Commands.argument("decibels", DoubleArgument.doubleArg(-120, 0))
+				.then(Commands.argument("layer", StringArgument.greedyString())
+					.executes(context -> volume(context.getSource(), DoubleArgument.getDouble(context, "decibels"), StringArgument.getString(context, "layer"))))))
+			.then(Commands.literal("sliders").executes(context -> {
+				var player = context.getSource().getPlayerOrException();
+				try {
+					String url = Sliders.open(player);
+					context.getSource().sendSuccess(() -> Component.empty().append(Sliders.link(url))
+						.append(Component.literal("\nIn a browser on the computer the server runs on, unless audio_sliders_address in config/deepworld.properties is set. The link is for you only.").withStyle(ChatFormatting.GRAY)), false);
+					return 1;
+				} catch (java.io.IOException e) {
+					context.getSource().sendFailure(Component.literal("Couldn't open the page: " + e.getMessage() + ". Another port can be set as audio_sliders_port in config/deepworld.properties."));
+					return 0;
+				}
+			}))
 			.then(Commands.literal("now").executes(context -> {
 				String text = DeepAudio.now(context.getSource().getPlayerOrException());
 				context.getSource().sendSuccess(() -> dev.deepworld.worldgen.DebugChat.auto(text), false);
 				return 1;
 			}));
+	}
+
+	/** The layers someone means, or an empty list, having said so. */
+	private static List<String> layers(CommandSourceStack source, String typed) {
+		AudioFolder folder = DeepAudio.inUse();
+		if (folder == null) {
+			source.sendFailure(Component.literal("No audio is in use. Run /deepworld audio reload and see what it says."));
+			return List.of();
+		}
+		List<String> keys = Mix.find(folder.settings().scenes.values(), typed);
+		if (keys.isEmpty()) {
+			List<String> all = folder.settings().scenes.values().stream().flatMap(scene -> scene.layers().stream()).map(layer -> Mix.names(layer).getLast()).distinct().toList();
+			source.sendFailure(Component.literal("No layer \"" + typed + "\"." + AudioReader.suggest(typed, all) + " There are: " + String.join(", ", all)));
+		}
+		return keys;
+	}
+
+	private static int mix(CommandSourceStack source, String typed, boolean solo) throws CommandSyntaxException {
+		Listener listener = DeepAudio.of(source.getPlayerOrException());
+		List<String> keys = layers(source, typed);
+		if (keys.isEmpty()) {
+			return 0;
+		}
+		Mix mix = listener.mix();
+		boolean on = !(solo ? mix.solo() : mix.muted()).containsAll(keys);
+		listener.mix(solo ? mix.withSolo(keys, on) : mix.withMuted(keys, on));
+		source.sendSuccess(() -> Component.literal((solo ? on ? "Only " : "No longer only " : on ? "Muted " : "Unmuted ") + typed + (on ? ". The same again undoes it; play off undoes all." : "")), false);
+		return 1;
+	}
+
+	private static int volume(CommandSourceStack source, double decibels, String typed) throws CommandSyntaxException {
+		Listener listener = DeepAudio.of(source.getPlayerOrException());
+		List<String> keys = layers(source, typed);
+		if (keys.isEmpty()) {
+			return 0;
+		}
+		AudioSettings.Volume volume = new AudioSettings.Volume(decibels, List.of());
+		listener.mix(listener.mix().withVolume(keys, volume));
+		var where = DeepAudio.inUse().settings().scenes.values().stream().flatMap(scene -> java.util.stream.IntStream.range(0, scene.layers().size())
+			.filter(i -> keys.contains(Mix.key(scene.name(), i))).mapToObj(i -> "" + scene.layers().get(i).line())).toList();
+		source.sendSuccess(() -> Component.literal("Trying it, for you only, until play off. To keep it, in the layer at line " + String.join(" and ", where)
+			+ " of audio.toml:\nvolume = " + Sliders.write(volume)), false);
+		return 1;
 	}
 
 	private static int load(CommandSourceStack source, boolean use) {

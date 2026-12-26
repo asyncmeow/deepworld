@@ -44,6 +44,9 @@ public final class EngineManager {
 			return;
 		}
 
+		if (active.travelled == 0) {
+			dev.deepworld.audio.DeepAudio.event("engine_fires", level, active.center);
+		}
 		active.center = active.center.add(active.path.direction.scale(SPEED));
 		active.travelled += SPEED;
 		carveCapsule(level, BlockPos.containing(active.center), 3);

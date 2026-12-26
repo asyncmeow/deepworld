@@ -97,7 +97,7 @@ final class AudioFiles {
 		}
 	}
 
-	private static String hash(byte[] bytes) {
+	static String hash(byte[] bytes) {
 		try {
 			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes));
 		} catch (java.security.NoSuchAlgorithmException e) {
@@ -122,6 +122,20 @@ final class AudioFiles {
 
 	static Path cache(Path folder) throws IOException {
 		return Files.createDirectories(folder.resolve(".cache"));
+	}
+
+	/** Deletes conversions nothing uses any more. */
+	static void tidy(Path folder, java.util.Collection<Ready> used) {
+		var keep = used.stream().map(file -> file.ogg().getFileName().toString()).collect(java.util.stream.Collectors.toSet());
+		try (var old = Files.newDirectoryStream(cache(folder), "*.ogg")) {
+			for (Path one : old) {
+				if (!keep.contains(one.getFileName().toString())) {
+					Files.delete(one);
+				}
+			}
+		} catch (IOException e) {
+			dev.deepworld.DeepWorld.LOGGER.info("Deep World: couldn't tidy the audio cache: {}", e.toString());
+		}
 	}
 
 	private static Path convert(Path folder, String name, Path path) throws BadFile, IOException, InterruptedException {

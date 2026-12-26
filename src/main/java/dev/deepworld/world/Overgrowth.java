@@ -199,6 +199,7 @@ public final class Overgrowth {
 				(big ? 0.45F : 0.6F) + level.getRandom().nextFloat() * 0.2F);
 			if (big) {
 				level.playSound(null, heart.pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2.5F, 0.7F);
+				dev.deepworld.audio.DeepAudio.event("big_heart", level, net.minecraft.world.phys.Vec3.atCenterOf(heart.pos));
 			}
 			for (BlockPos catalyst : heart.catalysts) {
 				level.sendParticles(ParticleTypes.SCULK_SOUL, catalyst.getX() + 0.5, catalyst.getY() + 1.15, catalyst.getZ() + 0.5, 3, 0.2, 0.0, 0.2, 0.02);

@@ -291,6 +291,7 @@ public final class UpdraftCharge extends SimplePolymerItem {
 					// The shards went with the air.
 					popOff(fuse.level, fuse.entity, 0);
 				} else {
+					dev.deepworld.audio.DeepAudio.event("updraft_charge", fuse.level, centre(fuse.entity));
 					remove(fuse.level, fuse.entity);
 					fuse.blast.start();
 					BLASTS.add(fuse.blast);

@@ -57,11 +57,40 @@ public final class AudioSettings {
 	public record Scene(String name, When when, double fadeIn, double fadeOut, boolean asksToFade, double loopAt, double[] pause, int priority, List<Layer> layers, int line) {
 	}
 
-	public record Cue(String name, When when, String on, double[] every, List<String> files, double[] pitch, boolean fromEvent, double[] distance,
+	/** volume and duck in dB, duckFor in seconds (0: doesn't turn the scenes down), range and distance in blocks. */
+	public record Cue(String name, When when, String on, double[] every, List<String> files, double volume, double[] pitch, boolean fromEvent, double[] distance,
 		double range, double duck, double duckFor, int line) {
+		/** Whether it's heard from somewhere, not just by the player. */
+		boolean placed() {
+			return fromEvent || distance != null;
+		}
 	}
 
-	public record Bed(String name, List<String> biomes, String file, int line) {
+	/** others: also every deep biome that no bed names. */
+	public record Bed(String name, List<String> biomes, boolean others, double volume, String file, int line) {
+	}
+
+	/** The bed of a biome (without its namespace), or null. */
+	public Bed bedFor(String biome) {
+		Bed others = null;
+		Bed family = null;
+		for (Bed bed : beds.values()) {
+			if (bed.biomes.contains(biome)) {
+				return bed;
+			}
+			if (covers(bed.biomes, biome)) {
+				family = bed;
+			}
+			if (bed.others) {
+				others = bed;
+			}
+		}
+		return family != null ? family : others;
+	}
+
+	/** Whether a list of biomes takes in this one. The shards of the shard fields have biomes of their own. */
+	static boolean covers(List<String> biomes, String biome) {
+		return biomes.contains(biome) || biome.startsWith("shard_") && biomes.contains("shard_fields");
 	}
 
 	/** Every file named, with a line that names it. */

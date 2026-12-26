@@ -25,13 +25,30 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 	private static final long BIGGEST_PACK = 250L * 1024 * 1024;
 	/** How far away a mono sound is silent. Large, so the player's own movement doesn't change how loud it is (docs/audio-design.md). */
 	static final int RANGE = 10000;
+	/** Seconds. */
+	private static final double LONG_CUE = 15;
 	static final String NAMESPACE = "deepworld_audio";
-	/** For BiomeMusic: ten minutes of nothing. */
+	/** For BiomeSounds: ten minutes of nothing. */
 	static final String SILENCE = "silence";
 
 	/** Whether any scene starts by itself. */
 	boolean hasScenes() {
 		return settings.scenes.values().stream().anyMatch(SceneChooser::startsItself);
+	}
+
+	/** Whether players would hear anything without a command. */
+	boolean hasAnything() {
+		return hasScenes() || !settings.cues.isEmpty() || !settings.beds.isEmpty();
+	}
+
+	/** The name of a bed's sound event. Clients are told it with the biomes, before they have the pack, so it gives nothing away. */
+	static String eventFor(AudioSettings.Bed bed) {
+		return "b" + AudioFiles.hash(bed.name().getBytes(StandardCharsets.UTF_8)).substring(0, 12);
+	}
+
+	/** Each file of a cue has a sound event with that cue's range. */
+	static String eventFor(AudioSettings.Cue cue, String file) {
+		return "c" + AudioFiles.hash((cue.name() + "\n" + file).getBytes(StandardCharsets.UTF_8)).substring(0, 12);
 	}
 
 	boolean ok() {
@@ -76,6 +93,14 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 				problems.add(new AudioProblem(false, bed.line(), bed.file() + " is mono. It works, but a bed can be stereo."));
 			}
 		});
+		for (AudioSettings.Cue cue : settings.cues.values()) {
+			for (String name : cue.files()) {
+				Ready file = ready.get(name);
+				if (file != null && file.channels() == 2 && cue.placed()) {
+					problems.add(new AudioProblem(false, cue.line(), name + " is stereo, so it can't come from a direction or get quieter further away. Export it in mono."));
+				}
+			}
+		}
 		return new AudioFolder(settings, ready, problems);
 	}
 
@@ -135,6 +160,17 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 				sounds.append(sounds.length() > 1 ? "," : "").append("\"").append(file.id()).append("\":{\"sounds\":[{\"name\":\"deepworld_audio:").append(file.id())
 					.append("\",\"stream\":true,\"attenuation_distance\":").append(RANGE).append("}]}");
 			}
+			for (AudioSettings.Bed bed : settings.beds.values()) {
+				// The game wants a volume above 0 here.
+				double volume = Math.max(1e-6, AudioSettings.Volume.gain(bed.volume()));
+				event(sounds, eventFor(bed), files.get(bed.file()), true, RANGE, volume);
+			}
+			for (AudioSettings.Cue cue : settings.cues.values()) {
+				for (String name : new java.util.LinkedHashSet<>(cue.files())) {
+					// Short ones are kept in memory: only 8 files can be streamed at once, and the music needs those.
+					event(sounds, eventFor(cue, name), files.get(name), files.get(name).seconds() > LONG_CUE, cue.placed() ? (int) Math.ceil(cue.range()) : RANGE, 1);
+				}
+			}
 			try (var silence = AudioFolder.class.getResourceAsStream("/deepworld_audio/silence.ogg")) {
 				add(zip, "assets/deepworld_audio/sounds/silence.ogg", silence.readAllBytes());
 			}
@@ -152,6 +188,11 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 		Path pack = part.resolveSibling("pack-" + AudioFiles.hash(part) + ".zip");
 		Files.move(part, pack, StandardCopyOption.REPLACE_EXISTING);
 		return pack;
+	}
+
+	private static void event(StringBuilder sounds, String id, Ready file, boolean stream, int range, double volume) {
+		sounds.append(",\"").append(id).append("\":{\"sounds\":[{\"name\":\"deepworld_audio:").append(file.id()).append("\",\"stream\":").append(stream)
+			.append(",\"attenuation_distance\":").append(range).append(",\"volume\":").append(String.format(Locale.ROOT, "%.6f", volume)).append("}]}");
 	}
 
 	private static void add(ZipOutputStream zip, String name, byte[] data) throws IOException {

@@ -516,6 +516,18 @@ public final class OtherHole implements AnchorSystem.Anchored {
 		}
 	}
 
+	/** Whether a point is inside one of the shafts built so far. */
+	static boolean isInside(ServerLevel level, Vec3 pos) {
+		DeepWorldState state = DeepWorldState.get(level);
+		for (long packed : state.anchorPlacements(ID)) {
+			Layout layout = LAYOUTS.computeIfAbsent(packed, key -> layoutFor(state, BlockPos.of(key), level.getSeed()));
+			if (layout != null && layout.contains(pos)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static void tickBeacon(ServerLevel level, Layout layout) {
 		BlockPos beacon = layout.beacon();
 		Vec3 beaconCentre = Vec3.atCenterOf(beacon);

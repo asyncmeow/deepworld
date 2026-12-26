@@ -29,7 +29,11 @@ final class AudioReader {
 	private static final double USUAL_FADE_OUT = 4;
 	private static final List<String> ZONES = List.of("faint", "strange", "alien");
 	private static final List<String> PLACES = List.of("last_village", "other_hole");
-	private static final List<String> EVENTS = List.of("engine_fires", "updraft_charge", "big_heart");
+	/** Not something that happens in the world: the first time a player is where the cue's when says. */
+	static final String FIRST_VISIT = "first_visit";
+	private static final List<String> EVENTS = List.of("engine_fires", "updraft_charge", "big_heart", FIRST_VISIT);
+	/** Instead of a biome's name, for a bed. */
+	private static final String OTHERS = "others";
 	private static final Pattern HEADER = Pattern.compile("^\\s*(\\[\\[?)\\s*([^\\[\\]]+?)\\s*]]?\\s*(#.*)?$");
 	private static final Pattern KEY = Pattern.compile("^\\s*(\"[^\"]*\"|'[^']*'|[A-Za-z0-9_-]+)\\s*=");
 	private static final Pattern DB = Pattern.compile("([+-]?\\d+(?:\\.\\d+)?)\\s*dB", Pattern.CASE_INSENSITIVE);
@@ -63,6 +67,19 @@ final class AudioReader {
 		root.children("scene").forEach((name, section) -> settings.scenes.put(name, reader.scene(name, section)));
 		root.children("cue").forEach((name, section) -> settings.cues.put(name, reader.cue(name, section)));
 		root.children("bed").forEach((name, section) -> settings.beds.put(name, reader.bed(name, section)));
+		Map<String, String> bedOf = new HashMap<>();
+		for (Bed bed : settings.beds.values()) {
+			List<String> in = new ArrayList<>(bed.biomes());
+			if (bed.others()) {
+				in.add(OTHERS);
+			}
+			for (String biome : in) {
+				String first = bedOf.putIfAbsent(biome, bed.name());
+				if (first != null) {
+					reader.error(reader.lines.getOrDefault("bed." + bed.name() + "/biome", bed.line()), "\"" + biome + "\" already has a bed, \"" + first + "\". A biome has one.");
+				}
+			}
+		}
 		List<String> names = settings.names();
 		for (String name : new TreeSet<>(names)) {
 			if (names.indexOf(name) != names.lastIndexOf(name)) {
@@ -92,6 +109,12 @@ final class AudioReader {
 	}
 
 	private void index(String text) {
+		lines.putAll(lines(text));
+	}
+
+	/** Where each table and each of its settings is written, for messages and for {@link TomlEdit}. */
+	static Map<String, Integer> lines(String text) {
+		Map<String, Integer> lines = new HashMap<>();
 		Map<String, Integer> counts = new HashMap<>();
 		String section = "";
 		int number = 0;
@@ -111,6 +134,7 @@ final class AudioReader {
 				lines.putIfAbsent(section + "/" + key.group(1).replaceAll("[\"']", ""), number);
 			}
 		}
+		return lines;
 	}
 
 	private void error(int line, String text) {
@@ -146,9 +170,7 @@ final class AudioReader {
 			warn(s.line(), "scene \"" + name + "\" has " + layers.size() + " layers. The game plays 8 long files at most, so with more than 3, two scenes may not fit while one fades into the other.");
 		}
 		When when = s.when("when");
-		if (when.place() != null) {
-			warn(s.line("when"), "scene \"" + name + "\" waits for a place, which doesn't work yet. You can play it by name.");
-		} else if (!s.values.containsKey("when")) {
+		if (!s.values.containsKey("when")) {
 			warn(s.line(), "scene \"" + name + "\" has no when, so it only plays by name.");
 		}
 		double[] pause = s.pair("pause", 0, 86400);
@@ -160,7 +182,7 @@ final class AudioReader {
 	}
 
 	private Cue cue(String name, Section s) {
-		s.known("when", "on", "every", "files", "pitch", "from", "range", "duck");
+		s.known("when", "on", "every", "files", "volume", "pitch", "from", "range", "duck");
 		String on = s.choice("on", EVENTS);
 		double[] every = s.pair("every", 0.5, 86400);
 		if (!s.values.containsKey("on") && !s.values.containsKey("every")) {
@@ -201,18 +223,34 @@ final class AudioReader {
 		} else if (s.values.containsKey("duck")) {
 			error(s.line("duck"), "duck looks like { scenes = \"-12 dB\", for = 8 }.");
 		}
+		if (FIRST_VISIT.equals(on)) {
+			if (!s.values.containsKey("when")) {
+				error(s.line("on"), "on = \"first_visit\" needs a when: the place, biome or depth someone reaches for the first time.");
+			}
+			if (fromEvent) {
+				error(s.line("from"), "a first visit doesn't happen anywhere in particular. Leave from out, or use { distance = [6, 14] }.");
+			}
+		}
+		// Twice as far as it can be, so it's still half as loud there.
+		double range = s.number("range", distance != null ? Math.max(16, distance[1] * 2) : 64, 1, 1000);
+		if (distance != null && distance[1] >= range) {
+			warn(s.line("range"), "cue \"" + name + "\" can play " + text(distance[1]) + " blocks away, but is silent from " + text(range) + " (range).");
+		}
 		double[] pitch = s.pair("pitch", 0.5, 2);
-		return new Cue(name, s.when("when"), on, every, files, pitch, fromEvent, distance, s.number("range", 16, 1, 1000), duck, duckFor, s.line());
+		double volume = s.values.containsKey("volume") ? s.decibels("volume", s.values.get("volume")) : 0;
+		return new Cue(name, s.when("when"), on, every, files, volume, pitch, fromEvent, distance, range, duck, duckFor, s.line());
 	}
 
 	private Bed bed(String name, Section s) {
-		s.known("biome", "file");
-		List<String> in = s.biomes("biome");
+		s.known("biome", "file", "volume");
+		boolean others = s.strings("biome").contains(OTHERS);
+		List<String> in = s.biomes("biome", OTHERS);
 		if (!s.values.containsKey("biome")) {
 			error(s.line(), "bed \"" + name + "\" needs a biome.");
 		}
 		String file = s.file("file");
-		return new Bed(name, in, file == null ? "" : file, s.line("file"));
+		double volume = s.values.containsKey("volume") ? s.decibels("volume", s.values.get("volume")) : 0;
+		return new Bed(name, in, others, volume, file == null ? "" : file, s.line("file"));
 	}
 
 	// Values ----------------------------------------------------------------------------------------------
@@ -303,8 +341,9 @@ final class AudioReader {
 			return value;
 		}
 
-		List<String> biomes(String key) {
-			List<String> found = strings(key);
+		/** except: names that may be there without being a biome; they're left out. */
+		List<String> biomes(String key, String... except) {
+			List<String> found = strings(key).stream().filter(name -> !List.of(except).contains(name)).toList();
 			for (String biome : found) {
 				if (!biomes.contains(biome)) {
 					error(line(key), "there's no deep biome \"" + biome + "\"." + suggest(biome, biomes));

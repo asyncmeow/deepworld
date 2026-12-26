@@ -16,11 +16,14 @@ public final class DeepConfig {
 		"resource_pack_url", "",
 		"resource_pack_host", "",
 		"resource_pack_port", "0",
+		"audio_sliders_address", "",
+		"audio_sliders_port", "",
 		"charge_energy", "",
 		"charge_softest", "",
 		"charge_reach", "");
 	private static final String HEADER = "Deep World. resource_pack_url: where clients download the pack (leave empty to serve it"
 		+ " from the mod itself, on resource_pack_host:resource_pack_port; port 0 = game port + 2)."
+		+ " audio_sliders_address, audio_sliders_port: where /deepworld audio sliders serves its page (empty = this computer only, game port + 3)."
 		+ " charge_energy, charge_softest, charge_reach: updraft charge strength (empty = default; /deepworld charge sets them).";
 
 	private DeepConfig() {
