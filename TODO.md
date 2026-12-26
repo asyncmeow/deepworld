@@ -1044,3 +1044,7 @@ Seen, not changed:
   - Merging players' files: the MultiView add-on for Flashback, whose README lists nothing newer than 26.1. Not needed to cut between players: export each view and line them up in the video editor.
 - [ ] Not tried: opening a recording in Flashback itself, and voice (needs players with the Simple Voice Chat mod; the vanilla client can't speak).
 
+## Audio (Luna's music), 26 Dec
+
+- [x] Listening test (step 1 of `docs/audio-design.md`), on the throwaway branch `claude/tender-feynman-d9azzm`: the fader measures smooth enough. Results at the end of that document.
+- [ ] Owner and Luna: listen to the recordings. Not checked by ear, over a real network, or with real clips.

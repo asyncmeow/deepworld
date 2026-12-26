@@ -1,7 +1,7 @@
 # Audio for Deep World: design
 
 **Status: draft, 25 Dec 2026. Nothing here is built or agreed.** Luna has answered the questions, and the design below
-follows her answers. Next: the owner's agreement, then the listening test.
+follows her answers. The listening test has been run: see [Listening test results](#listening-test-results).
 
 What the game can and can't do was read from the 26.4 client's own code (and OpenAL Soft's, for stereo). None of it
 has been heard in a running game yet. Build step 1 is that test.
@@ -264,8 +264,55 @@ only allow that on a secure page or `localhost`, so on her laptop rather than th
 
 ## Still open
 
-- Does the fader sound smooth in the game? The listening test answers this.
+- Does the fader sound smooth to a person? It measures smooth (see the results); the owner and Luna should still listen.
 - For the owner: roughly how many players, and how much download is acceptable on top of today's pack?
 - Should everyone in the same place hear the same thing at the same time, or each their own?
 - Should the reveal get a vanilla-sound score of its own?
 - Only if the fader fails the test: will every player have Simple Voice Chat?
+
+## Listening test results
+
+**Run 26 Dec 2026, on the test branch `claude/tender-feynman-d9azzm` only** (`src/main/java/dev/deepworld/audiotest/`, `tools/audiotest/`: throwaway, not for `main`).
+
+**Verdict: the fader is good enough to build on**, for fades of about 2 s or longer, if packets are sent from our own thread.
+Everything here is measured from recordings; nobody has judged it by ear yet.
+
+**How:** an unmodified 26.4 client with no screen or sound card (Xvfb, software Vulkan, a steady 60 fps), recorded through
+OpenAL Soft's wave writer, with placeholder sounds. Server and client on one machine, so no real network. The client's sound ticks
+were on time (98% came 36 to 57 ms apart; 50 is perfect), so software rendering didn't spoil the timing.
+
+| Question | Result |
+|---|---|
+| Fade smoothness | The level moves in 20 small steps a second, each softened by OpenAL Soft. A 6 s fade stays within 1% of a perfect straight one (0.3% on average), or 3% when even in dB. No clicks: noise above 1.5 kHz is 78 dB below the tone |
+| Short fades | Steps of about 6% of full level for 1 s, 11% for 0.5 s, 21% for 0.25 s. Likely to be heard on steady sounds, so make 2 s the shortest, or bake short fades into the file |
+| Two layers started together | 48 starts: 32 exact to the sample, 16 off by one 10.67 ms mixing block, never more. The offset stays for the whole pass. Block size depends on the player's sound device |
+| Loop seam, sent on the server tick | 18 seams: 23 ms off on average, 56 ms at worst |
+| Loop seam, sent from our own thread | 18 seams: 4 ms off on average, 8 ms at worst. The same with a lagging server |
+| Laggy server (one tick in 10 held up 150 ms) | A 6 s fade sent on the tick stalls for up to 180 ms, then jumps by up to 2 dB. From our own thread it's as smooth as without lag |
+| Stereo bed over a biome border | Carries on with no gap or dip, walking from one biome into another with the same bed. Its own loop point has no measurable error (under 0.01 ms). To a different bed it crossfades in 2 s |
+| Left/right mono pair | Works, with full width (about 50 dB between sides straight left and right, 23 dB at 45 degrees). When the player turned round, the sides were swapped until the entities followed. Can start 10.67 ms apart, like layers |
+| Music slider | Layers follow it exactly and at once. At 0 a layer keeps running silently and is still there when the slider goes back up. The bed ignores it and follows Ambient in the same way |
+| `music_volume` 0 | Confirmed: after vanilla music has faded out in such a biome (15 s), our Music sounds stay silent, new ones too, **even back in a biome with volume 1**. Leaving before the fade ends recovers. With no vanilla music playing, nothing happens |
+
+**What this changes in the design**
+
+- **Own sending thread: needed, not optional,** for fades as well as loops.
+- **A cure for the `music_volume` trap:** give scored biomes a silent track as `background_music`, instead of an empty one. The
+  client then turns the Music category back up by itself, in about 10 s. It uses one of the 8 streamed files. A resource pack
+  load also resets it. This also covers someone arriving from a pale garden. Layers could use another category instead, but then they'd follow another slider.
+- **The entity has to follow the player all the time,** not only during fades: with the entity left behind, being 80 blocks away sideways changed
+  the level by about 1 dB, and would pull the sound to one side.
+- **The client won't smooth fades for us:** it snaps any entity move of more than 64 blocks, and one tick of a 6 s fade is about 83.
+- **Loops should overlap** (fade the tail under the next start), as planned with `loop_at`. An 8 ms error is fine for textures, not for a beat.
+
+**Not checked**
+
+- How it sounds to a person, and with Luna's real clips.
+- A real network (jitter adds to seam errors and makes fade steps uneven), low frame rates, and real sound devices with bigger blocks.
+- The client on Windows or macOS, headphones mode (Directional Audio), and other mods' sound changes.
+- Real vanilla music and a real pale garden (a tone and a test biome stood in for them); more than two layers; the limit of 8 streams.
+- Deep World itself around it: the test ran in an empty flat dimension.
+
+**To repeat it,** on that branch: `tools/audiotest/run.sh main quiet laggy` on Linux (needs are listed in the script; its longer runs were
+put together from the commands used here, and only `smoke` has been run in that form). For real clips, put WAVs in
+`tools/audiotest/clips/` (names in `make_sounds.py`).
