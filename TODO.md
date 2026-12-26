@@ -1048,5 +1048,9 @@ Seen, not changed:
 
 - [x] Listening test (step 1 of `docs/audio-design.md`), on the throwaway branch `claude/tender-feynman-d9azzm`: the fader measures smooth enough. Results at the end of that document.
 - [x] Owner listened to three recordings (26 Dec): the descent piece was fine; the 1 s fade wasn't smooth, so **2 s is the shortest fade**; the loop seams jumped in volume, which was the test sound's fault (no crossfade), not the game's.
-- [ ] For step 2: Luna's instructions explain how a loop's start and ring-out must fit together; `check` warns about loops that get louder at the seam and layer fades under 2 s.
+- [x] Step 2: `config/deepworld/audio/`, `/deepworld audio check|reload|play|stop`, WAV/AIFF/FLAC conversion, a separate audio pack, and Luna's instructions (`docs/audio-setup.md`). Tested with a vanilla client: sounds arrive, play, loop, survive a teleport, change on reload and stop.
+- [ ] Mono files come out 6 dB quieter than stereo ones at the same setting. Written down for Luna; could be evened out by turning stereo down, at the cost of loudness.
+- [ ] Still to come (steps 3 to 6): nothing plays by itself, no fades, layers don't follow depth (they play at their loudest), cues play centred, beds don't loop when played by command.
+- [ ] Not checked for step 2: Windows and macOS, a server on another computer, a pack of real size, two players at once.
+- [ ] Converted files stay in the audio folder's `.cache/` for good. Safe to delete; could be tidied automatically.
 - [ ] Not checked: Luna's own clips, a real network, the 2 s fade by ear.

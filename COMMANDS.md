@@ -6,7 +6,7 @@ Output is coloured: headings gold, labels grey, numbers aqua, pass green, FAIL r
 
 Most commands act on the overworld. `check blockcount` and `check fluidedges` also run in the shadow dimension, via `execute in deepworld:shadow run ...`.
 
-Commands are grouped: `give`, `goto`, `hole`, `place`, `dig`, `sim`, `reveal`, `fill`, `stats`, `check`, `pack`, `debug`. Tab completion lists each group's subcommands.
+Commands are grouped: `give`, `goto`, `hole`, `place`, `dig`, `sim`, `reveal`, `fill`, `stats`, `check`, `pack`, `audio`, `debug`. Tab completion lists each group's subcommands.
 
 ## Items
 
@@ -136,6 +136,17 @@ Worldgen and structure checks. `check blockcount` and `check fluidedges` also wo
 | `pack` | The pack's URL, SHA-1 and size, and each online player's pack state (loaded, pushed, declined, failed_download, timed out...). |
 | `pack push` | Sends the pack to you now, without the staged blackout. |
 | `pack staged` | Sends it to you with the staged blackout (blind, frozen and invulnerable until your client answers, 30 s at most), as players get it the first time they go below the band after the reveal. |
+
+## Audio (`audio`)
+
+Music and sound from `config/deepworld/audio/` (made, with an example, the first time `check` or `reload` runs). How to use it: `docs/audio-setup.md`. Nothing plays by itself yet.
+
+| Command | What it does |
+|---|---|
+| `audio check` | Reads the folder and lists every mistake (red) and note (yellow), with line numbers. Changes nothing. The log has the full list. |
+| `audio reload` | The same, then uses it. With a mistake, the last good settings stay in use. Players who have the audio pack get the new one if a sound changed; what was looping starts again. |
+| `audio play <name>` | Plays a scene, cue, bed or file to you, wherever you are, sending you the audio pack first if needed. Layers that follow depth play at their loudest, and fades aren't applied yet. |
+| `audio stop`, `audio play off` | Silence for you. |
 
 ## Debug toggles (`debug`)
 

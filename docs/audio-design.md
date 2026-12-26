@@ -250,7 +250,8 @@ Each step works on its own and can be shown to Luna.
    slider. Decides whether the fader is good enough. Best with two
    clips of hers (a stereo base and one part to fade in). Ask the owner before launching the client.
 2. **Folder, `check` and pack:** read `audio.toml`, report mistakes, build and send the audio pack, `play` and `stop`.
-   Luna can hear her files in the game. Includes the WAV to Ogg converter and setup instructions for her own server.
+   Luna can hear her files in the game. Includes the WAV to Ogg converter and setup instructions for her own server. **Done 26 Dec**
+   ([audio-setup.md](audio-setup.md)); `reload` came with it.
 3. **Scenes:** depth and biome, fades, loops, pauses, `reload`, `now`, `depth`. No-pack fallback.
 4. **Layers:** volume that follows depth, `solo`, `mute`, `volume`.
 5. **Cues:** random and event cues, positions, ducking.
