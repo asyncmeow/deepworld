@@ -69,6 +69,7 @@ public final class DeepWorld implements ModInitializer {
 			EngineManager.tick(server.overworld());
 			dev.deepworld.world.DeepSpawner.tick(server.overworld());
 			dev.deepworld.world.DeepPack.tick(server);
+			dev.deepworld.audio.DeepAudio.tick(server);
 			dev.deepworld.content.Updraft.tick(server);
 			dev.deepworld.content.UpdraftDrill.tick(server);
 			dev.deepworld.content.UpdraftCharge.tick(server);
@@ -111,8 +112,11 @@ public final class DeepWorld implements ModInitializer {
 		// Before any world loads: old-world data written back into a fresh world folder.
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(dev.deepworld.world.StaleDataCheck::run);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.deepworld.world.DeepPack::start);
+		// After DeepPack: its web server sends the audio too.
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.deepworld.audio.DeepAudio::start);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(dev.deepworld.world.SlowStop::watch);
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.DeepPack.stop());
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.audio.DeepAudio.stop());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.world.Overgrowth.clear(server.overworld()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.deepworld.content.UpdraftCharge.clear());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -128,6 +132,7 @@ public final class DeepWorld implements ModInitializer {
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
 			(handler, server) -> {
 				dev.deepworld.world.DeepPack.onLeave(handler.player);
+				dev.deepworld.audio.DeepAudio.onLeave(handler.player);
 				dev.deepworld.content.Updraft.onLeave(handler.player);
 				dev.deepworld.content.UpdraftDrill.onLeave(handler.player);
 			});

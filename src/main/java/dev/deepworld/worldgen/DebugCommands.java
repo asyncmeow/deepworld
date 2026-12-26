@@ -473,6 +473,7 @@ public final class DebugCommands {
 									return 1;
 								})))))
 				.then(DebugChecks.command())
+				.then(dev.deepworld.audio.AudioCommands.command())
 				.then(Commands.literal("pack")
 					.executes(context -> {
 						var source = context.getSource();

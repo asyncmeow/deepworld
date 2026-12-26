@@ -32,6 +32,11 @@ dependencies {
 		implementation "eu.pb4:${module}:${project.polymer_version}"
 		include "eu.pb4:${module}:${project.polymer_version}"
 	}
+	// Reads audio.toml.
+	for (module in ["core", "toml"]) {
+		implementation "com.electronwill.night-config:${module}:${project.night_config_version}"
+		include "com.electronwill.night-config:${module}:${project.night_config_version}"
+	}
 }
 
 processResources {

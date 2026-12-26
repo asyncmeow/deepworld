@@ -70,6 +70,8 @@ public final class DeepPack {
 	private static String url = "";
 	private static UUID packId = new UUID(0, 0);
 	private static HttpServer http;
+	/** Where our own web server is, for players. */
+	private static String base = "";
 
 	/** Players whose client has the pack loaded right now. */
 	private static final Set<UUID> LOADED = new HashSet<>();
@@ -107,7 +109,7 @@ public final class DeepPack {
 	// Startup ------------------------------------------------------------------------------------
 
 	/** The JDK server's own limits (seconds for a request to arrive and for an answer to be taken, connections at once). */
-	private static final String[][] HTTP_LIMITS = {{"sun.net.httpserver.maxReqTime", "10"}, {"sun.net.httpserver.maxRspTime", "120"},
+	private static final String[][] HTTP_LIMITS = {{"sun.net.httpserver.maxReqTime", "10"}, {"sun.net.httpserver.maxRspTime", "600"},
 		{"jdk.httpserver.maxConnections", "300"}};
 	private static ExecutorService httpThreads;
 
@@ -157,11 +159,38 @@ public final class DeepPack {
 			httpThreads = Executors.newVirtualThreadPerTaskExecutor();
 			http.setExecutor(httpThreads);
 			http.start();
-			url = "http://" + host + ":" + port + path;
+			base = "http://" + host + ":" + port;
+			url = base + path;
 			DeepWorld.LOGGER.info("Deep World: serving the resource pack at {} ({} bytes, sha1 {})", url, zip.length, hash);
 		} catch (IOException e) {
 			DeepWorld.LOGGER.error("Deep World: couldn't serve the resource pack on port {}; set resource_pack_url or resource_pack_port", port, e);
 		}
+	}
+
+	/** Offers a file on the same web server, for the audio pack (the path has to be new). Its address, or "" if there's no server of ours. */
+	public static String serve(String path, Path file) {
+		if (http == null) {
+			return "";
+		}
+		http.createContext(path, exchange -> {
+			exchange.getResponseHeaders().add("Content-Type", "application/zip");
+			exchange.sendResponseHeaders(200, Files.size(file));
+			try (OutputStream out = exchange.getResponseBody()) {
+				Files.copy(file, out);
+			}
+		});
+		return base + path;
+	}
+
+	public static void stopServing(String path) {
+		if (http != null) {
+			http.removeContext(path);
+		}
+	}
+
+	/** Sent, with no final answer from the client yet. */
+	public static boolean isOnItsWay(ServerPlayer player) {
+		return java.util.Set.of("pushed", "accepted", "downloaded").contains(LAST_STATUS.getOrDefault(player.getUUID(), ""));
 	}
 
 	public static void stop() {
@@ -216,6 +245,7 @@ public final class DeepPack {
 		LOADED.remove(player.getUUID());
 		PUSHED.remove(player.getUUID());
 		STAGING.remove(player.getUUID());
+		LAST_STATUS.remove(player.getUUID());
 	}
 
 	/** Sends the pack now (for /deepworld pack push, and returning players). */
