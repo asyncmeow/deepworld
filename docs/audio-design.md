@@ -186,7 +186,7 @@ And from how this mod works:
   music is after the blackout, below the band. The reveal itself can only use vanilla sounds.
 - **The pack is optional.** Players without it keep the vanilla music they'd hear today.
 - **New audio files mean a pack reload:** a few seconds of loading screen, and every sound stops. Settings don't.
-- **A `bed` belongs to the biome,** which clients only learn when they join. Changing one takes a restart.
+- **A `bed` belongs to the biome,** which clients only learn when they join. Changing which biome has which takes a rejoin.
 - **Players keep control.** Layers follow their Music slider, beds the Ambient slider, cues the Ambient or Blocks
   slider. So someone who moves one of them changes the balance between base and layers.
 
@@ -254,10 +254,10 @@ Each step works on its own and can be shown to Luna.
    ([audio-setup.md](audio-setup.md)); `reload` came with it.
 3. **Scenes:** depth and biome, fades, loops, pauses, `reload`, `now`, `depth`. No-pack fallback. **Done 26 Dec** ([how it came out](#scenes-as-built));
    volumes that follow depth came with it.
-4. **Layers:** `solo`, `mute`, `volume`.
-5. **Cues:** random and event cues, positions, ducking.
-6. **Beds and places.** Beds can come earlier if the listening test goes well, since the descent rests on one.
-7. **Sliders:** a page served by her own test server, on that machine only, that edits `audio.toml`.
+4. **Layers:** `solo`, `mute`, `volume`. **Done 26 Dec.**
+5. **Cues:** random and event cues, positions, ducking. **Done 26 Dec** ([how they came out](#cues-beds-places-and-sliders-as-built)), with `first_visit`.
+6. **Beds and places. Done 26 Dec.**
+7. **Sliders:** a page served by her own test server, on that machine only unless told otherwise, that edits `audio.toml`. **Done 26 Dec.**
 8. **Event pass:** merge into the main pack, download size and time with several players, a recording, a page of
    instructions for Luna.
 
@@ -267,7 +267,7 @@ only allow that on a secure page or `localhost`, so on her laptop rather than th
 ## Scenes, as built
 
 - **Choosing** (`SceneChooser`): looked at 4 times a second. A new scene has to fit for a second before it takes over. At most two play at once, one of them fading out.
-- **The game's own music** (`BiomeMusic`): clients start it by themselves from the biome. While a scene is in use, the deep biomes are sent with a silent
+- **The game's own music** (`BiomeSounds`): clients start it by themselves from the biome. While a scene is in use, the deep biomes are sent with a silent
   track instead (it takes one of the 8 streams) and music volume 1. Biomes are only sent when someone joins, so players who were there before are sent
   a stop for their biome's song once a second.
 - **Where no scene fits, or without the pack:** the server plays the biome's own song, with the game's own delays. Biomes meant to be quiet start none, but a
@@ -275,6 +275,24 @@ only allow that on a secure page or `localhost`, so on her laptop rather than th
 - **The audio pack** goes to players who have the visual pack, once the deep world is open and there's a scene. On the first visit it follows the
   visual pack in the same blackout, which waits up to another 60 s for it. Someone whose game refuses it isn't asked again until it changes or they rejoin.
 - **A stereo layer** is cut off when its scene ends, and is back from the next pass if the scene comes back.
+
+## Cues, beds, places and sliders, as built
+
+- **Mixing** (`Mix`): each player's own solos, mutes and tried volumes, only in memory. The audio thread reads them with every change of volume.
+- **Cues** (`Listener.cue`): each file of a cue has its own sound event in the pack, with the cue's `range` as its distance. Up to 15 s they're
+  kept in memory, so they don't take one of the 8 streams. They follow the Ambient slider. Ducking has the same 2 s limit from full to silent as everything else.
+- **Events** come in through `DeepAudio.event`, called where the Engine fires, a charge goes off and a big overgrowth heart beats.
+  First visits are remembered in the world's save.
+- **Beds** (`BiomeSounds`) are the biome's own ambient loop, sent under a neutral name; the biome's other cave noises stay.
+- **A bed that couldn't start stays broken in the client:** it's tried when the biome is entered, and if the pack isn't there yet, or a pack loads
+  over it, the client counts it as playing for good. Only a new player object clears that. So after a pack has loaded, players who have been where there's
+  a bed get a respawn packet for the place they're in (`BiomeSounds.restartBed`), which shows the loading screen for a moment.
+  F3+T on the client breaks it in the same way, and the server can't see that: rejoining helps.
+- **Places** (`Places`): the box of the Last Village's cave, and the Other Holes' own shapes.
+- **The page** (`Sliders`, `sliders.html`): the JDK's own web server, started by the first `audio sliders`. The key in the link stands for the player, is sent as
+  a header, and stops other web pages from using it. Saving changes single values in the text (`TomlEdit`), checks the result, and only then writes it.
+  It can only change numbers and volumes, never file names or conditions.
+- **Unused conversions** in `.cache/` are deleted after a successful `reload`.
 
 ## Still open
 

@@ -139,17 +139,20 @@ Worldgen and structure checks. `check blockcount` and `check fluidedges` also wo
 
 ## Audio (`audio`)
 
-Music and sound from `config/deepworld/audio/` (made, with an example, the first time `check` or `reload` runs). How to use it: `docs/audio-setup.md`. Scenes start by themselves; cues and beds don't yet. With no scenes in use, nothing changes for players.
+Music and sound from `config/deepworld/audio/` (made, with an example, the first time `check` or `reload` runs). How to use it: `docs/audio-setup.md`. Scenes, cues and beds play by themselves. With none in use, nothing changes for players.
 
 | Command | What it does |
 |---|---|
 | `audio check` | Reads the folder and lists every mistake (red) and note (yellow), with line numbers. Changes nothing. The log has the full list. |
 | `audio reload` | The same, then uses it. With a mistake, the last good settings stay in use. Changed volumes and fades apply while the music plays; if a sound changed, players who have the audio pack get the new one. |
-| `audio now` | Your depth, biome and zone, the scenes that fit (best first), each layer's volume right now, the fade, and when the next pass starts. |
+| `audio now` | Your depth, biome and zone, the place, the scenes that fit (best first), the biome's bed, when random cues are due, each layer's volume right now, the fade, and when the next pass starts. |
 | `audio depth <y>`, `audio depth off` | Scenes play to you as if you were at that depth, wherever you are. |
-| `audio play <name>` | Plays a scene, cue, bed or file to you, wherever you are, instead of what fits, sending you the audio pack first if needed. Layers that follow depth play at their loudest, or for the `audio depth` you've set. |
-| `audio play off` | Back to the scene that fits (also ends `audio depth` and `audio stop`). |
-| `audio stop` | Silence for you, until `audio play off`. |
+| `audio play <name>` | Plays a scene, bed or file to you, wherever you are, instead of what fits (a cue: over it), sending you the audio pack first if needed. Layers that follow depth play at their loudest, or for the `audio depth` you've set. |
+| `audio play off` | Back to the scene that fits (also ends `audio depth`, `audio stop`, `audio solo`, `audio mute` and `audio volume`). |
+| `audio stop` | No scenes or cues for you, until `audio play off`. Beds go on (Ambient slider). |
+| `audio solo <layer>`, `audio mute <layer>` | Only this layer, or without it, for you. The layer is its file's name, with or without folder and ending. The same again undoes it. |
+| `audio volume <dB> <layer>` | Tries a volume (0 or less), for you, and shows the line for `audio.toml`. |
+| `audio sliders` | A link to a page with sliders for all of it, which can also save to `audio.toml`. On the server's computer only, unless `audio_sliders_address` in `config/deepworld.properties` says otherwise; port: the game's plus 3, or `audio_sliders_port`. Off until someone runs this. |
 
 ## Debug toggles (`debug`)
 

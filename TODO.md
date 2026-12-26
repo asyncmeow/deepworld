@@ -1051,8 +1051,11 @@ Seen, not changed:
 - [x] Step 2: `config/deepworld/audio/`, `/deepworld audio check|reload|play|stop`, WAV/AIFF/FLAC conversion, a separate audio pack, and Luna's instructions (`docs/audio-setup.md`). Tested with a vanilla client: sounds arrive, play, loop, survive a teleport, change on reload and stop.
 - [ ] Mono files come out 6 dB quieter than stereo ones at the same setting. Written down for Luna; could be evened out by turning stereo down, at the cost of loudness.
 - [x] Step 3: scenes start by themselves (depth, zone, biome), fade, loop and pause; layers follow depth; `audio now` and `audio depth`. Tested with a vanilla client and recordings: fades, volumes, a biome edge, reload while playing, first visit (one blackout for both packs), a returning player, the game's own music where no scene fits.
-- [ ] Still to come (steps 4 to 7): `solo`, `mute`, `volume`; cues by themselves and from a direction; beds; scenes in places; sliders.
+- [x] Steps 4 to 7: `solo`, `mute`, `volume`; cues at random, on events and on a first visit, from a direction, with ducking; beds; scenes in places; the sliders page (`/deepworld audio sliders`). Tested with a vanilla client, recordings and a browser: each cue trigger with the real thing happening (Engine, charge, big heart, first visit to the Last Village), the 20 dB duck, beds after joining, reloading and a first descent, both kinds of place, saving from the page.
+- [ ] Not checked for steps 4 to 7: by ear, with Luna's sounds; the page on Windows or macOS, or from another computer; two players with their own mixes at once; a cue's direction by ear; a bed on an elytra or glider flight while a new pack loads (the game shows its loading screen for a moment).
+- [ ] F3+T on a client stops its bed until it rejoins or respawns; the server can't see that happen.
+- [ ] Step 8 (event pass) waits for Luna's finished sounds: one pack instead of two, size and download time with several players, a recording.
 - [ ] Not checked for step 3: by ear, with Luna's music; two players at once; a slow connection; falling the whole way down; what a player who already was online when scenes were first switched on hears if the game's own song starts.
 - [ ] Not checked for step 2: Windows and macOS, a server on another computer, a pack of real size, two players at once.
-- [ ] Converted files stay in the audio folder's `.cache/` for good. Safe to delete; could be tidied automatically.
+- [x] Converted files nothing uses any more are deleted from the audio folder's `.cache/` after a successful reload.
 - [ ] Not checked: Luna's own clips, a real network, the 2 s fade by ear.
