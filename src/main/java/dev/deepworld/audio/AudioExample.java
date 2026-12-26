@@ -45,9 +45,9 @@ final class AudioExample {
 		#biome = "lattice"
 		#file  = "beds/lattice.wav"
 
-		#[bed.descent]
+		#[bed.base]
 		#biome = "others"                    # every deep biome no other bed names
-		#file  = "beds/descent.wav"
+		#file  = "beds/base.wav"
 		""";
 
 	private AudioExample() {

@@ -84,7 +84,8 @@ would stumble. Beds don't have this: the game loops them itself, exactly. So mak
 
 ## 5. audio.toml
 
-`#` starts a note. Text goes in quotes. Files are named from the audio folder: `"music/name.wav"`.
+`#` starts a note. Text goes in quotes. Files are named from the audio folder: `"music/name.wav"`. Names
+(`descent`, `drips`) are yours to choose, but each can be used only once.
 
 ```toml
 [scene.descent]                              # plays while something is true
@@ -127,9 +128,9 @@ biome = "lattice"                            # or several: ["lattice", "mirror_c
 file  = "beds/lattice.wav"
 volume = "-6 dB"
 
-[bed.descent]
+[bed.base]
 biome = "others"                             # every deep biome no other bed names
-file  = "beds/descent.wav"
+file  = "beds/base.wav"
 ```
 
 - **When a scene changes:** the next one has to fit for a second first, so passing a corner of another biome changes nothing. Then the old
