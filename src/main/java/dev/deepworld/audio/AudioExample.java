@@ -11,6 +11,7 @@ final class AudioExample {
 		# After changing this file:   /deepworld audio check    lists mistakes
 		#                             /deepworld audio reload   uses it
 		#                             /deepworld audio play <name of a scene, cue, bed or file>
+		#                             /deepworld audio now      says what you're hearing and why
 		#
 		# Put WAV files in music/ and cues/ and take the # off the lines below to try them.
 		# Everything you can write here: docs/audio-setup.md in Deep World's repository.

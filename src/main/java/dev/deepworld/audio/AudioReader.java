@@ -25,6 +25,8 @@ import java.util.regex.Pattern;
 /** Reads {@code audio.toml}, collecting every mistake with its line instead of stopping at the first. Knows nothing about the files themselves. */
 final class AudioReader {
 	static final double SHORTEST_FADE = 2;
+	/** Leaving a scene without a fade_out: being cut off is hardly ever wanted. */
+	private static final double USUAL_FADE_OUT = 4;
 	private static final List<String> ZONES = List.of("faint", "strange", "alien");
 	private static final List<String> PLACES = List.of("last_village", "other_hole");
 	private static final List<String> EVENTS = List.of("engine_fires", "updraft_charge", "big_heart");
@@ -143,11 +145,18 @@ final class AudioReader {
 		} else if (layers.size() > 3) {
 			warn(s.line(), "scene \"" + name + "\" has " + layers.size() + " layers. The game plays 8 long files at most, so with more than 3, two scenes may not fit while one fades into the other.");
 		}
+		When when = s.when("when");
+		if (when.place() != null) {
+			warn(s.line("when"), "scene \"" + name + "\" waits for a place, which doesn't work yet. You can play it by name.");
+		} else if (!s.values.containsKey("when")) {
+			warn(s.line(), "scene \"" + name + "\" has no when, so it only plays by name.");
+		}
 		double[] pause = s.pair("pause", 0, 86400);
 		if (pause != null && s.values.containsKey("loop_at")) {
 			warn(s.line("loop_at"), "loop_at is ignored when there's a pause: the next play starts after the file ends and the pause.");
 		}
-		return new Scene(name, s.when("when"), s.fade("fade_in"), s.fade("fade_out"), s.seconds("loop_at"), pause, (int) s.number("priority", 0, -1000, 1000), layers, s.line());
+		return new Scene(name, when, s.fade("fade_in", 0), s.fade("fade_out", USUAL_FADE_OUT),
+			s.values.containsKey("fade_in") || s.values.containsKey("fade_out"), s.seconds("loop_at"), pause, (int) s.number("priority", 0, -1000, 1000), layers, s.line());
 	}
 
 	private Cue cue(String name, Section s) {
@@ -360,8 +369,8 @@ final class AudioReader {
 			return 0;
 		}
 
-		double fade(String key) {
-			double fade = number(key, 0, 0, 600);
+		double fade(String key, double usual) {
+			double fade = number(key, usual, 0, 600);
 			if (fade > 0 && fade < SHORTEST_FADE) {
 				warn(line(key), key + " is under 2 seconds, which can be heard as steps. Make it 2 or more, or fade inside the audio file.");
 			}

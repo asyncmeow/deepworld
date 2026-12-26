@@ -15,7 +15,7 @@ public final class AudioSettings {
 	public record When(double[] depth, List<String> biomes, String zone, String place) {
 	}
 
-	/** One level, or (points not empty) a level for each of some depths, top to bottom, with a straight line in dB between them. */
+	/** One level, or (points not empty) a level for each of some depths, top to bottom, and smooth in between. */
 	public record Volume(double fixed, List<double[]> points) {
 		public boolean changes() {
 			return !points.isEmpty();
@@ -24,14 +24,37 @@ public final class AudioSettings {
 		public double loudest() {
 			return points.isEmpty() ? fixed : points.stream().mapToDouble(p -> p[1]).max().orElseThrow();
 		}
+
+		/** The level at a depth, 1 being the file as it is. Even steps in dB between two levels; from silence, which has no dB, a straight line. */
+		double gainAt(double y) {
+			if (points.isEmpty()) {
+				return gain(fixed);
+			}
+			double[] above = points.getFirst();
+			for (double[] point : points) {
+				if (y > point[0]) {
+					double part = above == point ? 1 : (above[0] - y) / (above[0] - point[0]);
+					if (Double.isInfinite(above[1]) || Double.isInfinite(point[1])) {
+						return gain(above[1]) + part * (gain(point[1]) - gain(above[1]));
+					}
+					return gain(above[1] + part * (point[1] - above[1]));
+				}
+				above = point;
+			}
+			return gain(above[1]);
+		}
+
+		static double gain(double decibels) {
+			return Math.pow(10, decibels / 20);
+		}
 	}
 
 	/** line is where it's written, for messages. */
 	public record Layer(String file, Volume volume, int line) {
 	}
 
-	/** Seconds. loopAt 0: at the end of the longest layer. pause null: none. */
-	public record Scene(String name, When when, double fadeIn, double fadeOut, double loopAt, double[] pause, int priority, List<Layer> layers, int line) {
+	/** Seconds. loopAt 0: at the end of the longest layer. pause null: none. asksToFade: a fade is written in the file, not just the usual one. */
+	public record Scene(String name, When when, double fadeIn, double fadeOut, boolean asksToFade, double loopAt, double[] pause, int priority, List<Layer> layers, int line) {
 	}
 
 	public record Cue(String name, When when, String on, double[] every, List<String> files, double[] pitch, boolean fromEvent, double[] distance,

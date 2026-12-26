@@ -128,7 +128,10 @@ public final class DeepWorld implements ModInitializer {
 			dev.deepworld.worldgen.HoleInfo.reset();
 		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
-			(handler, sender, server) -> dev.deepworld.world.DeepPack.onJoin(handler.player));
+			(handler, sender, server) -> {
+				dev.deepworld.world.DeepPack.onJoin(handler.player);
+				dev.deepworld.audio.DeepAudio.onJoin(handler.player);
+			});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
 			(handler, server) -> {
 				dev.deepworld.world.DeepPack.onLeave(handler.player);

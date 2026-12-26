@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 
@@ -29,8 +30,8 @@ public final class AudioCommands {
 						var player = context.getSource().getPlayerOrException();
 						String name = StringArgument.getString(context, "name").strip();
 						if (name.equals("off")) {
-							DeepAudio.silence(player);
-							context.getSource().sendSuccess(() -> Component.literal("Stopped"), false);
+							DeepAudio.normal(player);
+							context.getSource().sendSuccess(() -> Component.literal("Back to normal"), false);
 							return 1;
 						}
 						String problem = DeepAudio.play(player, name);
@@ -42,7 +43,28 @@ public final class AudioCommands {
 					})))
 			.then(Commands.literal("stop").executes(context -> {
 				DeepAudio.silence(context.getSource().getPlayerOrException());
-				context.getSource().sendSuccess(() -> Component.literal("Stopped"), false);
+				context.getSource().sendSuccess(() -> Component.literal("Silence, until /deepworld audio play off"), false);
+				return 1;
+			}))
+			.then(Commands.literal("depth")
+				.then(Commands.literal("off").executes(context -> {
+					DeepAudio.normal(context.getSource().getPlayerOrException());
+					context.getSource().sendSuccess(() -> Component.literal("Back to normal"), false);
+					return 1;
+				}))
+				.then(Commands.argument("y", IntegerArgument.integer(-2032, -65)).executes(context -> {
+					int y = IntegerArgument.getInteger(context, "y");
+					String problem = DeepAudio.depth(context.getSource().getPlayerOrException(), y);
+					if (problem != null) {
+						context.getSource().sendFailure(Component.literal(problem));
+						return 0;
+					}
+					context.getSource().sendSuccess(() -> Component.literal("Scenes play as if you were at Y " + y + ", until /deepworld audio depth off"), false);
+					return 1;
+				})))
+			.then(Commands.literal("now").executes(context -> {
+				String text = DeepAudio.now(context.getSource().getPlayerOrException());
+				context.getSource().sendSuccess(() -> dev.deepworld.worldgen.DebugChat.auto(text), false);
 				return 1;
 			}));
 	}

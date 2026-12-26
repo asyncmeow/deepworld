@@ -25,6 +25,14 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 	private static final long BIGGEST_PACK = 250L * 1024 * 1024;
 	/** How far away a mono sound is silent. Large, so the player's own movement doesn't change how loud it is (docs/audio-design.md). */
 	static final int RANGE = 10000;
+	static final String NAMESPACE = "deepworld_audio";
+	/** For BiomeMusic: ten minutes of nothing. */
+	static final String SILENCE = "silence";
+
+	/** Whether any scene starts by itself. */
+	boolean hasScenes() {
+		return settings.scenes.values().stream().anyMatch(SceneChooser::startsItself);
+	}
 
 	boolean ok() {
 		return problems.stream().noneMatch(AudioProblem::error);
@@ -82,7 +90,7 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 			if (file.channels() == 2 && layer.volume().changes()) {
 				problems.add(new AudioProblem(true, layer.line(), layer.file()
 					+ " is stereo, but its layer changes volume, which only works in mono. Export it in mono or keep the volume fixed."));
-			} else if (file.channels() == 2 && (scene.fadeIn() > 0 || scene.fadeOut() > 0)) {
+			} else if (file.channels() == 2 && scene.asksToFade()) {
 				problems.add(new AudioProblem(false, layer.line(), layer.file() + " is stereo, so it can't fade: it starts and stops at once. Export it in mono if it should fade."));
 			}
 			if (scene.loopAt() > 0 && scene.pause() == null) {
@@ -127,6 +135,12 @@ record AudioFolder(AudioSettings settings, Map<String, Ready> files, List<AudioP
 				sounds.append(sounds.length() > 1 ? "," : "").append("\"").append(file.id()).append("\":{\"sounds\":[{\"name\":\"deepworld_audio:").append(file.id())
 					.append("\",\"stream\":true,\"attenuation_distance\":").append(RANGE).append("}]}");
 			}
+			try (var silence = AudioFolder.class.getResourceAsStream("/deepworld_audio/silence.ogg")) {
+				add(zip, "assets/deepworld_audio/sounds/silence.ogg", silence.readAllBytes());
+			}
+			sounds.append(",\"silence\":{\"sounds\":[{\"name\":\"deepworld_audio:silence\",\"stream\":true}]}");
+			// The game names the music that's playing in its pause menu, if someone turned that on.
+			add(zip, "assets/deepworld_audio/lang/en_us.json", "{\"deepworld_audio.silence\":\"...\"}".getBytes(StandardCharsets.UTF_8));
 			add(zip, "assets/deepworld_audio/sounds.json", sounds.append("}").toString().getBytes(StandardCharsets.UTF_8));
 			add(zip, "pack.mcmeta", "{\"pack\":{\"description\":\"Deep World audio\",\"min_format\":104,\"max_format\":104}}".getBytes(StandardCharsets.UTF_8));
 		}

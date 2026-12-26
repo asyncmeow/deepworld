@@ -64,6 +64,7 @@ public final class DeepPack {
 	public static final String VISUAL_TAG = "deepworld_visual";
 	private static final String ACCEPTED_PREFIX = "pack:";
 	private static final int TIMEOUT_TICKS = 600;
+	private static final int AUDIO_TIMEOUT_TICKS = 1200;
 
 	private static byte[] zip = new byte[0];
 	private static String hash = "";
@@ -295,7 +296,9 @@ public final class DeepPack {
 			Staging staging = STAGING.get(id);
 			if (staging != null) {
 				if (now >= staging.until()) {
-					LAST_STATUS.put(id, "timed out");
+					if (!LOADED.contains(id)) {
+						LAST_STATUS.put(id, "timed out");
+					}
 					endStaging(player);
 				} else {
 					hold(player, staging);
@@ -314,9 +317,13 @@ public final class DeepPack {
 		STAGING.put(player.getUUID(), new Staging(player.position(), now + TIMEOUT_TICKS, player.getAbilities().invulnerable));
 		player.getAbilities().invulnerable = true;
 		player.onUpdateAbilities();
-		player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, TIMEOUT_TICKS + 40, 0, false, false));
-		player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, TIMEOUT_TICKS + 40, 0, false, false));
-		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, TIMEOUT_TICKS, 20));
+		darken(player, TIMEOUT_TICKS);
+	}
+
+	private static void darken(ServerPlayer player, int ticks) {
+		player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks + 40, 0, false, false));
+		player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ticks + 40, 0, false, false));
+		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, ticks, 20));
 		player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("...").withStyle(ChatFormatting.DARK_GRAY)));
 		player.connection.send(new ClientboundSetSubtitleTextPacket(
 			Component.literal("something below is loading").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
@@ -331,7 +338,8 @@ public final class DeepPack {
 		}
 	}
 
-	private static void endStaging(ServerPlayer player) {
+	/** Ends the blackout, if there is one. */
+	public static void endStaging(ServerPlayer player) {
 		Staging staging = STAGING.remove(player.getUUID());
 		if (staging == null) {
 			return;
@@ -361,7 +369,13 @@ public final class DeepPack {
 				if (!acceptedBefore(overworld, player)) {
 					state.addAnchorPlacement(ACCEPTED_PREFIX + id, 1L);
 				}
-				endStaging(player);
+				if (STAGING.containsKey(id) && dev.deepworld.audio.DeepAudio.follows(player)) {
+					// The sounds come next, in the same darkness. DeepAudio ends it.
+					darken(player, AUDIO_TIMEOUT_TICKS);
+					STAGING.computeIfPresent(id, (same, staging) -> new Staging(staging.at(), overworld.getGameTime() + AUDIO_TIMEOUT_TICKS, staging.wasInvulnerable()));
+				} else {
+					endStaging(player);
+				}
 			}
 			case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED -> {
 				LOADED.remove(id);
